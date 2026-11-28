@@ -62,3 +62,14 @@ ios/Pods/
 # Add to mobile/.gitignore
 android/
 ios/
+
+# Firebase config (provide via EAS file environment variables)
+google-services*.json
+GoogleService-Info*.plist
+
+# Signing keys and credentials
+*.p8
+*.p12
+*.jks
+*.mobileprovision
+credentials.json
