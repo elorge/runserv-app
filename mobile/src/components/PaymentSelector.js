@@ -153,6 +153,7 @@ export const PaymentSelector = ({
   fare,
   theme,
   accentColor,
+  bankPayLater,            // { lines, lineId, onLineChange } — eligible bank pay-later lines from /pay-later/lines
 }) => {
   const { formatMoney } = useCurrency();
   const { creditMethods, defaultMethod, loading: loadingConfig, supportsExtra } = useCountryConfig();
@@ -164,6 +165,14 @@ export const PaymentSelector = ({
     .map(id => BY_ID[id])
     .filter(Boolean);
   if (momoOffered) visible.push(MOMO_METHOD);
+  const plLines = bankPayLater?.lines ?? [];
+  const plLine  = plLines.find((l) => l.creditLineId === bankPayLater?.lineId) ?? plLines[0];
+  if (plLine) {
+    visible.push({
+      id: 'BANK_PAY_LATER', label: `Pay later · ${plLine.bankName}`, color: '#7C5CFF', icon: 'time-outline',
+      sub: `${plLine.available != null ? `${formatMoney(plLine.available)} available` : 'Bank pays now'}${plLine.feePercent != null ? ` · ${Number(plLine.feePercent)}% fee` : ''}`,
+    });
+  }
 
   const payLater = visible.filter(m => !UPFRONT.includes(m.id));
   const payNow   = visible.filter(m =>  UPFRONT.includes(m.id));
@@ -174,8 +183,8 @@ export const PaymentSelector = ({
   // a state that will fail at submit.
   useEffect(() => {
     if (loadingConfig || !visible.length) return;
-    if (!creditMethods.includes(value) && !(value === 'MTN_MOMO' && momoOffered)) onChange(defaultMethod);
-  }, [loadingConfig, creditMethods, value, defaultMethod, onChange, visible.length, momoOffered]);
+    if (!creditMethods.includes(value) && !(value === 'MTN_MOMO' && momoOffered) && !(value === 'BANK_PAY_LATER' && plLines.length)) onChange(defaultMethod);
+  }, [loadingConfig, creditMethods, value, defaultMethod, onChange, visible.length, momoOffered, plLines.length]);
 
   const walletInsufficient = value === 'WALLET' && walletBalance !== null && walletBalance < fare;
 
@@ -260,6 +269,26 @@ export const PaymentSelector = ({
         <View style={ps.row} key={`now-${i}`}>{row.map(renderOption)}</View>
       ))}
 
+      {value === 'BANK_PAY_LATER' && plLine && (
+        <View style={[ps.timingNote, { backgroundColor: '#7C5CFF' + '14', borderColor: '#7C5CFF' + '40' }]}>
+          <Ionicons name="information-circle-outline" size={13} color="#7C5CFF" />
+          <Text style={[ps.timingNoteTxt, { color: '#7C5CFF' }]}>
+            {plLine.bankName} holds the fare when you book and pays for the trip. You repay {plLine.bankName} later{plLine.repayDays ? ` (within ${plLine.repayDays} days)` : ''}. Nothing to pay the driver.
+          </Text>
+        </View>
+      )}
+      {value === 'BANK_PAY_LATER' && plLines.length > 1 && (
+        <View style={[ps.row, { marginTop: 8, flexWrap: 'wrap' }]}>
+          {plLines.map((l) => (
+            <TouchableOpacity key={l.creditLineId} onPress={() => bankPayLater.onLineChange?.(l.creditLineId)} accessibilityRole="radio"
+              accessibilityState={{ selected: l.creditLineId === plLine.creditLineId }}
+              style={[ps.option, { flex: 0, borderColor: l.creditLineId === plLine.creditLineId ? '#7C5CFF' : theme.border }]}>
+              <Text style={[ps.optionTxt, { color: theme.foreground }]}>{l.bankName}{l.feePercent != null ? ` · ${Number(l.feePercent)}%` : ''}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
+
       {value === 'MTN_MOMO' && (
         <View style={[ps.timingNote, { backgroundColor: '#E0A800' + '14', borderColor: '#E0A800' + '40' }]}>
           <Ionicons name="information-circle-outline" size={13} color="#E0A800" />
@@ -315,7 +344,7 @@ export const useCardPayment = () => {
   const { config } = useCountryConfig();
 
   const handleCardPayment = async (method, fare) => {
-    if (method === 'CASH' || method === 'WALLET' || method === 'MTN_MOMO') return null;   // MoMo is paid after booking (MomoPayModal)
+    if (method === 'CASH' || method === 'WALLET' || method === 'MTN_MOMO' || method === 'BANK_PAY_LATER') return null;   // pay later: the bank holds the fare when the ride is requested   // MoMo is paid after booking (MomoPayModal)
     if (method === 'PAYSTACK')     return _handlePaystack(fare, formatMoney);
     if (method === 'FLUTTERWAVE')  return _handleFlutterwave(fare, formatMoney);
     if (method === 'ORANGE_MONEY') return _handleOrange(fare, formatMoney, config);

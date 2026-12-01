@@ -72,7 +72,10 @@ router.put(
     body('actualFee').optional().isFloat({ min: 0 }),
     body('recipientName').notEmpty(),
     body('deliveryImageUrl').optional().isURL(),
-    body('paymentMethod').optional().isIn(['CASH', 'CARD', 'WALLET']),
+    body('paymentMethod').optional().isIn(['CASH', 'CARD', 'WALLET', 'BANK_PAY_LATER']),
+    body('payLater').optional().isObject(),
+    body('payLater.creditLineId').optional().isString().isLength({ max: 80 }),
+    body('payLater.idempotencyKey').optional().isString().isLength({ min: 8, max: 100 }),
   ],
   deliveryController.completeDelivery
 );

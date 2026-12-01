@@ -1,6 +1,7 @@
 // backend/src/controllers/delivery.controller.js
 const prisma = require('../lib/prisma');
 const { riderPaymentChoice, tryDebitWallet, creditWallet } = require('../services/walletOps');
+const payLater = require('../services/payLater.service');   // ride now, pay later (bank-funded)
 const outbox = require('../services/outbox.service');
 const fleetService = require('../services/fleet.service');
 const { validationResult } = require('express-validator');
@@ -153,11 +154,13 @@ exports.requestDelivery = async (req, res) => {
   const fresh = withCode && optionB ? podCodeSvc.generate(newId) : null;
   const podCode = withCode ? (fresh ? fresh.code : podCodeFor(newId)) : null;
 
+  // Pay later: the bank holds the fare BEFORE the delivery exists; if it cannot be created the hold is released.
+  const plPlan = await payLater.prepareBooking({ user: req.user, body: req.body, amount: estimatedFee, currency: deliveryCurrency, isOrg: !!orgEval });
   const createData = {
     data: {
       ...(withCode ? { id: newId, podCodeHash: podHash(newId, podCode) } : {}),
       ...(fresh ? { podCodeNonce: fresh.nonce, podCodeVersion: 1, podCodeExpiresAt: fresh.expiresAt, ...(recipientEmail ? { recipientEmail } : {}) } : {}),
-      paymentMethod: riderPaymentChoice(req.body.paymentMethod),
+      paymentMethod: plPlan ? 'BANK_PAY_LATER' : riderPaymentChoice(req.body.paymentMethod),
       customerId: req.user.id,
       pickupAddress, pickupLat, pickupLng, pickupContact,
       ...tracking.sanitizePickup(req.body),            // source, GPS accuracy and capture time of the pickup point
@@ -176,14 +179,14 @@ exports.requestDelivery = async (req, res) => {
   // Option B: the delivery and its recipient email are written in ONE transaction, so a parcel can never exist without its notification queued.
   // The recipient SMS is written in that same transaction (durable outbox row): a crash right after commit can no longer lose it.
   let smsQueued = null;
-  const delivery = (optionB || withCode)
-    ? await prisma.$transaction(async (tx) => {
+  const delivery = await payLater.guard(plPlan, () => (optionB || withCode)
+    ? prisma.$transaction(async (tx) => {
         const row = await tx.delivery.create(createData);
         if (optionB) await comms.enqueueRegisteredTx(tx, { deliveryId: row.id, recipientEmail });
         if (withCode) smsQueued = await comms.enqueueRegisteredSmsTx(tx, { deliveryId: row.id, phone: dropoffContact, countryCode: pricingCtx.countryCode, codeVersion: row.podCodeVersion ?? 1 });
         return row;
       })
-    : await prisma.delivery.create(createData);
+    : prisma.delivery.create(createData), 'delivery');
   if (optionB) await identityAudit('POD_CODE_CREATED', { meta: { deliveryId: delivery.id, source: 'REGISTERED', codeVersion: 1, expiresAt: fresh?.expiresAt ?? null } });
 
   if (orgEval) {
@@ -431,10 +434,16 @@ exports.completeDelivery = async (req, res) => {
         await tx.walletTransaction.create({ data: { walletId: (await tx.wallet.findUnique({ where: { userId: delivery.customerId }, select: { id: true } })).id, type: 'DEBIT', amount: finalFee, description: `Delivery payment - ${delivery.pickupAddress} to ${delivery.dropoffAddress}`, status: 'COMPLETED', reference: `DEL-${id}` } });
       } else { m = 'CASH'; }
     }
-    const pay = await tx.payment.create({ data: { userId: delivery.customerId, deliveryId: id, amount: finalFee, currency: delivery.currency, method: m, status: m === 'WALLET' ? 'COMPLETED' : 'PENDING', transactionId: `DEL-${id}-${Date.now()}`, platformFee, driverEarnings: partnerEarnings } });
+    // Pay later: the bank holds the fare, so the courier is credited exactly as for a wallet fare. Nothing is taken from the sender.
+    if (m === 'BANK_PAY_LATER') {
+      await creditWallet(tx, { userId: req.user.id }, partnerEarnings, { refType: 'DELIVERY_EARNING', refId: id, actor: req.user.id, memo: 'Earnings at completion (bank pay later)', idempotencyKey: `DELIVERY_EARNING_CREDIT:${id}` });
+    }
+    const pay = await tx.payment.create({ data: { userId: delivery.customerId, deliveryId: id, amount: finalFee, currency: delivery.currency, method: m, status: m === 'WALLET' ? 'COMPLETED' : 'PENDING', ...(m === 'BANK_PAY_LATER' ? { provider: 'PAY_LATER' } : {}), transactionId: `DEL-${id}-${Date.now()}`, platformFee, driverEarnings: partnerEarnings } });
     return { updatedDelivery: await tx.delivery.findUnique({ where: { id } }), payment: pay, method: m };
   });
   paymentMethod = method;
+  // Tell the bank the final fare. Not awaited: a slow bank must never delay the courier; the reconcile job retries on failure.
+  if (method === 'BANK_PAY_LATER') payLater.confirmForDelivery(id, finalFee).catch((err) => require('../utils/logger').logger.error(`[payLater] confirm failed for delivery ${id}: ${err.message}`));
 
   await prisma.deliveryPartnerProfile.update({ where: { userId: req.user.id }, data: { totalDeliveries: { increment: 1 } } });
 
@@ -512,6 +521,7 @@ exports.cancelDelivery = async (req, res) => {
   });
 
   if (delivery.payerType === 'ORGANIZATION') await corporateService.cancelTrip({ deliveryId: id }).catch(() => {});
+  await payLater.releaseForDelivery(id).catch(() => {});   // pay later: give the held fare back to the customer's limit
 
   emitTrackingEnded(notificationService._io, 'delivery', id, [delivery.customerId, delivery.partnerId], 'CANCELLED');
 

@@ -6,6 +6,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
+import { BrandMark, Glow, AuthHead, PrimaryButton } from '../../components/auth/AuthKit';
 import PoweredBy from '../../components/PoweredBy';
 import { useTranslation } from 'react-i18next';
 
@@ -72,13 +73,7 @@ export default function OnboardingScreen({ navigation }) {
 
         <Animated.View style={[styles.logoWrap, { opacity: logoO, transform: [{ scale: logoS }] }]}>
           <Animated.View style={[styles.glowRing, { backgroundColor: theme.accent, transform: [{ scale: glowS }] }]} />
-          <View style={[styles.logoBadge, { backgroundColor: theme.backgroundAlt, borderColor: theme.border, shadowColor: theme.accent }]}>
-            <Image
-              source={mode === 'dark' ? LOGO_DARK : LOGO_LIGHT}
-              style={styles.logoImg}
-              resizeMode="contain"
-            />
-          </View>
+          <BrandMark size={92} />
         </Animated.View>
 
         <Animated.View style={[styles.brandRow, { opacity: titleO, transform: [{ translateY: titleY }] }]}>

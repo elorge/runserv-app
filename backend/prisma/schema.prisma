@@ -1386,6 +1386,16 @@ model BankPartner {
   webhookSecretRotatedAt DateTime?              @db.Timestamptz(6)
   receivingAccounts      BankReceivingAccount[]
   payments               BankPayment[]
+  // Which pay-later adapter talks to this bank (src/services/payLater/adapters). NULL = not connected for pay later.
+  payLaterAdapter        String?
+  // Safety limits for pay later. NULL cap = no pay-later bookings at all (fail closed).
+  payLaterExposureCap    Decimal?               @db.Decimal(14, 2)
+  payLaterMaxPerTrip     Decimal?               @db.Decimal(14, 2)
+  payLaterSettlementDays Int?
+  // How the customer proves they own the account: OTP (the bank texts a code to the phone on the account) or NONE (bank matches behind the scenes).
+  payLaterVerification   String                 @default("OTP")
+  // The bank's 3-digit CBN code. When set, account numbers are also checked against the NUBAN check digit.
+  nubanBankCode          String?
 
   @@index([countryCode, status])
 }
@@ -1437,6 +1447,10 @@ model BankOffer {
   perCustomerLimit     Int?
   requiresBankApproval Boolean              @default(true)
   accountOpeningUrl    String?
+  // DEFERRED_PAYMENT terms shown to customers (the bank is the lender; these are the bank's own published terms).
+  payLaterFeePercent   Decimal?             @db.Decimal(6, 3)
+  payLaterRepayDays    Int?
+  payLaterMaxLimit     Decimal?             @db.Decimal(14, 2)
   isPublished          Boolean              @default(false)
   displayPriority      Int                  @default(0)
   createdAt            DateTime             @default(now()) @db.Timestamptz(6)
@@ -1804,6 +1818,8 @@ enum PaymentMethod {
   MOBILE_MONEY
   // Billed to the rider's organisation on its monthly invoice.
   CORPORATE
+  // Ride now, pay later: the partner bank reserves the fare and pays Runserv (see docs/PAY_LATER.md).
+  BANK_PAY_LATER
 }
 
 enum VehicleType {
@@ -2501,4 +2517,92 @@ model RevokedToken {
 
   @@index([userId])
   @@index([expiresAt])
+}
+
+// ── Ride now, pay later (bank-funded). The bank is the lender; Runserv only records approvals and reservations. ──
+enum PayLaterLineStatus {
+  PENDING
+  ELIGIBLE
+  INELIGIBLE
+  EXPIRED
+  REVOKED
+}
+
+enum PayLaterReservationStatus {
+  REQUESTED
+  RESERVED
+  CONFIRMED
+  RELEASED
+  REVIEW
+  SETTLED
+}
+
+/// The customer's eligibility answer from one bank (one row per customer per bank, refreshed on every check).
+model BankCreditLine {
+  id            String             @id @default(uuid())
+  userId        String
+  bankPartnerId String
+  offerId       String?
+  status        PayLaterLineStatus @default(INELIGIBLE)
+  creditLimit   Decimal?           @db.Decimal(14, 2)
+  available     Decimal?           @db.Decimal(14, 2)
+  currency      String             @default("NGN")
+  feePercent    Decimal?           @db.Decimal(6, 3)
+  repayDays     Int?
+  externalRef   String?
+  pendingRef    String?            @unique
+  // Account ownership step. The full account number is NEVER stored: only the last 4 digits, for display.
+  accountLast4    String?
+  verificationRef String?
+  verifyAttempts  Int                @default(0)
+  startCount      Int                @default(0)
+  startWindowAt   DateTime?          @db.Timestamptz(6)
+  reason        String?
+  consentAt     DateTime?          @db.Timestamptz(6)
+  checkedAt     DateTime           @default(now()) @db.Timestamptz(6)
+  expiresAt     DateTime?          @db.Timestamptz(6)
+  createdAt     DateTime           @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime           @updatedAt @db.Timestamptz(6)
+
+  @@unique([userId, bankPartnerId])
+  @@index([bankPartnerId, status])
+}
+
+/// One fare held at the bank: RESERVED at booking, CONFIRMED at completion, RELEASED on cancel, SETTLED when the bank pays Runserv.
+model BankPayLaterReservation {
+  id             String                    @id @default(uuid())
+  userId         String
+  bankPartnerId  String
+  creditLineId   String
+  offerId        String?
+  rideId         String?                   @unique
+  deliveryId     String?                   @unique
+  idempotencyKey String                    @unique
+  reservedAmount Decimal                   @db.Decimal(14, 2)
+  finalAmount    Decimal?                  @db.Decimal(14, 2)
+  currency       String                    @default("NGN")
+  status         PayLaterReservationStatus @default(RESERVED)
+  bankRef        String?
+  attempts       Int                       @default(0)
+  failureReason  String?
+  settlementRef  String?
+  confirmedAt    DateTime?                 @db.Timestamptz(6)
+  releasedAt     DateTime?                 @db.Timestamptz(6)
+  settledAt      DateTime?                 @db.Timestamptz(6)
+  createdAt      DateTime                  @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime                  @updatedAt @db.Timestamptz(6)
+
+  @@index([bankPartnerId, status])
+  @@index([userId, status])
+}
+
+/// Every message received from a bank at the pay-later response box, so a replay can never apply twice.
+model BankPayLaterEvent {
+  id            String   @id @default(uuid())
+  bankPartnerId String
+  eventId       String
+  type          String
+  receivedAt    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([bankPartnerId, eventId])
 }

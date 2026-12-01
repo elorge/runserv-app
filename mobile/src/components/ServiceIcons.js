@@ -106,7 +106,7 @@ export const SendIcon = ({ size = SIZE }) => (
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 3. DRIVERS — radar rings with mini driver avatars
+
 // ─────────────────────────────────────────────────────────────────────────────
 export const DriversIcon = ({ size = SIZE }) => (
   <Svg width={size} height={size} viewBox="0 0 120 120">

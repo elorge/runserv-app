@@ -25,5 +25,6 @@ offers.post('/redemptions/:id/release', limiter(10), id, validate, c.release);
 
 const webhooks = express.Router();
 webhooks.post('/:bankPartnerId', limiter(120), c.callback); // body is raw (see app.js)
+webhooks.post('/:bankPartnerId/pay-later', limiter(120), require('../controllers/payLater.controller').callback);   // pay-later response box (same raw body + signature)
 
 module.exports = { offers, webhooks };

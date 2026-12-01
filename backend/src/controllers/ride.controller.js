@@ -25,6 +25,7 @@ const { roundToStep } = require('../utils/fareEngine');
 const corporateService = require('../services/corporate.service');
 const cal = require('../utils/orgCalendar');
 const tracking = require('../services/tracking.service');
+const payLater = require('../services/payLater.service');   // ride now, pay later (bank-funded)
 
 const getIO = (req) => req.app.get('io');
 
@@ -130,9 +131,11 @@ exports.requestRide = async (req, res) => {
   const driverEarnings  = orgSplit ? orgSplit.driverEarnings : Math.round(finalFare * (1 - commissionRate));
   const platformFee     = finalFare - driverEarnings;
  
-  const ride = await prisma.ride.create({
+  // Pay later: the bank holds the fare BEFORE the ride exists; if the ride cannot be created the hold is released.
+  const plPlan = await payLater.prepareBooking({ user: req.user, body: req.body, amount: finalFare, currency: rideCurrency, isOrg });
+  const ride = await payLater.guard(plPlan, () => prisma.ride.create({
     data: {
-      paymentMethod: riderPaymentChoice(req.body.paymentMethod),
+      paymentMethod: plPlan ? 'BANK_PAY_LATER' : riderPaymentChoice(req.body.paymentMethod),
       customerId:    req.user.id,
       pickupAddress, pickupLat, pickupLng,
       ...tracking.sanitizePickup(req.body),            // source, GPS accuracy and capture time of the pickup point
@@ -150,7 +153,7 @@ exports.requestRide = async (req, res) => {
         select: { id: true, firstName: true, lastName: true, phone: true, profileImage: true }
       }
     }
-  });
+  }));
 
   if (orgEval) {
     try {
@@ -182,7 +185,7 @@ exports.requestRide = async (req, res) => {
     etaMinutes:      fareBreakdown.estimatedMinutes,
     surgeMultiplier: fareBreakdown.surgeMultiplier,
     surgeLabel:      fareBreakdown.surgeLabel,
-    paymentMethod:   orgEval ? 'CORPORATE' : 'CASH',
+    paymentMethod:   orgEval ? 'CORPORATE' : (plPlan ? 'BANK_PAY_LATER' : 'CASH'),
     payer:           orgEval ? 'ORGANIZATION' : 'SELF',
     organizationName: orgEval?.company.name ?? null,
     customer: {
@@ -445,10 +448,16 @@ exports.completeRide = async (req, res) => {
         await tx.walletTransaction.create({ data: { walletId: (await tx.wallet.findUnique({ where: { userId: ride.customerId }, select: { id: true } })).id, type: 'DEBIT', amount: finalFare, description: `Ride payment - ${ride.pickupAddress} to ${ride.dropoffAddress}`, status: 'COMPLETED', reference: `RIDE-${id}` } });
       } else { m = 'CASH'; }
     }
-    const pay = await tx.payment.create({ data: { userId: ride.customerId, rideId: id, amount: finalFare, currency: ride.currency, method: m, status: m === 'WALLET' ? 'COMPLETED' : 'PENDING', transactionId: `RIDE-${id}-${Date.now()}`, platformFee, driverEarnings } });
+    // Pay later: the bank holds the fare, so the driver is credited exactly as for a wallet fare. Nothing is taken from the rider.
+    if (m === 'BANK_PAY_LATER') {
+      await creditWallet(tx, { userId: req.user.id }, driverEarnings, { refType: 'RIDE_EARNING', refId: id, actor: req.user.id, memo: 'Earnings at completion (bank pay later)', idempotencyKey: `RIDE_EARNING_CREDIT:${id}` });
+    }
+    const pay = await tx.payment.create({ data: { userId: ride.customerId, rideId: id, amount: finalFare, currency: ride.currency, method: m, status: m === 'WALLET' ? 'COMPLETED' : 'PENDING', ...(m === 'BANK_PAY_LATER' ? { provider: 'PAY_LATER' } : {}), transactionId: `RIDE-${id}-${Date.now()}`, platformFee, driverEarnings } });
     return { updatedRide: await tx.ride.findUnique({ where: { id } }), payment: pay, method: m };
   });
   paymentMethod = method;
+  // Tell the bank the final fare. Not awaited: a slow bank must never delay the driver; the reconcile job retries on failure.
+  if (method === 'BANK_PAY_LATER') payLater.confirmForRide(id, finalFare).catch((err) => logger.error(`[payLater] confirm failed for ride ${id}: ${err.message}`));
 
   await prisma.driverProfile.update({ where: { userId: req.user.id }, data: { totalRides: { increment: 1 } } });
   emitRideStatus(getIO(req), ride.customerId, id, 'COMPLETED');
@@ -496,7 +505,9 @@ exports.completeRide = async (req, res) => {
     title:   'Ride Completed ✅',
     message: isOrg
       ? `Your ride is done. ${formatMoney(finalFare, ride.currency, rideCountry)} has been billed to ${orgSplit.company.name}. Please rate your driver!`
-      : `Your ride is done. Total: ${formatMoney(finalFare, ride.currency, rideCountry)}${surgeNote}.${trafficNote} Please rate your driver!`,
+      : (method === 'BANK_PAY_LATER'
+        ? `Your ride is done. Total: ${formatMoney(finalFare, ride.currency, rideCountry)}${surgeNote}. Your bank pays on pay later, so there is nothing to pay the driver. Please rate your driver!`
+        : `Your ride is done. Total: ${formatMoney(finalFare, ride.currency, rideCountry)}${surgeNote}.${trafficNote} Please rate your driver!`),
     type:    'ride_completed',
     data:    { rideId: id, fare: finalFare, paymentMethod, fareBreakdown: finalFareBreakdown }
   });
@@ -505,7 +516,9 @@ exports.completeRide = async (req, res) => {
     title:   isOrg ? 'Company ride completed ✅' : 'Payment Received 💰',
     message: isOrg
       ? `Ride done. Do not collect cash — ${orgSplit.company.name} is billed monthly. Your earnings of ${formatMoney(driverEarnings, ride.currency, rideCountry)} will be paid to your wallet once the company settles its invoice.`
-      : `Ride done. Your earnings: ${formatMoney(driverEarnings, ride.currency, rideCountry)} (after platform fees).`,
+      : (method === 'BANK_PAY_LATER'
+        ? `Ride done. Do not collect cash: the rider's bank pays Runserv. Your earnings of ${formatMoney(driverEarnings, ride.currency, rideCountry)} are in your wallet.`
+        : `Ride done. Your earnings: ${formatMoney(driverEarnings, ride.currency, rideCountry)} (after platform fees).`),
     type:    'payment_received',
     data:    { rideId: id, earnings: driverEarnings, platformFee }
   });
@@ -556,6 +569,7 @@ exports.cancelRide = async (req, res) => {
   });
 
   if (ride.payerType === 'ORGANIZATION') await corporateService.cancelTrip({ rideId: id }).catch(() => {});
+  await payLater.releaseForRide(id).catch(() => {});   // pay later: give the held fare back to the customer's limit
 
   const io = getIO(req);
   if (io) {
@@ -812,6 +826,7 @@ exports.requestSpecificDriver = async (req, res) => {
         data:  { status: 'CANCELLED', cancelledAt: new Date(), cancellationReason: 'Superseded by new driver request' }
       });
       if (existingRide.payerType === 'ORGANIZATION') await corporateService.cancelTrip({ rideId: existingRide.id }).catch(() => {});
+      await payLater.releaseForRide(existingRide.id).catch(() => {});   // the superseded request's pay-later hold goes back to the bank
     } else {
       throw new AppError(`You already have an active ride (${existingRide.status}). Complete or cancel it first.`, 400);
     }
@@ -878,9 +893,10 @@ exports.requestSpecificDriver = async (req, res) => {
   rideNotes = encodeFloorMultiplier(rideNotes, floorMultiplier);
   if (notes) rideNotes += `|${notes}`;
 
-  const ride = await prisma.ride.create({
+  const plPlan = await payLater.prepareBooking({ user: req.user, body: req.body, amount: finalFare, currency: requestCurrency, isOrg });
+  const ride = await payLater.guard(plPlan, () => prisma.ride.create({
     data: {
-      paymentMethod:  riderPaymentChoice(req.body.paymentMethod),
+      paymentMethod:  plPlan ? 'BANK_PAY_LATER' : riderPaymentChoice(req.body.paymentMethod),
       customerId:     req.user.id,
       pickupAddress,  pickupLat:  parseFloat(pickupLat),  pickupLng:  parseFloat(pickupLng),
       ...tracking.sanitizePickup(req.body),
@@ -893,7 +909,7 @@ exports.requestSpecificDriver = async (req, res) => {
       ...(orgEval ? corporateService.orgBookingFields(orgEval) : {}),
       status:         'REQUESTED',
     }
-  });
+  }));
 
   if (orgEval) {
     try {
@@ -926,7 +942,7 @@ if (io) {
       surgeLabel:         fareBreakdown.surgeLabel,
       driverFloorApplied: !!driverFloorResult,
       vehicleType:        usedVehicleType,
-      paymentMethod:      orgEval ? 'CORPORATE' : (paymentMethod || 'CASH'),
+      paymentMethod:      orgEval ? 'CORPORATE' : (plPlan ? 'BANK_PAY_LATER' : (paymentMethod || 'CASH')),
       payer:              orgEval ? 'ORGANIZATION' : 'SELF',
       organizationName:   orgEval?.company.name ?? null,
       targeted:           true,

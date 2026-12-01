@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { authAPI } from '../../services/api';
+import { BrandMark, Glow, AuthHead, PrimaryButton } from '../../components/auth/AuthKit';
 
 export default function AddPhoneScreen() {
   const { theme } = useTheme();
@@ -33,11 +34,11 @@ export default function AddPhoneScreen() {
 
   return (
     <KeyboardAvoidingView style={[st.root, { backgroundColor: theme.background, paddingTop: insets.top + 40 }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={[st.icon, { backgroundColor: theme.accent + '22' }]}><Ionicons name="call-outline" size={30} color={theme.accent} /></View>
-      <Text style={[st.h1, { color: theme.foreground }]}>{session ? 'Enter the code' : 'Add your phone number'}</Text>
-      <Text style={[st.p, { color: theme.hint }]}>
-        {session ? `We sent a 6-digit code to ${session.maskedContact}.` : 'Drivers and delivery partners call you about pick-ups, so we need a number that reaches you.'}
-      </Text>
+      <Glow theme={theme} />
+      <BrandMark size={60} />
+      <AuthHead theme={theme} eyebrow={session ? 'Verification' : 'Almost there'}
+        title={session ? 'Enter the code' : 'Add your phone number'}
+        sub={session ? `We sent a 6-digit code to ${session.maskedContact}.` : 'Drivers and delivery partners call you about pick-ups, so we need a number that reaches you.'} />
 
       {!session ? (
         <TextInput value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="e.g. 0801 234 5678" placeholderTextColor={theme.hint} autoFocus
@@ -47,10 +48,8 @@ export default function AddPhoneScreen() {
           style={[st.input, st.code, { color: theme.foreground, borderColor: theme.border, backgroundColor: theme.backgroundAlt }]} />
       )}
 
-      <TouchableOpacity onPress={session ? verify : send} disabled={busy || (session ? code.length < 4 : phone.trim().length < 7)} activeOpacity={0.85}
-        style={[st.btn, { backgroundColor: theme.accent, opacity: busy || (session ? code.length < 4 : phone.trim().length < 7) ? 0.5 : 1 }]}>
-        {busy ? <ActivityIndicator color={theme.accentFg} /> : <Text style={[st.btnTxt, { color: theme.accentFg }]}>{session ? 'Verify' : 'Send code'}</Text>}
-      </TouchableOpacity>
+      <PrimaryButton theme={theme} onPress={session ? verify : send} busy={busy}
+        disabled={session ? code.length < 4 : phone.trim().length < 7} label={session ? 'Verify' : 'Send code'} />
       {session && <TouchableOpacity onPress={() => { setSession(null); setCode(''); }}><Text style={[st.link, { color: theme.accent }]}>Use a different number</Text></TouchableOpacity>}
       <TouchableOpacity onPress={logout} style={{ marginTop: 28 }}><Text style={[st.link, { color: theme.hint }]}>Sign out</Text></TouchableOpacity>
     </KeyboardAvoidingView>

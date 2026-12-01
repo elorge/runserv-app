@@ -94,7 +94,10 @@ router.post(
     body('dropoffLng').isFloat({ min: -180, max: 180 }),
     body('driverId').notEmpty().isString(),
     body('vehicleType').optional().isIn(['CAR', 'BIKE', 'VAN', 'MOTORCYCLE', 'TRICYCLE']),
-    body('paymentMethod').optional().isIn(['CASH', 'CARD', 'WALLET']),
+    body('paymentMethod').optional().isIn(['CASH', 'CARD', 'WALLET', 'BANK_PAY_LATER']),
+    body('payLater').optional().isObject(),
+    body('payLater.creditLineId').optional().isString().isLength({ max: 80 }),
+    body('payLater.idempotencyKey').optional().isString().isLength({ min: 8, max: 100 }),
     body('notes').optional().isString().isLength({ max: 500 }),
     body('promoCode').optional().isString(),
     body('payer').optional().isIn(['SELF', 'ORGANIZATION']),
@@ -120,7 +123,10 @@ router.put(
   authorize('DRIVER'),
   [
     body('actualFare').optional().isFloat({ min: 0 }),
-    body('paymentMethod').optional().isIn(['CASH', 'CARD', 'WALLET']),
+    body('paymentMethod').optional().isIn(['CASH', 'CARD', 'WALLET', 'BANK_PAY_LATER']),
+    body('payLater').optional().isObject(),
+    body('payLater.creditLineId').optional().isString().isLength({ max: 80 }),
+    body('payLater.idempotencyKey').optional().isString().isLength({ min: 8, max: 100 }),
   ],
   ctrl.completeRide
 );

@@ -112,6 +112,7 @@ const listOffers = async ({ countryCode = 'NG', now = new Date() } = {}) => {
   for (const r of rows) {
     const { campaign, ...offer } = r; const { bankPartner: bank, ...c } = campaign;
     if (isTripBenefit(offer) && !tripBenefitsEnabled()) continue;
+    if (offer.offerType === 'DEFERRED_PAYMENT' && bank.payLaterAdapter) continue;   // ride-now-pay-later offers have their own list, switch and flow (/api/pay-later)
     if (isDisplayable({ offer, campaign: c, bank }, now).ok) out.push(toCustomerOffer({ offer, campaign: c, bank }));
   }
   return out;

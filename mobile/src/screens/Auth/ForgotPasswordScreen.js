@@ -10,11 +10,12 @@ import { LinearGradient }    from 'expo-linear-gradient';
 import { Ionicons }          from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme }          from '../../context/ThemeContext';
+import { BrandMark, Glow, AuthHead, PrimaryButton } from '../../components/auth/AuthKit';
 import { authAPI }           from '../../services/api';
 import { useTranslation }    from 'react-i18next';
 
 const { width, height } = Dimensions.get('window');
-const LOGO = require('../../../assets/runserv_dark.png');
+const LOGO = null; // brand mark now comes from AuthKit
 
 const TINY   = height < 650;
 const SMALL  = height < 720;
@@ -181,7 +182,7 @@ export default function ForgotPasswordScreen({ navigation }) {
     <View style={[s.root, { backgroundColor: theme.background }]}>
       <StatusBar barStyle={darkMode ? 'light-content' : 'dark-content'} backgroundColor="transparent" translucent />
 
-      <View style={[s.orb1, { backgroundColor: darkMode ? 'rgba(83,74,183,0.06)' : 'rgba(83,74,183,0.04)' }]} />
+      <Glow theme={theme} />
       <View style={[s.orb2, { backgroundColor: darkMode ? 'rgba(255,255,255,0.015)' : 'rgba(0,0,0,0.02)' }]} />
 
       <KeyboardAvoidingView
@@ -212,9 +213,7 @@ export default function ForgotPasswordScreen({ navigation }) {
                 <Ionicons name="arrow-back" size={16} color={theme.foreground} />
               </TouchableOpacity>
 
-              <View style={[s.logoBadge, { width: LOGO_SZ, height: LOGO_SZ, borderRadius: LOGO_R }]}>
-                <Image source={LOGO} style={LOGO_IMG} resizeMode="contain" />
-              </View>
+              <BrandMark size={LOGO_SZ} />
             </View>
 
             {/* Pill */}
@@ -262,7 +261,7 @@ export default function ForgotPasswordScreen({ navigation }) {
                   activeOpacity={0.85}
                 >
                   <LinearGradient
-                    colors={darkMode ? ['rgba(255,255,255,1)', 'rgba(220,220,220,1)'] : ['rgba(0,0,0,1)', 'rgba(30,30,30,1)']}
+                    colors={[theme.accent, theme.accent]}
                     start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
                     style={StyleSheet.absoluteFill}
                   />
@@ -336,7 +335,7 @@ export default function ForgotPasswordScreen({ navigation }) {
                   activeOpacity={0.85}
                 >
                   <LinearGradient
-                    colors={darkMode ? ['rgba(255,255,255,1)', 'rgba(220,220,220,1)'] : ['rgba(0,0,0,1)', 'rgba(30,30,30,1)']}
+                    colors={[theme.accent, theme.accent]}
                     start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
                     style={StyleSheet.absoluteFill}
                   />

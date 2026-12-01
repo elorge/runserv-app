@@ -241,6 +241,14 @@ export const partnerAPI = {
 // ─────────────────────────────────────────────────────────────────────────────
 // BANK OFFERS (customer)  — sponsored offers from partner banks
 // ─────────────────────────────────────────────────────────────────────────────
+// Ride now, pay later (bank-funded). The server decides what is on: nothing renders unless `enabled` is true.
+export const payLaterAPI = {
+  offers: ()        => api.get('/pay-later/offers'),
+  lines:  ()        => api.get('/pay-later/lines'),
+  check:  (offerId, body) => api.post(`/pay-later/offers/${offerId}/check`, body),     // body: { accountNumber } (sent to the bank, never stored)
+  verify: (offerId, body) => api.post(`/pay-later/offers/${offerId}/verify`, body),   // body: { code }
+};
+
 export const offersAPI = {
   list:        ()            => api.get('/offers'),
   get:         (id)          => api.get(`/offers/${id}`),

@@ -304,6 +304,7 @@ const Sidebar: React.FC = () => {
         { name: 'Bank partners', href: '/banks',             show: true },
         { name: 'Campaigns',     href: '/banks/campaigns',   show: true },
         { name: 'Settlements',   href: '/banks/settlements', show: true },
+        { name: 'Ride now, pay later', href: '/banks/pay-later', show: true },
         { name: 'Accounts & receipts', href: '/banks/receipts', show: true },
         { name: 'Import statement', href: '/banks/import', show: true },
       ],

@@ -7,6 +7,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons }       from '@expo/vector-icons';
+import { BrandMark, Glow, AuthHead, PrimaryButton } from '../../components/auth/AuthKit';
 import { useAuth }        from '../../context/AuthContext';
 import { useTheme }       from '../../context/ThemeContext';
 import { useBiometric }   from '../../hooks/useBiometric';
@@ -203,8 +204,7 @@ export default function OtpVerificationScreen({ navigation, route }) {
     <View style={[s.root, { backgroundColor: theme.background }]}>
       <StatusBar barStyle={darkMode ? 'light-content' : 'dark-content'} backgroundColor="transparent" translucent />
 
-      {/* Ambient orb */}
-      <View style={[s.orb, { backgroundColor: darkMode ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.025)' }]} />
+      <Glow theme={theme} />
 
       {/* Hidden native input captures keyboard */}
       <TextInput
@@ -233,8 +233,8 @@ export default function OtpVerificationScreen({ navigation, route }) {
         </TouchableOpacity>
 
         {/* Icon badge */}
-        <View style={[s.badge, { backgroundColor: '#FFFFFF', borderColor: '#E5E5E5' }]}>
-          <Ionicons name={screenCopy.icon} size={28} color="#111" />
+        <View style={[s.badge, { backgroundColor: theme.accent + '22', borderColor: theme.accent + '55' }]}>
+          <Ionicons name={screenCopy.icon} size={28} color={theme.accent} />
         </View>
 
         {/* Labels */}
@@ -275,14 +275,14 @@ export default function OtpVerificationScreen({ navigation, route }) {
           disabled={code.length !== OTP_LENGTH || loading}
         >
           <LinearGradient
-            colors={darkMode ? ['#ffffff', '#dcdcdc'] : ['#000000', '#1e1e1e']}
+            colors={[theme.accent, theme.accent]}
             start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
             style={StyleSheet.absoluteFill}
           />
-          <Text style={[s.verifyTxt, { color: darkMode ? '#000' : '#fff' }]}>
+          <Text style={[s.verifyTxt, { color: theme.accentFg }]}>
             {loading ? t('otp.verifyingEllipsis') : t('otp.verify')}
           </Text>
-          {!loading && <Ionicons name="arrow-forward" size={18} color={darkMode ? '#000' : '#fff'} />}
+          {!loading && <Ionicons name="arrow-forward" size={18} color={theme.accentFg} />}
         </TouchableOpacity>
 
         {/* Resend */}

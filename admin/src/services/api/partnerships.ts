@@ -108,3 +108,15 @@ export const companyPayAPI = {
   instructions: () => d<CompanyPayInstructions>(api.get('/corporate/billing/pay-instructions')),
   receipts: () => d<{ receipts: CompanyBankReceipt[] }>(api.get('/corporate/billing/bank-receipts')).then((r) => r.receipts),
 };
+
+// ── Ride now, pay later ──
+export interface PayLaterSettings { enabled: boolean; testBank: { exists: boolean; active: boolean; bankId: string | null } }
+export interface PayLaterExposure { bankPartnerId: string; bank: string; isTest: boolean; reserved: number; owed: number; review: number; settled: number; trips: number; cap: number; maxPerTrip: number; settlementDays: number; verification: 'OTP' | 'NONE'; nubanBankCode: string | null; utilisation: number | null; oldestDays: number; overdue: boolean; paused: string | null; shortfalls: number }
+export const payLaterAdminAPI = {
+  settings: () => d<PayLaterSettings>(api.get('/admin/banks/pay-later/settings')),
+  setEnabled: (enabled: boolean) => d<{ enabled: boolean }>(api.put('/admin/banks/pay-later/settings', { enabled })),
+  testBank: (active: boolean) => d<{ testBank: { bankId: string; status: string; offerId: string } }>(api.post('/admin/banks/pay-later/test-bank', { active })),
+  exposure: () => d<{ banks: PayLaterExposure[] }>(api.get('/admin/banks/pay-later/exposure')),
+  settle: (bankPartnerId: string, reference: string, amount: number) => d<{ settled: number; total: number }>(api.post('/admin/banks/pay-later/settle', { bankPartnerId, reference, amount })),
+  setLimits: (id: string, exposureCap: number, maxPerTrip: number, settlementDays: number, verification: 'OTP' | 'NONE', nubanBankCode: string) => d<{ id: string }>(api.put(`/admin/banks/pay-later/banks/${id}/limits`, { exposureCap, maxPerTrip, settlementDays, verification, nubanBankCode })),
+};

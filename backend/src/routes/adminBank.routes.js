@@ -37,6 +37,15 @@ router.post('/campaigns/:id/:action(submit|approve|reject|pause|resume|cancel)',
 router.put('/offers/:id', write, id, offerBody, validate, c.updateOffer);
 router.delete('/offers/:id', write, id, validate, c.deleteOffer);
 
+// ── Ride now, pay later ──
+const pl = require('../controllers/adminPayLater.controller');
+router.get('/pay-later/settings', pl.getSettings);
+router.put('/pay-later/settings', write, [body('enabled').isBoolean({ strict: true })], validate, pl.putSettings);
+router.post('/pay-later/test-bank', write, [body('active').isBoolean({ strict: true })], validate, pl.testBank);
+router.get('/pay-later/exposure', pl.exposure);
+router.post('/pay-later/settle', write, [body('bankPartnerId').isString().notEmpty(), body('reference').isString().isLength({ min: 4, max: 100 }), body('amount').isFloat({ gt: 0 }), body('upTo').optional().isISO8601()], validate, pl.settle);
+router.put('/pay-later/banks/:id/limits', write, [body('exposureCap').isFloat({ min: 0 }), body('maxPerTrip').isFloat({ gt: 0 }), body('settlementDays').isInt({ min: 1, max: 60 }), body('verification').optional().isIn(['OTP', 'NONE']), body('nubanBankCode').optional({ nullable: true }).matches(/^([0-9]{3})?$/)], validate, pl.setLimits);
+
 router.get('/settlements', c.listSettlements);
 router.post('/settlements', write, [body('bankPartnerId').isString().notEmpty(), body('campaignId').optional({ nullable: true }).isString(), body('periodStart').isISO8601(), body('periodEnd').isISO8601(), body('agreedAmount').isFloat({ min: 0 }), body('adjustmentsAmount').optional().isFloat(), body('invoiceReference').optional().isString().isLength({ max: 120 })], validate, c.createSettlement);
 router.put('/settlements/:id/status', write, id, [body('status').isIn(['RECONCILING', 'APPROVED', 'PAID', 'DISPUTED', 'CANCELLED']), body('bankTransactionRef').optional().isString().isLength({ min: 6, max: 80 })], validate, c.transitionSettlement);

@@ -522,7 +522,7 @@ export default function ActiveRideScreen({ route, navigation }) {
               <View style={s.fareItem}>
                 <Text style={[s.fareLabel, { color: theme.hint }]}>{t('activeRideScreen.paymentLabel')}</Text>
                 <Text style={[s.fareValue, { color: theme.foreground }]}>
-                  {ride.payerType === 'ORGANIZATION' ? `Company${ride.corporateTrip?.company?.name ? ` · ${ride.corporateTrip.company.name}` : ''} (no cash)` : (ride.paymentMethod ?? 'CASH')}
+                  {ride.payerType === 'ORGANIZATION' ? `Company${ride.corporateTrip?.company?.name ? ` · ${ride.corporateTrip.company.name}` : ''} (no cash)` : (ride.paymentMethod === 'BANK_PAY_LATER' ? 'Bank pay later (no cash)' : (ride.paymentMethod ?? 'CASH'))}
                 </Text>
               </View>
             </View>

@@ -43,6 +43,7 @@ import DeleteAccountScreen from '../screens/Shared/DeleteAccountScreen';
 import MyOrganisationScreen from '../screens/Customer/MyOrganisationScreen';
 import OffersScreen        from '../screens/Customer/OffersScreen';
 import OfferDetailScreen   from '../screens/Customer/OfferDetailScreen';
+import PayLaterOfferScreen from '../screens/Customer/PayLaterOfferScreen';
 
 const Tab   = createBottomTabNavigator();
 const Stack = createStackNavigator();
@@ -68,6 +69,7 @@ const HomeStack = () => (
     <Stack.Screen name="MyOrganisation"   component={MyOrganisationScreen}  />
     <Stack.Screen name="Offers"           component={OffersScreen}          />
     <Stack.Screen name="OfferDetail"      component={OfferDetailScreen}     />
+    <Stack.Screen name="PayLaterOffer"    component={PayLaterOfferScreen}   />
   </Stack.Navigator>
 );
 

@@ -216,7 +216,7 @@ const RequestCard = React.memo(({ req, onTap, theme, walletBalance }) => {
             </View>
             <View style={[rc.pill, { backgroundColor: theme.background, borderColor: theme.border }]}>
               <Ionicons name="cash-outline" size={11} color={theme.hint} />
-              <Text style={[rc.pillTxt, { color: theme.hint }]}>{req.isOrg ? (req.organizationName ? `Company · ${req.organizationName}` : 'Company') : (req.paymentMethod ?? 'CASH')}</Text>
+              <Text style={[rc.pillTxt, { color: theme.hint }]}>{req.isOrg ? (req.organizationName ? `Company · ${req.organizationName}` : 'Company') : ((req.paymentMethod === 'BANK_PAY_LATER' ? 'Bank pay later (no cash)' : (req.paymentMethod ?? 'CASH')))}</Text>
             </View>
             {req.surgeLabel && (
               <View style={[rc.pill, { backgroundColor: '#FFB800' + '18', borderColor: '#FFB800' + '40' }]}>
@@ -330,7 +330,7 @@ const DetailModalInner = ({
               {[
                 { icon: 'navigate-outline', val: `${req.distance?.toFixed(1)} km`, lbl: 'Distance' },
                 { icon: 'time-outline',     val: `~${req.etaMinutes} min`,         lbl: 'ETA' },
-                { icon: 'cash-outline',     val: req.isOrg ? 'Company' : (req.paymentMethod ?? 'CASH'), lbl: 'Payment' },
+                { icon: 'cash-outline',     val: req.isOrg ? 'Company' : ((req.paymentMethod === 'BANK_PAY_LATER' ? 'Bank pay later (no cash)' : (req.paymentMethod ?? 'CASH'))), lbl: 'Payment' },
               ].map(({ icon, val, lbl }) => (
                 <View key={lbl} style={[dm.stat, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}>
                   <Ionicons name={icon} size={16} color={color} />

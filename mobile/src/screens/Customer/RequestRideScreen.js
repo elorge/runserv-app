@@ -20,6 +20,8 @@ import socketService          from '../../services/socket';
 import { useRadarPulse, ScanningBar, StepDots, LocationSearchModal } from '../../components/RideDeliveryShared';
 import MomoPayModal from '../../components/MomoPayModal';
 import { PaymentSelector, useCardPayment }                           from '../../components/PaymentSelector';
+import { usePayLater }                                               from '../../hooks/usePayLater';
+import { makeIdempotencyKey }                                        from '../../utils/payLater';
 import { PayerSelector, DEFAULT_PAYER, payerPayload }                       from '../../components/PayerSelector';
 import { handleOrgBookingError } from '../../utils/orgErrors';
 
@@ -208,7 +210,7 @@ const wt = StyleSheet.create({
 // ─────────────────────────────────────────────────────────────────────────────
 // MAIN SCREEN
 // ─────────────────────────────────────────────────────────────────────────────
-export default function RequestRideScreen({ navigation }) {
+export default function RequestRideScreen({ navigation, route }) {
   const { config: countryConfig } = useCountryConfig();
   const countryCenter = useCountryCenter();
   const { theme }   = useTheme();
@@ -247,7 +249,10 @@ export default function RequestRideScreen({ navigation }) {
   const [fareEstimate, setFareEstimate] = useState(null);
   const [etaMinutes,   setEtaMinutes]   = useState(null);
 
-  const [paymentMethod, setPaymentMethod] = useState('CASH');
+  const payLater = usePayLater();
+  const [plLineId, setPlLineId] = useState(route?.params?.payLaterLineId ?? null);
+  const plKeyRef = useRef(null);   // one key per booking attempt: a retry after a network error cannot reserve the fare twice
+  const [paymentMethod, setPaymentMethod] = useState(route?.params?.payLaterLineId ? 'BANK_PAY_LATER' : 'CASH');
   const [payerChoice,   setPayerChoice]   = useState(DEFAULT_PAYER);   // company vs myself
   const onOrg = payerChoice.payer === 'ORGANIZATION';
   const [walletBalance, setWalletBalance] = useState(null);
@@ -533,16 +538,19 @@ export default function RequestRideScreen({ navigation }) {
         driverId: selectedDriver.driverId,
         estimatedFare: selectedDriver.effectiveFare ?? fareEstimate,
         paymentMethod: (onOrg || paymentMethod === 'MTN_MOMO') ? 'CASH' : paymentMethod,   // MoMo: booked as CASH, paid after booking
+        ...((!onOrg && paymentMethod === 'BANK_PAY_LATER') ? { payLater: { creditLineId: plLineId ?? payLater.lines[0]?.creditLineId, idempotencyKey: (plKeyRef.current ||= makeIdempotencyKey()) } } : {}),
         transactionId: cardResult?.transactionId ?? null,
         ...payerPayload(payerChoice),
       });
       const rideId = res?.data?.ride?.id ?? res?.ride?.id;
+      plKeyRef.current = null;
       setPendingRideId(rideId);
       if (rideId && !onOrg && paymentMethod === 'MTN_MOMO') setMomoRideId(rideId);
       if (rideId) socketService.joinRide(rideId);
       setStep(4);
       Animated.timing(sheetH, { toValue: SHEET_SNAP, duration: 300, useNativeDriver: false }).start();
     } catch (err) {
+      plKeyRef.current = null;   // every failed attempt ends that booking: the next try is a new one (a superseded request's bank hold is released by the server)
       if (handleOrgBookingError(err, { serviceType: 'RIDE', pickupAddress, dropoffAddress, estimatedFare: selectedDriver?.effectiveFare ?? fareEstimate, distanceKm, payerChoice, onPaySelf: () => setPayerChoice(DEFAULT_PAYER) })) return;
       if (err?.message !== 'CANCELLED') Alert.alert(t('requestRide.requestFailedTitle'), err?.message ?? t('requestRide.couldNotBookRide'));
     } finally { setRequesting(false); }
@@ -819,7 +827,7 @@ const cancelPendingRide = async () => {
                 </View>
               </View>
               <PayerSelector value={payerChoice} onChange={setPayerChoice} theme={theme} accentColor={accentColor} serviceType="RIDE" />
-              {!onOrg && <PaymentSelector value={paymentMethod} onChange={setPaymentMethod} walletBalance={walletBalance} loadingWallet={loadingWallet} fare={selectedDriver?.effectiveFare ?? fareEstimate ?? 0} theme={theme} accentColor={accentColor} />}
+              {!onOrg && <PaymentSelector bankPayLater={{ lines: payLater.lines, lineId: plLineId, onLineChange: setPlLineId }} value={paymentMethod} onChange={setPaymentMethod} walletBalance={walletBalance} loadingWallet={loadingWallet} fare={selectedDriver?.effectiveFare ?? fareEstimate ?? 0} theme={theme} accentColor={accentColor} />}
               <View style={[s.etaStrip, { backgroundColor: accentColor + '12', borderColor: accentColor + '30' }]}>
                 <Ionicons name="time-outline" size={14} color={accentColor} />
                 <Text style={[s.etaTxt, { color: accentColor }]}>Driver arrives in approx. {selectedDriver.etaMinutes ?? etaMinutes} minutes</Text>

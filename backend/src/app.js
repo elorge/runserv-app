@@ -298,6 +298,7 @@ if (ENABLE_FLEET)     app.use('/api/fleet', require('./routes/fleet.routes'));
 if (ENABLE_BANK_OFFERS) {
   const bank = require('./routes/bankOffers.routes');
   app.use('/api/offers', bank.offers);
+  app.use('/api/pay-later', require('./routes/payLater.routes'));   // ride now, pay later (admin switch + bank adapters)
   app.use('/api/bank-webhooks', bank.webhooks);
 }
 

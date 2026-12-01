@@ -23,6 +23,8 @@ import socketService              from '../../services/socket';
 import { useRadarPulse, ScanningBar, StepDots, LocationSearchModal } from '../../components/RideDeliveryShared';
 import MomoPayModal from '../../components/MomoPayModal';
 import { PaymentSelector, useCardPayment }                           from '../../components/PaymentSelector';
+import { usePayLater }                                               from '../../hooks/usePayLater';
+import { makeIdempotencyKey }                                        from '../../utils/payLater';
 import { PayerSelector, DEFAULT_PAYER, payerPayload }                       from '../../components/PayerSelector';
 import { handleOrgBookingError } from '../../utils/orgErrors';
 
@@ -194,7 +196,7 @@ const wt = StyleSheet.create({
 // ─────────────────────────────────────────────────────────────────────────────
 // MAIN SCREEN
 // ─────────────────────────────────────────────────────────────────────────────
-export default function RequestDeliveryScreen({ navigation }) {
+export default function RequestDeliveryScreen({ navigation, route }) {
   const { config: countryConfig } = useCountryConfig();
   const countryCenter = useCountryCenter();
   const { theme }   = useTheme();
@@ -239,6 +241,9 @@ export default function RequestDeliveryScreen({ navigation }) {
   const [feeEstimate, setFeeEstimate] = useState(null);
   const [etaMinutes,  setEtaMinutes]  = useState(null);
 
+  const payLater = usePayLater();
+  const [plLineId, setPlLineId] = useState(route?.params?.payLaterLineId ?? null);
+  const plKeyRef = useRef(null);   // one key per booking attempt
   const [paymentMethod, setPaymentMethod] = useState('CASH');
   const [payerChoice,   setPayerChoice]   = useState(DEFAULT_PAYER);   // company vs myself
   const onOrg = payerChoice.payer === 'ORGANIZATION';
@@ -533,15 +538,18 @@ export default function RequestDeliveryScreen({ navigation }) {
         notes: packageNotes, estimatedFee: feeEstimate,
         partnerId: selectedPartner.partnerId,
         paymentMethod: (onOrg || paymentMethod === 'MTN_MOMO') ? 'CASH' : paymentMethod,   // MoMo: booked as CASH, paid after booking
+        ...((!onOrg && paymentMethod === 'BANK_PAY_LATER') ? { payLater: { creditLineId: plLineId ?? payLater.lines[0]?.creditLineId, idempotencyKey: (plKeyRef.current ||= makeIdempotencyKey()) } } : {}),
         transactionId: cardResult?.transactionId ?? null,
         ...payerPayload(payerChoice),
       });
       const newDeliveryId = res?.data?.delivery?.id ?? res?.data?.id ?? null;
+      plKeyRef.current = null;
       setPendingDeliveryId(newDeliveryId);
       if (newDeliveryId && !onOrg && paymentMethod === 'MTN_MOMO') setMomoDeliveryId(newDeliveryId);
       if (newDeliveryId) socketService.joinRide(newDeliveryId);
       setStep(4);
     } catch (err) {
+      plKeyRef.current = null;   // every failed attempt ends that booking: the next try is a new one
       const emailFieldErr = recipientEmailServerError(err);
       if (emailFieldErr) { setRecipientEmailErr(emailFieldErr); setStep(1); return; }   // inline field error on the form, not a popup
       if (handleOrgBookingError(err, { serviceType: 'DELIVERY', pickupAddress, dropoffAddress, estimatedFare: feeEstimate, payerChoice, onPaySelf: () => setPayerChoice(DEFAULT_PAYER) })) return;
@@ -857,6 +865,7 @@ export default function RequestDeliveryScreen({ navigation }) {
                 <PayerSelector value={payerChoice} onChange={setPayerChoice} theme={theme} accentColor={accentColor} serviceType="DELIVERY" />
                 {!onOrg && (
                   <PaymentSelector
+                    bankPayLater={{ lines: payLater.lines, lineId: plLineId, onLineChange: setPlLineId }}
                     value={paymentMethod}
                     onChange={setPaymentMethod}
                     walletBalance={walletBalance}

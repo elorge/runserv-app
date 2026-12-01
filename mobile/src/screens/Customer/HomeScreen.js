@@ -28,16 +28,14 @@ import OffersEntryCard       from '../../components/OffersEntryCard';
 import ResumeTripCard        from '../../components/ResumeTripCard';
 import LanguageToggle        from '../../components/LanguageToggle';
 import { checkMaintenance }  from '../../utils/maintenanceCheck';
+import { useOrgAccount, clearOrgCache } from '../../hooks/useOrgAccount';
+import { useCurrency }     from '../../context/CurrencyContext';
+import { usePayLater }     from '../../hooks/usePayLater';
+import PayLaterBanner      from '../../components/PayLaterBanner';
 import { useInactivityLogout } from '../../hooks/useInactivityLogout';
 import { CommonActions }     from '@react-navigation/native';
 
-import {
-  RidesIcon,
-  SendIcon,
-  DriversIcon,
-  CouriersIcon,
-  SupportIcon,
-} from '../../components/ServiceIcons';
+import { resolveVehicleIconKey, vehicleIconSource, vehicleIconSize } from '../../utils/vehicleIcons';
 
 const { width, height } = Dimensions.get('window');
 const H_PAD = 16;
@@ -51,62 +49,29 @@ const TAB_H         = Platform.OS === 'android'
   ? TAB_CONTENT_H + 16
   : TAB_CONTENT_H;
 
-// ── Service card data ─────────────────────────────────────────────────────────
-const buildServices = (nav, maint, warn, userCoords, t, center) => [
-  {
-    id: 'ride',
-    IconComponent: RidesIcon,
-    label: t('home.serviceRidesLabel'),
-    sub: t('home.serviceRidesSub'),
-    onPress: () => { if (maint.isOn) { warn(); return; } nav.navigate('RequestRide'); },
-  },
-  {
-    id: 'send',
-    IconComponent: SendIcon,
-    label: t('home.serviceSendLabel'),
-    sub: t('home.serviceSendSub'),
-    onPress: () => { if (maint.isOn) { warn(); return; } nav.navigate('RequestDelivery'); },
-  },
-  {
-    id: 'nearby',
-    IconComponent: DriversIcon,
-    label: t('home.serviceDriversLabel'),
-    sub: t('home.serviceDriversSub'),
-    onPress: () => {
-      if (maint.isOn) { warn(); return; }
-      nav.navigate('NearbyDrivers', {
-        pickupAddress: '', pickupLat: userCoords?.lat ?? center.lat, pickupLng: userCoords?.lng ?? center.lng,
-        dropoffAddress: '',
-        // Sample drop-off relative to the pickup (was a fixed Lagos point, which
-        // made fare previews for e.g. Bamako pickups a ~3,000 km "trip").
-        dropoffLat: sampleDropoffFrom(userCoords?.lat ?? center.lat, userCoords?.lng ?? center.lng).lat,
-        dropoffLng: sampleDropoffFrom(userCoords?.lat ?? center.lat, userCoords?.lng ?? center.lng).lng,
-        vehicleType: 'CAR',
-      });
-    },
-  },
-  {
-    id: 'couriers',
-    IconComponent: CouriersIcon,
-    label: t('home.serviceCouriersLabel'),
-    sub: t('home.serviceCouriersSub'),
-    onPress: () => {
-      if (maint.isOn) { warn(); return; }
-      nav.navigate('NearbyPartners', {
-        pickupLat:     userCoords?.lat ?? center.lat,
-        pickupLng:     userCoords?.lng ?? center.lng,
-        pickupAddress: userCoords?.address ?? '',
-      });
-    },
-  },
-  {
-    id: 'support',
-    IconComponent: SupportIcon,
-    label: t('home.serviceSupportLabel'),
-    sub: t('home.serviceSupportSub'),
-    onPress: () => { if (maint.isOn) { warn(); return; } nav.navigate('Support'); },
-  },
-];
+// ── Service tiles (Ride · Send · Business Travel · Courier) ───────────────────
+// Each tile opens an EXISTING flow; the Home screen holds no booking logic of its own.
+const buildServices = ({ nav, maint, warn, userCoords, center, t, orgState }) => {
+  const guard = (fn) => () => { if (maint.isOn) { warn(); return; } fn(); };
+  const lat = userCoords?.lat ?? center.lat;
+  const lng = userCoords?.lng ?? center.lng;
+  return [
+    { id: 'ride', iconKey: resolveVehicleIconKey('CAR'),
+      label: t('home.serviceRidesLabel'), sub: t('home.serviceRidesSub'),
+      onPress: guard(() => nav.navigate('RequestRide')) },
+    { id: 'send', iconKey: resolveVehicleIconKey('VAN', { cargo: true }),
+      label: t('home.serviceSendLabel'), sub: t('home.serviceSendSub'),
+      onPress: guard(() => nav.navigate('RequestDelivery')) },
+    { id: 'business', iconKey: resolveVehicleIconKey('CAR', { colour: 'black' }),
+      label: t('home.serviceBusinessLabel', { defaultValue: 'Business Travel' }), sub: orgState.tileSub,
+      // Eligible staff book through the normal ride flow (the company payer is preselected there);
+      // everyone else goes to the organisation page, which explains status and how to link.
+      onPress: guard(() => (orgState.canBook ? nav.navigate('RequestRide') : nav.navigate('MyOrganisation'))) },
+    { id: 'couriers', iconKey: resolveVehicleIconKey('TRICYCLE', { cargo: true }), // the cargo keke: the everyday courier vehicle
+      label: t('home.serviceCouriersLabel'), sub: t('home.serviceCouriersSub'),
+      onPress: guard(() => nav.navigate('NearbyPartners', { pickupLat: lat, pickupLng: lng, pickupAddress: userCoords?.address ?? '' })) },
+  ];
+};
 
 // ── DrawerMenu ────────────────────────────────────────────────────────────────
 const DrawerMenu = ({ visible, onClose, navigation, user, theme, mode, userCoords }) => {
@@ -296,14 +261,101 @@ const ri = StyleSheet.create({
   sub:      { fontSize: 11 },
 });
 
+// ── New home components ──────────────────────────────────────────────────────
+const TILE_GAP = 12;
+const TILE_W = (width - H_PAD * 2 - TILE_GAP) / 2;
+
+// Artwork is top-down and faces north. On Home it is tilted toward the tile's top-right corner, and sized from the same
+// per-vehicle table the map uses, so a van never looks smaller than a motorcycle.
+const ART_TILT = '32deg';
+const ART_SCALE = 1.6;
+const ServiceTile = ({ item, theme }) => {
+  const art = Math.min(96, Math.round(vehicleIconSize(item.iconKey) * ART_SCALE));
+  return (
+    <TouchableOpacity
+      style={[tl.tile, { width: TILE_W, backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}
+      onPress={item.onPress} activeOpacity={0.85} accessibilityRole="button"
+      accessibilityLabel={`${item.label}. ${item.sub}`}
+    >
+      <Image source={vehicleIconSource(item.iconKey)} accessible={false} resizeMode="contain"
+        style={[tl.art, { width: art, height: art, transform: [{ rotate: ART_TILT }] }]} />
+      <Text style={[tl.label, { color: theme.foreground }]} numberOfLines={1}>{item.label}</Text>
+      <Text style={[tl.sub, { color: theme.hint }]} numberOfLines={2}>{item.sub}</Text>
+    </TouchableOpacity>
+  );
+};
+
+/**
+ * Organisation travel module. Every state comes from GET /corporate/my-account (via useOrgAccount);
+ * nothing is assumed on the client. It never implies funds or approval that the backend has not confirmed.
+ */
+const OrgModule = ({ org, loading, theme, formatMoney, onBook, onOpen, t }) => {
+  if (loading || !org) return null;
+  const status = org.status ?? 'NONE';
+  const name = org.organisation?.name;
+  let icon = null, title, sub, cta, onCta, subdued = false; // icon === null -> company car artwork
+
+  if (status === 'ACTIVE' && org.canBookNow) {
+    const pass = org.approvals?.some((a) => a.status === 'APPROVED');
+    title = name ?? t('home.orgYourCompany', { defaultValue: 'Your company' });
+    sub = pass ? t('home.orgPassReady', { defaultValue: 'A manager-approved trip is ready to book.' })
+      : (org.monthlyLimit != null
+        ? t('home.orgLeft', { defaultValue: '{{left}} left of {{limit}} this month', left: formatMoney(org.remaining), limit: formatMoney(org.monthlyLimit) })
+        : t('home.orgAvailable', { defaultValue: 'Company-paid travel is available to you.' }));
+    cta = t('home.orgBook', { defaultValue: 'Book company trip' }); onCta = onBook;
+  } else if (status === 'ACTIVE') {
+    icon = 'information-circle-outline';
+    title = name ?? t('home.orgYourCompany', { defaultValue: 'Your company' });
+    sub = org.blockedReason ?? t('home.orgRestricted', { defaultValue: 'Company travel is not available right now.' });
+    cta = t('home.orgDetails', { defaultValue: 'View details' }); onCta = onOpen;
+  } else if (status === 'PENDING') {
+    icon = 'time-outline';
+    title = t('home.orgPendingTitle', { defaultValue: 'Company request sent' });
+    sub = t('home.orgPendingSub', { defaultValue: 'Waiting for your organisation to approve you. We will notify you.' });
+    cta = t('home.orgViewRequest', { defaultValue: 'View request' }); onCta = onOpen;
+  } else {
+    subdued = true;
+    title = status === 'REJECTED' ? t('home.orgRejectedTitle', { defaultValue: 'Company request not approved' })
+      : t('home.orgJoinTitle', { defaultValue: 'Travel for work?' });
+    sub = status === 'REJECTED' ? t('home.orgRejectedSub', { defaultValue: 'You can check the details or try again with your company code.' })
+      : t('home.orgJoinSub', { defaultValue: 'Link your company account to book trips your employer pays for.' });
+    cta = t('home.orgJoinCta', { defaultValue: 'Use company code' }); onCta = onOpen;
+  }
+
+  return (
+    <View style={[og.card, { backgroundColor: subdued ? 'transparent' : theme.backgroundAlt, borderColor: theme.border, borderStyle: subdued ? 'dashed' : 'solid' }]}>
+      <View style={[og.iconWrap, { backgroundColor: theme.accent + '1F' }]}>
+        {icon
+          ? <Ionicons name={icon} size={22} color={theme.accent} />
+          : <Image source={vehicleIconSource('car_black')} accessible={false} resizeMode="contain" style={og.car} />}
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={[og.title, { color: theme.foreground }]} numberOfLines={1}>{title}</Text>
+        <Text style={[og.sub, { color: theme.hint }]} numberOfLines={3}>{sub}</Text>
+      </View>
+      <TouchableOpacity onPress={onCta} accessibilityRole="button" accessibilityLabel={cta}
+        style={[og.cta, subdued ? { borderWidth: 1, borderColor: theme.border } : { backgroundColor: theme.accent }]}>
+        <Text style={[og.ctaTxt, { color: subdued ? theme.foreground : theme.accentFg }]} numberOfLines={1}>{cta}</Text>
+      </TouchableOpacity>
+    </View>
+  );
+};
+
+const ACTIVE_RIDE = ['REQUESTED', 'ACCEPTED', 'ARRIVED', 'IN_PROGRESS'];
+const ACTIVE_DELIVERY = ['PENDING', 'ASSIGNED', 'PICKED_UP', 'IN_TRANSIT'];
+const prettyStatus = (v) => String(v ?? '').replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
+
 // ─────────────────────────────────────────────────────────────────────────────
-// MAIN HOME SCREEN
+// MAIN HOME SCREEN: hybrid mobility hub (header · where to · services · organisation · activity)
 // ─────────────────────────────────────────────────────────────────────────────
 export default function HomeScreen({ navigation }) {
   const { user }        = useAuth();
   const { theme, mode } = useTheme();
   const { t }           = useTranslation();
   const countryCenter   = useCountryCenter();
+  const { formatMoney } = useCurrency();
+  const { org, loading: orgLoading, refresh: refreshOrg } = useOrgAccount();
+  const payLater = usePayLater();
   const homeMapRef      = useRef(null);
   const [homeMapReady, setHomeMapReady] = useState(false);
   const insets          = useSafeAreaInsets();
@@ -318,526 +370,299 @@ export default function HomeScreen({ navigation }) {
   const [activeDelivery,  setActiveDelivery]  = useState(null);
   const [maintenance,     setMaintenance]     = useState({ isOn: false, isScheduled: false, message: '', endsAt: null });
   const [historyLoading,  setHistoryLoading]  = useState(true);
-  const [refreshing,      setRefreshing]      = useState(false); // ← ADDED
-  const [sheetExpanded,   setSheetExpanded]   = useState(false);
+  const [refreshing,      setRefreshing]      = useState(false);
+  const [loadError,       setLoadError]       = useState(false);
   const [userCoords,      setUserCoords]      = useState(null);
 
-  const fadeA       = useRef(new Animated.Value(0)).current;
-  const sheetTransY = useRef(new Animated.Value(COLLAPSED_Y)).current;
-  const lastY       = useRef(COLLAPSED_Y);
+  const fadeA = useRef(new Animated.Value(0)).current;
 
-  // ── PanResponder for sheet drag ───────────────────────────────────────────
-  const panResponder = useRef(
-    PanResponder.create({
-      onMoveShouldSetPanResponder: (_, gestureState) => {
-        return Math.abs(gestureState.dy) > 5 && Math.abs(gestureState.dy) > Math.abs(gestureState.dx);
-      },
-      onPanResponderGrant: () => {
-        sheetTransY.stopAnimation(val => {
-          sheetTransY.setOffset(val);
-          sheetTransY.setValue(0);
-          lastY.current = val;
-        });
-      },
-      onPanResponderMove: (_, gestureState) => {
-        const next    = lastY.current + gestureState.dy;
-        const clamped = Math.max(0, Math.min(COLLAPSED_Y, next));
-        sheetTransY.setValue(clamped - lastY.current);
-      },
-      onPanResponderRelease: (_, gestureState) => {
-        sheetTransY.flattenOffset();
-        const current  = lastY.current + gestureState.dy;
-        const velocity = gestureState.vy;
-        const midpoint = COLLAPSED_Y / 2;
-
-        const snapToExpanded =
-          velocity < -0.5 ||
-          (velocity >= -0.5 && velocity <= 0.5 && current < midpoint);
-
-        const snapTarget = snapToExpanded ? 0 : COLLAPSED_Y;
-        lastY.current = snapTarget;
-        setSheetExpanded(snapToExpanded);
-
-        Animated.spring(sheetTransY, {
-          toValue: snapTarget,
-          useNativeDriver: true,
-          tension: 68,
-          friction: 13,
-        }).start();
-      },
-    })
-  ).current;
-
-  // ── Snap helpers ──────────────────────────────────────────────────────────
-  const snapExpand = useCallback(() => {
-    lastY.current = 0;
-    setSheetExpanded(true);
-    Animated.spring(sheetTransY, { toValue: 0, useNativeDriver: true, tension: 68, friction: 13 }).start();
-  }, [sheetTransY]);
-
-  const snapCollapse = useCallback(() => {
-    lastY.current = COLLAPSED_Y;
-    setSheetExpanded(false);
-    Animated.spring(sheetTransY, { toValue: COLLAPSED_Y, useNativeDriver: true, tension: 68, friction: 13 }).start();
-  }, [sheetTransY]);
-
-  // ── Data fetching ─────────────────────────────────────────────────────────
-  useEffect(() => { fetchAll(); }, []);
-  useEffect(() => {
-    const unsub = navigation.addListener('focus', fetchAll);
-    return unsub;
-  }, [navigation]);
-
-  const fetchAll = async (isPullRefresh = false) => {
+  // ── Data: active trips, recent history, maintenance, organisation ─────────
+  const fetchAll = useCallback(async (isPull = false) => {
     try {
       const [rideRes, deliveryRes, rideHistRes, delHistRes] = await Promise.allSettled([
         rideAPI.getActiveRide(),
         deliveryAPI.getActiveDelivery(),
-        rideAPI.getRideHistory?.({ limit: 5 }),
-        deliveryAPI.getDeliveryHistory?.({ limit: 5 }),
+        rideAPI.getRideHistory?.({ limit: 8 }),
+        deliveryAPI.getDeliveryHistory?.({ limit: 8 }),
       ]);
+      // Offline / server down: say so instead of silently showing stale or empty data.
+      setLoadError([rideRes, deliveryRes, rideHistRes, delHistRes].every((r) => r.status === 'rejected'));
 
       if (rideRes.status === 'fulfilled') {
         const ride = rideRes.value?.data?.ride ?? rideRes.value?.ride ?? null;
-        setActiveRide(ride && ['REQUESTED', 'ACCEPTED', 'ARRIVED', 'IN_PROGRESS'].includes(ride.status) ? ride : null);
+        setActiveRide(ride && ACTIVE_RIDE.includes(ride.status) ? ride : null);
       }
       if (deliveryRes.status === 'fulfilled') {
         const del = deliveryRes.value?.data?.delivery ?? null;
-        setActiveDelivery(del && ['PENDING', 'ASSIGNED', 'PICKED_UP', 'IN_TRANSIT'].includes(del.status) ? del : null);
+        setActiveDelivery(del && ACTIVE_DELIVERY.includes(del.status) ? del : null);
       }
-      if (rideHistRes.status === 'fulfilled')
-        setRideHistory(rideHistRes.value?.data?.rides ?? rideHistRes.value?.rides ?? []);
-      if (delHistRes.status === 'fulfilled')
-        setDeliveryHistory(delHistRes.value?.data?.deliveries ?? delHistRes.value?.deliveries ?? []);
+      if (rideHistRes.status === 'fulfilled') setRideHistory(rideHistRes.value?.data?.rides ?? rideHistRes.value?.rides ?? []);
+      if (delHistRes.status === 'fulfilled') setDeliveryHistory(delHistRes.value?.data?.deliveries ?? delHistRes.value?.deliveries ?? []);
 
-      const maint = await checkMaintenance();
-      setMaintenance(maint);
+      setMaintenance(await checkMaintenance());
     } catch (e) {
-      console.warn('Fetch error:', e);
+      setLoadError(true);
     } finally {
       setHistoryLoading(false);
-      setRefreshing(false); // ← ADDED: always clear the spinner
-
-      if (!isPullRefresh) {
-        Animated.timing(fadeA, { toValue: 1, duration: 450, useNativeDriver: true }).start();
-      }
+      setRefreshing(false);
+      if (!isPull) Animated.timing(fadeA, { toValue: 1, duration: 350, useNativeDriver: true }).start();
     }
-  };
+  }, [fadeA]);
 
-  // ── Pull-to-refresh handler ──────────────────────────────────────────────
-  const onRefresh = useCallback(() => {
-    setRefreshing(true);
-    fetchAll(true);
-  }, []);
+  useEffect(() => { fetchAll(); }, [fetchAll]);
+  useEffect(() => navigation.addListener('focus', () => { fetchAll(true); clearOrgCache(); refreshOrg(); payLater.refresh(); }), [navigation, fetchAll, refreshOrg, payLater.refresh]);
+  const onRefresh = useCallback(() => { setRefreshing(true); clearOrgCache(); refreshOrg(); fetchAll(true); }, [fetchAll, refreshOrg]);
 
-  // Grab user location once for the Couriers card
+  // One-off location for the map and the Courier tile
   useEffect(() => {
     (async () => {
       try {
         const { status } = await Location.requestForegroundPermissionsAsync();
         if (status !== 'granted') return;
-        const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+        const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
         setUserCoords({ lat: loc.coords.latitude, lng: loc.coords.longitude });
-      } catch { /* silent */ }
+      } catch { /* the map falls back to the country centre */ }
     })();
   }, []);
-
-  // react-native-maps only reads `initialRegion` once (at mount), so when GPS
-  // resolves AFTER the map is up we must move the camera ourselves — otherwise
-  // the Google-Maps path stays on the fallback centre.
   useEffect(() => {
     if (!homeMapReady || !userCoords) return;
-    homeMapRef.current?.animateToRegion(
-      { latitude: userCoords.lat, longitude: userCoords.lng, latitudeDelta: 0.03, longitudeDelta: 0.03 }, 600);
+    homeMapRef.current?.animateToRegion({ latitude: userCoords.lat, longitude: userCoords.lng, latitudeDelta: 0.03, longitudeDelta: 0.03 }, 600);
   }, [homeMapReady, userCoords]);
 
   const showMaintenanceAlert = () => {
-    const endsMsg = maintenance.endsAt
-      ? t('home.expectedBack', { datetime: new Date(maintenance.endsAt).toLocaleString('en-NG') })
-      : '';
+    const endsMsg = maintenance.endsAt ? t('home.expectedBack', { datetime: new Date(maintenance.endsAt).toLocaleString('en-NG') }) : '';
     Alert.alert(t('home.maintenanceTitle'), maintenance.message + endsMsg);
   };
+  const guard = (fn) => () => { if (maintenance.isOn) { showMaintenanceAlert(); return; } fn(); };
 
   const handleCancelRide = () => {
     Alert.alert(t('home.cancelRideTitle'), t('home.cancelRideBody'), [
       { text: t('home.keep'), style: 'cancel' },
-      {
-        text: t('home.cancelRide'), style: 'destructive',
-        onPress: async () => {
-          try {
-            await rideAPI.cancelRide(activeRide.id, { reason: 'Customer cancelled from home screen' });
-            setActiveRide(null);
-          } catch (err) {
-            Alert.alert(t('home.errorTitle'), err?.response?.data?.message ?? t('home.couldNotCancelRide'));
-          }
-        },
-      },
+      { text: t('home.cancelRide'), style: 'destructive', onPress: async () => {
+          try { await rideAPI.cancelRide(activeRide.id, { reason: 'Customer cancelled from home screen' }); setActiveRide(null); }
+          catch (err) { Alert.alert(t('home.errorTitle'), err?.response?.data?.message ?? t('home.couldNotCancelRide')); }
+      } },
     ]);
   };
-
   const handleCancelDelivery = async () => {
-    try {
-      await deliveryAPI.cancelDelivery(activeDelivery.id, { reason: 'Customer cancelled from home screen' });
-      setActiveDelivery(null);
-    } catch (err) {
-      Alert.alert(t('home.errorTitle'), err?.response?.data?.message ?? t('home.couldNotCancelDelivery'));
-    }
+    try { await deliveryAPI.cancelDelivery(activeDelivery.id, { reason: 'Customer cancelled from home screen' }); setActiveDelivery(null); }
+    catch (err) { Alert.alert(t('home.errorTitle'), err?.response?.data?.message ?? t('home.couldNotCancelDelivery')); }
   };
 
-  const recentAddresses = [
-    ...rideHistory.map(r => ({
-      id: `ride-${r.id}`,
-      address: r.dropoffAddress ?? 'Unknown destination',
-      subtext: r.createdAt ? new Date(r.createdAt).toLocaleDateString('en-NG', { dateStyle: 'medium' }) : '',
-      onPress: () => navigation.navigate('RequestRide'),
+  // ── Derived state ─────────────────────────────────────────────────────────
+  const orgStatus = org?.status ?? 'NONE';
+  const canBook   = orgStatus === 'ACTIVE' && !!org?.canBookNow;
+  const tileSub   = orgLoading ? ' '
+    : orgStatus === 'ACTIVE' ? (org?.organisation?.name ?? t('home.serviceBusinessSub', { defaultValue: 'Company trips' }))
+    : orgStatus === 'PENDING' ? t('home.serviceBusinessPending', { defaultValue: 'Request pending' })
+    : t('home.serviceBusinessLink', { defaultValue: 'Link your company' });
+  const services = buildServices({ nav: navigation, maint: maintenance, warn: showMaintenanceAlert, userCoords, center: countryCenter, t, orgState: { canBook, tileSub } });
+
+  const recent = [
+    ...rideHistory.filter((r) => !ACTIVE_RIDE.includes(r.status)).map((r) => ({
+      id: `ride-${r.id}`, icon: 'car-outline', at: r.createdAt, address: r.dropoffAddress, status: r.status,
+      onPress: () => navigation.navigate('RideTracking', { rideId: r.id }),
     })),
-    ...deliveryHistory.map(d => ({
-      id: `del-${d.id}`,
-      address: d.dropoffAddress ?? 'Unknown destination',
-      subtext: d.createdAt ? new Date(d.createdAt).toLocaleDateString('en-NG', { dateStyle: 'medium' }) : '',
-      onPress: () => navigation.navigate('RequestDelivery'),
+    ...deliveryHistory.filter((d) => !ACTIVE_DELIVERY.includes(d.status)).map((d) => ({
+      id: `del-${d.id}`, icon: 'cube-outline', at: d.createdAt, address: d.dropoffAddress, status: d.status,
+      onPress: () => navigation.navigate('DeliveryTracking', { deliveryId: d.id }),
     })),
-  ]
-    .sort((a, b) => new Date(b.subtext) - new Date(a.subtext))
-    .slice(0, 6);
+  ].filter((x) => x.at).sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 5);
 
   const hasMaintBanner = maintenance.isOn || maintenance.isScheduled;
-  const serviceCards   = buildServices(navigation, maintenance, showMaintenanceAlert, userCoords, t, countryCenter);
-
   const hour  = new Date().getHours();
   const greet = hour < 12 ? t('home.goodMorning') : hour < 17 ? t('home.goodAfternoon') : t('home.goodEvening');
-
-  const sheetBg     = darkMode ? '#111111' : '#FFFFFF';
-  const hintColor   = darkMode ? 'rgba(255,255,255,0.40)' : 'rgba(0,0,0,0.40)';
-  const inputBg     = darkMode ? 'rgba(255,255,255,0.07)' : '#F2F2F2';
-  const inputBorder = darkMode ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.06)';
-
-  const scrollPaddingBottom = insets.bottom + TAB_H + 24;
+  const noActivity = !historyLoading && !activeRide && !activeDelivery && recent.length === 0;
 
   return (
     <View style={[s.root, { backgroundColor: theme.background }]}>
-      <StatusBar
-        barStyle={darkMode ? 'light-content' : 'dark-content'}
-        backgroundColor="transparent"
-        translucent
-      />
+      <StatusBar barStyle={darkMode ? 'light-content' : 'dark-content'} backgroundColor="transparent" translucent />
+      <DrawerMenu visible={drawerOpen} onClose={() => setDrawerOpen(false)} navigation={navigation} user={user} theme={theme} mode={mode} userCoords={userCoords} />
 
-      <DrawerMenu
-        visible={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        navigation={navigation}
-        user={user}
-        theme={theme}
-        mode={mode}
-        userCoords={userCoords}
-      />
-
-      {/* ── MAP ── */}
-      <View style={s.mapContainer}>
-        <MapView
-          ref={homeMapRef}
-          onMapReady={() => setHomeMapReady(true)}
-          style={StyleSheet.absoluteFill}
-          initialRegion={{
-            latitude:      userCoords?.lat ?? countryCenter.lat,
-            longitude:     userCoords?.lng ?? countryCenter.lng,
-            latitudeDelta:  0.03,
-            longitudeDelta: 0.03,
-          }}
-          showsUserLocation
-          showsMyLocationButton={false}
-          scrollEnabled={false}
-          zoomEnabled={false}
-        />
-
-        {hasMaintBanner && (
-          <View style={{ paddingTop: insets.top }}>
-            <MaintenanceBanner
-              message={maintenance.message}
-              endsAt={maintenance.endsAt}
-              scheduled={maintenance.isScheduled}
-            />
+      {/* A. Header: menu, profile + greeting, language, notifications */}
+      <View style={[s.header, { paddingTop: insets.top + 8 }]}>
+        <TouchableOpacity style={[s.roundBtn, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]} onPress={() => setDrawerOpen(true)}
+          accessibilityRole="button" accessibilityLabel={t('home.menuHome')}>
+          <Ionicons name="menu-outline" size={22} color={theme.foreground} />
+        </TouchableOpacity>
+        <TouchableOpacity style={s.profile} onPress={() => navigation.getParent()?.navigate('ProfileTab')} accessibilityRole="button" accessibilityLabel={t('home.menuProfile')}>
+          {user?.profileImage
+            ? <Image source={{ uri: user.profileImage }} style={[s.avatar, { borderColor: theme.border }]} />
+            : <View style={[s.avatar, s.avatarFallback, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}>
+                <Text style={[s.avatarTxt, { color: theme.foreground }]}>{user?.firstName?.[0]}{user?.lastName?.[0]}</Text>
+              </View>}
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={[s.greet, { color: theme.hint }]} numberOfLines={1}>{greet}</Text>
+            <Text style={[s.name, { color: theme.foreground }]} numberOfLines={1}>{user?.firstName}</Text>
           </View>
-        )}
-
-        <Animated.View style={[
-          s.mapControls,
-          { paddingTop: hasMaintBanner ? 8 : insets.top + 8, opacity: fadeA },
-        ]}>
-          <TouchableOpacity
-            style={[s.mapBtn, {
-              backgroundColor: darkMode ? 'rgba(20,20,20,0.92)' : 'rgba(255,255,255,0.95)',
-              borderColor: darkMode ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)',
-            }]}
-            onPress={() => setDrawerOpen(true)}
-            activeOpacity={0.85}
-          >
-            <View style={s.hamburger}>
-              <View style={[s.hLine, { backgroundColor: theme.foreground }]} />
-              <View style={[s.hLine, s.hLineMid, { backgroundColor: theme.foreground }]} />
-              <View style={[s.hLine, { backgroundColor: theme.foreground }]} />
-            </View>
-          </TouchableOpacity>
-
-          {/* Language + profile sit together on the right so the switcher is
-              reachable on the first screen, not buried in Settings. */}
-          <View style={s.topRight}>
-            <LanguageToggle theme={theme} darkMode={darkMode} size={44} />
-
-            <TouchableOpacity
-            onPress={() => navigation.getParent()?.navigate('ProfileTab')}
-            activeOpacity={0.85}
-          >
-            {user?.profileImage ? (
-              <Image
-                source={{ uri: user.profileImage }}
-                style={[s.avatar, { borderColor: darkMode ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.12)' }]}
-              />
-            ) : (
-              <View style={[s.avatarFallback, {
-                backgroundColor: darkMode ? 'rgba(40,40,40,0.95)' : 'rgba(255,255,255,0.95)',
-                borderColor: darkMode ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.12)',
-              }]}>
-                <Text style={[s.avatarInitials, { color: theme.foreground }]}>
-                  {user?.firstName?.[0]}{user?.lastName?.[0]}
-                </Text>
-              </View>
-            )}
-            </TouchableOpacity>
-          </View>
-        </Animated.View>
-
-        {sheetExpanded && (
-          <TouchableOpacity
-            style={[s.collapseBtn, {
-              backgroundColor: darkMode ? 'rgba(20,20,20,0.88)' : 'rgba(255,255,255,0.92)',
-              borderColor: darkMode ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)',
-              bottom: SHEET_COLLAPSED + 12,
-            }]}
-            onPress={snapCollapse}
-            activeOpacity={0.85}
-          >
-            <Ionicons name="chevron-down" size={18} color={theme.foreground} />
-          </TouchableOpacity>
-        )}
+        </TouchableOpacity>
+        <LanguageToggle theme={theme} darkMode={darkMode} size={44} />
+        <TouchableOpacity style={[s.roundBtn, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]} onPress={() => navigation.navigate('Notifications')}
+          accessibilityRole="button" accessibilityLabel={t('home.menuNotifications')}>
+          <Ionicons name="notifications-outline" size={20} color={theme.foreground} />
+        </TouchableOpacity>
       </View>
 
-      {/* ── DRAGGABLE BOTTOM SHEET ── */}
-      <Animated.View
-        style={[s.sheet, {
-          backgroundColor: sheetBg,
-          height: SHEET_EXPANDED,
-          transform: [{ translateY: sheetTransY }],
-        }]}
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: insets.bottom + TAB_H + 24 }}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />}
       >
-        {/* ── Drag handle ── */}
-        <View style={s.handleWrap} {...panResponder.panHandlers}>
-          <View style={[s.handle, { backgroundColor: darkMode ? 'rgba(255,255,255,0.20)' : 'rgba(0,0,0,0.16)' }]} />
-          {sheetExpanded && (
-            <Text style={[s.expandedTitle, { color: theme.foreground }]}>{t('home.recentTripsHeading')}</Text>
-          )}
-        </View>
+        {hasMaintBanner && (
+          <MaintenanceBanner message={maintenance.message} endsAt={maintenance.endsAt} scheduled={maintenance.isScheduled} />
+        )}
 
-        {/* ── Bounded inner container ── */}
-        <View style={s.sheetInner}>
-
-          {/* Greeting */}
-          <View style={s.greetRow}>
-            <Text style={[s.greetTxt, { color: theme.foreground }]}>
-              {greet}, {user?.firstName}.
-            </Text>
-            <TouchableOpacity
-              style={[s.notifBtn, { backgroundColor: inputBg, borderColor: inputBorder }]}
-              onPress={() => navigation.navigate('Notifications')}
-            >
-              <Ionicons name="notifications-outline" size={20} color={theme.foreground} />
-              <View style={[s.notifDot, { borderColor: sheetBg }]} />
-            </TouchableOpacity>
+        {loadError && (
+          <View style={[s.notice, { borderColor: theme.border, backgroundColor: theme.backgroundAlt }]} accessibilityLiveRegion="polite">
+            <Ionicons name="cloud-offline-outline" size={16} color={theme.hint} />
+            <Text style={[s.noticeTxt, { color: theme.hint }]}>{t('home.offlineNotice', { defaultValue: 'You appear to be offline. Pull down to refresh.' })}</Text>
           </View>
+        )}
 
-          {/* Active banners */}
+        {/* Active trip / parcel come first: no duplicate requests, no stale status */}
+        <Animated.View style={{ opacity: fadeA }}>
           {activeRide && (
-            <ActiveRideBanner
-              ride={activeRide}
-              role="CUSTOMER"
-              theme={theme}
+            <ActiveRideBanner ride={activeRide} role="CUSTOMER" theme={theme}
               onPress={() => navigation.navigate('RideTracking', { rideId: activeRide.id })}
-              onCancel={activeRide.status === 'REQUESTED' ? handleCancelRide : undefined}
-            />
+              onCancel={activeRide.status === 'REQUESTED' ? handleCancelRide : undefined} />
           )}
           {activeDelivery && (
-            <ActiveDeliveryBanner
-              delivery={activeDelivery}
-              role="CUSTOMER"
-              theme={theme}
+            <ActiveDeliveryBanner delivery={activeDelivery} role="CUSTOMER" theme={theme}
               onPress={() => navigation.navigate('DeliveryTracking', { deliveryId: activeDelivery.id })}
-              onCancel={activeDelivery.status === 'PENDING' ? handleCancelDelivery : undefined}
-            />
+              onCancel={activeDelivery.status === 'PENDING' ? handleCancelDelivery : undefined} />
           )}
-
-          {/* Trip planned before sign-up (Boarding Pass): offer to continue it */}
           {!activeRide && !activeDelivery && <ResumeTripCard navigation={navigation} />}
+        </Animated.View>
 
-          {/* Service icons + search bar */}
-          <View style={{ paddingHorizontal: H_PAD }}>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={s.serviceScrollContent}
-              style={{ marginBottom: 4 }}
-            >
-              {serviceCards.map(item => (
-                <ServiceIcon key={item.id} item={item} theme={theme} darkMode={darkMode} />
-              ))}
-            </ScrollView>
-
-            {/* Where to? search bar */}
-            <TouchableOpacity
-              style={[s.searchBar, { backgroundColor: inputBg, borderColor: inputBorder }]}
-              onPress={() => {
-                if (maintenance.isOn) { showMaintenanceAlert(); return; }
-                navigation.navigate('RequestRide');
-              }}
-              activeOpacity={0.85}
-            >
-              <Ionicons name="search-outline" size={18} color={hintColor} />
-              <Text style={[s.searchHint, { color: hintColor }]}>{t('home.whereTo')}</Text>
-              <View style={[s.laterPill, {
-                backgroundColor: darkMode ? 'rgba(255,255,255,0.08)' : '#FFFFFF',
-                borderColor: inputBorder,
-              }]}>
-                <Ionicons name="calendar-outline" size={13} color={hintColor} />
-                <Text style={[s.laterTxt, { color: hintColor }]}>{t('home.later')}</Text>
-              </View>
-            </TouchableOpacity>
+        {/* B. Map (context) + "Where to?" */}
+        <View style={{ paddingHorizontal: H_PAD }}>
+          <View style={[s.mapCard, { borderColor: theme.border, backgroundColor: theme.backgroundAlt }]} pointerEvents="none" accessible={false}>
+            <MapView ref={homeMapRef} onMapReady={() => setHomeMapReady(true)} style={StyleSheet.absoluteFill}
+              initialRegion={{ latitude: userCoords?.lat ?? countryCenter.lat, longitude: userCoords?.lng ?? countryCenter.lng, latitudeDelta: 0.03, longitudeDelta: 0.03 }}
+              showsUserLocation showsMyLocationButton={false} scrollEnabled={false} zoomEnabled={false} />
           </View>
-
-          {/* Bank offers — renders nothing unless an approved, live offer exists */}
-          <View style={{ paddingHorizontal: H_PAD }}>
-            <OffersEntryCard theme={theme} onPress={() => navigation.navigate('Offers')} />
-          </View>
-
-          {/* Section label */}
-          {!sheetExpanded && recentAddresses.length > 0 && (
-            <TouchableOpacity style={s.sectionRow} onPress={snapExpand} activeOpacity={0.7}>
-              <Text style={[s.sectionLabel, { color: theme.hint }]}>{t('home.recentTrips')}</Text>
-              <Ionicons name="chevron-up" size={13} color={theme.hint} />
-            </TouchableOpacity>
-          )}
-
-          {/* ── PULL-TO-REFRESH: RefreshControl added to the recent trips ScrollView ── */}
-          <ScrollView
-            style={s.scrollArea}
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={{
-              paddingBottom: scrollPaddingBottom,
-              paddingHorizontal: H_PAD,
-            }}
-            keyboardShouldPersistTaps="handled"
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={onRefresh}
-                tintColor={theme.foreground}
-                colors={[theme.foreground]}
-                progressBackgroundColor={darkMode ? '#1C1C1E' : '#FFFFFF'}
-              />
-            }
-          >
-            {historyLoading ? (
-              <ActivityIndicator color={theme.foreground} style={{ marginTop: 24 }} />
-            ) : recentAddresses.length > 0 ? (
-              recentAddresses.map((item, i) => (
-                <RecentItem
-                  key={item.id}
-                  address={item.address}
-                  subtext={item.subtext}
-                  onPress={item.onPress}
-                  theme={theme}
-                  darkMode={darkMode}
-                  last={i === recentAddresses.length - 1}
-                />
-              ))
-            ) : (
-              <View style={s.emptyWrap}>
-                <Ionicons name="map-outline" size={28} color={hintColor} />
-                <Text style={[s.emptyTxt, { color: hintColor }]}>{t('home.noRecentTripsYet')}</Text>
-              </View>
-            )}
-          </ScrollView>
-
+          <TouchableOpacity style={[s.where, { backgroundColor: theme.background, borderColor: theme.border, shadowColor: '#000' }]}
+            onPress={guard(() => navigation.navigate('RequestRide'))} activeOpacity={0.88} accessibilityRole="button"
+            accessibilityLabel={t('home.whereTo')}>
+            <Ionicons name="search-outline" size={20} color={theme.accent} />
+            <Text style={[s.whereTxt, { color: theme.foreground }]}>{t('home.whereTo')}</Text>
+            <Ionicons name="chevron-forward" size={18} color={theme.hint} />
+          </TouchableOpacity>
         </View>
-      </Animated.View>
+
+        {/* C. Service hub */}
+        <View style={[s.grid, { paddingHorizontal: H_PAD }]}>
+          {services.map((item) => <ServiceTile key={item.id} item={item} theme={theme} />)}
+        </View>
+
+        {/* D. Organisation travel (conditional) */}
+        <View style={{ paddingHorizontal: H_PAD }}>
+          <OrgModule org={org} loading={orgLoading} theme={theme} formatMoney={formatMoney} t={t}
+            onBook={guard(() => navigation.navigate('RequestRide'))} onOpen={() => navigation.navigate('MyOrganisation')} />
+        </View>
+
+        {/* Ride now, pay later: partner-bank offers, best rate first. Renders nothing unless an admin has switched it on and a bank is live. */}
+        {payLater.enabled && (
+          <PayLaterBanner offers={payLater.offers} theme={theme} formatMoney={formatMoney}
+            onPressOffer={(offer) => navigation.navigate('PayLaterOffer', { offer })} />
+        )}
+
+        {/* Bank offers: renders nothing unless an approved, live offer exists */}
+        <View style={{ paddingHorizontal: H_PAD }}>
+          <OffersEntryCard theme={theme} onPress={() => navigation.navigate('Offers')} />
+        </View>
+
+        {/* F. Recent activity */}
+        <View style={{ paddingHorizontal: H_PAD, marginTop: 8 }}>
+          <View style={s.sectionRow}>
+            <Text accessibilityRole="header" style={[s.section, { color: theme.foreground }]}>{t('home.recentTripsHeading')}</Text>
+            {recent.length > 0 && (
+              <TouchableOpacity onPress={() => navigation.getParent()?.navigate('HistoryTab')} accessibilityRole="button" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                <Text style={[s.seeAll, { color: theme.accent }]}>{t('home.seeAll', { defaultValue: 'See all' })}</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+
+          {historyLoading ? (
+            <ActivityIndicator color={theme.accent} style={{ marginVertical: 20 }} />
+          ) : noActivity ? (
+            <View style={[s.empty, { borderColor: theme.border, backgroundColor: theme.backgroundAlt }]}>
+              <Text style={[s.emptyTitle, { color: theme.foreground }]}>{t('home.emptyTitle', { defaultValue: 'No trips yet' })}</Text>
+              <Text style={[s.emptySub, { color: theme.hint }]}>{t('home.emptySub', { defaultValue: 'Book your first ride or send a parcel. It only takes a minute.' })}</Text>
+              <View style={s.emptyBtns}>
+                <TouchableOpacity style={[s.emptyBtn, { backgroundColor: theme.accent }]} onPress={guard(() => navigation.navigate('RequestRide'))} accessibilityRole="button">
+                  <Text style={{ color: theme.accentFg, fontWeight: '700' }}>{t('home.serviceRidesLabel')}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[s.emptyBtn, { borderWidth: 1, borderColor: theme.border }]} onPress={guard(() => navigation.navigate('RequestDelivery'))} accessibilityRole="button">
+                  <Text style={{ color: theme.foreground, fontWeight: '700' }}>{t('home.serviceSendLabel')}</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          ) : (
+            recent.map((item, i) => (
+              <TouchableOpacity key={item.id} onPress={item.onPress} activeOpacity={0.75} accessibilityRole="button"
+                accessibilityLabel={`${item.address ?? ''}. ${prettyStatus(item.status)}`}
+                style={[s.recentRow, i < recent.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border }]}>
+                <View style={[s.recentIcon, { backgroundColor: theme.backgroundAlt }]}><Ionicons name={item.icon} size={18} color={theme.hint} /></View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={[s.recentAddr, { color: theme.foreground }]} numberOfLines={1}>{item.address ?? t('home.unknownDestination', { defaultValue: 'Destination not recorded' })}</Text>
+                  <Text style={[s.recentSub, { color: theme.hint }]} numberOfLines={1}>
+                    {new Date(item.at).toLocaleDateString(undefined, { dateStyle: 'medium' })} · {prettyStatus(item.status)}
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color={theme.hint} />
+              </TouchableOpacity>
+            ))
+          )}
+        </View>
+      </ScrollView>
     </View>
   );
 }
 
+const tl = StyleSheet.create({
+  tile:    { borderWidth: 1, borderRadius: 20, padding: 14, minHeight: 140, justifyContent: 'flex-end', overflow: 'hidden' },
+  art:     { position: 'absolute', top: 4, right: 2 },
+  label:   { fontSize: 15, fontWeight: '800' },
+  sub:     { fontSize: 12, lineHeight: 16, marginTop: 2 },
+});
+const og = StyleSheet.create({
+  card:     { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 18, padding: 14, marginBottom: 12, flexWrap: 'wrap' },
+  iconWrap: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  car:      { width: 46, height: 46, transform: [{ rotate: ART_TILT }] },
+  title:    { fontSize: 14, fontWeight: '800' },
+  sub:      { fontSize: 12, lineHeight: 17, marginTop: 2 },
+  cta:      { minHeight: 44, borderRadius: 12, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', alignSelf: 'stretch', width: '100%' },
+  ctaTxt:   { fontSize: 14, fontWeight: '700' },
+});
 const s = StyleSheet.create({
   root: { flex: 1 },
-  mapContainer: { flex: 1 },
-  mapControls: {
-    position: 'absolute', top: 0, left: 0, right: 0,
-    flexDirection: 'row', justifyContent: 'space-between',
-    alignItems: 'center', paddingHorizontal: H_PAD,
-  },
-  mapBtn: {
-    width: 44, height: 44, borderRadius: 22,
-    borderWidth: 1, justifyContent: 'center', alignItems: 'center',
-  },
-  hamburger: { gap: 4.5, alignItems: 'center', justifyContent: 'center' },
-  hLine:     { width: 16, height: 1.8, borderRadius: 1 },
-  hLineMid:  { width: 11 },
-  topRight:       { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  avatar:         { width: 44, height: 44, borderRadius: 22, borderWidth: 2 },
-  avatarFallback: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, justifyContent: 'center', alignItems: 'center' },
-  avatarInitials: { fontSize: 14, fontWeight: '800' },
-  collapseBtn: {
-    position: 'absolute', right: H_PAD,
-    width: 36, height: 36, borderRadius: 18,
-    borderWidth: 1, justifyContent: 'center', alignItems: 'center',
-  },
-  sheet: {
-    position: 'absolute', left: 0, right: 0, bottom: 0,
-    borderTopLeftRadius: 26, borderTopRightRadius: 26,
-    shadowColor: '#000', shadowOffset: { width: 0, height: -3 },
-    shadowOpacity: 0.14, shadowRadius: 14, elevation: 22,
-  },
-  handleWrap:    { alignItems: 'center', paddingTop: 10, paddingBottom: 6, minHeight: 36 },
-  handle:        { width: 38, height: 4, borderRadius: 2 },
-  expandedTitle: { marginTop: 6, fontSize: 16, fontWeight: '800', letterSpacing: -0.3 },
-  sheetInner:    { flex: 1, overflow: 'hidden' },
-  scrollArea:    { flex: 1 },
-  greetRow: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    paddingHorizontal: H_PAD, marginBottom: 16, marginTop: 2,
-  },
-  greetTxt: { fontSize: 22, fontWeight: '900', letterSpacing: -0.5 },
-  notifBtn: {
-    width: 40, height: 40, borderRadius: 20, borderWidth: 1,
-    justifyContent: 'center', alignItems: 'center',
-  },
-  notifDot: {
-    position: 'absolute', top: 9, right: 9,
-    width: 7, height: 7, borderRadius: 4,
-    backgroundColor: '#E05555', borderWidth: 1.5,
-  },
-  serviceScrollContent: { gap: 8, paddingRight: 4 },
-  searchBar: {
-    flexDirection: 'row', alignItems: 'center', gap: 10,
-    borderRadius: 14, borderWidth: 1,
-    paddingHorizontal: 14, paddingVertical: 13, marginBottom: 8,
-  },
-  searchHint: { flex: 1, fontSize: 15, fontWeight: '600' },
-  laterPill: {
-    flexDirection: 'row', alignItems: 'center', gap: 5,
-    borderRadius: 10, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 6,
-  },
-  laterTxt: { fontSize: 12, fontWeight: '600' },
-  sectionRow: {
-    flexDirection: 'row', alignItems: 'center', gap: 6,
-    paddingHorizontal: H_PAD, marginBottom: 2, marginTop: 2,
-  },
-  sectionLabel: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.8 },
-  emptyWrap: { alignItems: 'center', paddingTop: 32, gap: 10 },
-  emptyTxt:  { fontSize: 13, fontWeight: '500' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: H_PAD, paddingBottom: 10 },
+  roundBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  profile: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
+  avatar: { width: 40, height: 40, borderRadius: 20, borderWidth: 1 },
+  avatarFallback: { alignItems: 'center', justifyContent: 'center' },
+  avatarTxt: { fontSize: 14, fontWeight: '800' },
+  greet: { fontSize: 12 },
+  name: { fontSize: 16, fontWeight: '800' },
+  notice: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: H_PAD, marginBottom: 10, borderWidth: 1, borderRadius: 12, padding: 10 },
+  noticeTxt: { flex: 1, fontSize: 12 },
+  mapCard: { height: 150, borderRadius: 20, borderWidth: 1, overflow: 'hidden' },
+  where: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, borderRadius: 16, borderWidth: 1, paddingHorizontal: 16, marginTop: -28, marginHorizontal: 12,
+    shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.12, shadowRadius: 12, elevation: 5 },
+  whereTxt: { flex: 1, fontSize: 16, fontWeight: '700' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: TILE_GAP, marginTop: 16, marginBottom: 14 },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
+  section: { fontSize: 17, fontWeight: '800' },
+  seeAll: { fontSize: 13, fontWeight: '700' },
+  recentRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 10 },
+  recentIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  recentAddr: { fontSize: 14, fontWeight: '700' },
+  recentSub: { fontSize: 12, marginTop: 2 },
+  empty: { borderWidth: 1, borderRadius: 18, padding: 18 },
+  emptyTitle: { fontSize: 16, fontWeight: '800' },
+  emptySub: { fontSize: 13, lineHeight: 19, marginTop: 4 },
+  emptyBtns: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  emptyBtn: { flex: 1, minHeight: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
 });

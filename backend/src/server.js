@@ -86,6 +86,7 @@ if (orgBilling) setTimeout(() => runOrgBilling('startup'), 2 * 60 * 1000);
 if (require('./services/ledgerReconciliation.service').start(logger)) logger.info('[Cron] Daily ledger reconciliation scheduled'); // WP-01
 if (require('./services/fleetTripMonitor.service').start(logger)) logger.info('[Cron] Fleet trip safety-net scan scheduled');
 if (require('./services/payments/sweeper.job').start(logger)) logger.info('[Cron] Payment sweeper scheduled');
+if (require('./services/payLater/reconcile.job').start(logger)) logger.info('[Cron] Pay-later reconciliation scheduled');
 
 // ─── Graceful shutdown ────────────────────────────────────────────────────────
 const shutdown = (signal) => {

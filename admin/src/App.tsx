@@ -70,6 +70,7 @@ import CampaignList       from '@/pages/Banks/CampaignList';
 import CampaignDetails    from '@/pages/Banks/CampaignDetails';
 import BankSettlements    from '@/pages/Banks/BankSettlements';
 import BankReceipts       from '@/pages/Banks/BankReceipts';
+import PayLater            from '@/pages/Banks/PayLater';
 import Approvals          from '@/pages/Banks/Approvals';
 import Reconciliation     from '@/pages/Finance/Reconciliation';
 import OpsAlerts          from '@/pages/Alerts/OpsAlerts';
@@ -284,6 +285,7 @@ function App() {
               <Route path="/banks/campaigns/:id"  element={<PartnershipsRoute><CampaignDetails /></PartnershipsRoute>} />
               <Route path="/banks/settlements"    element={<PartnershipsRoute><BankSettlements /></PartnershipsRoute>} />
               <Route path="/banks/receipts"       element={<PartnershipsRoute><BankReceipts /></PartnershipsRoute>} />
+              <Route path="/banks/pay-later"      element={<PartnershipsRoute><PayLater /></PartnershipsRoute>} />
               <Route path="/banks/import"         element={<PartnershipsRoute><StatementImport /></PartnershipsRoute>} />
             </>
           )}

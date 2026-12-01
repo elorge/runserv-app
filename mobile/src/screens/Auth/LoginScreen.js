@@ -14,7 +14,7 @@ import { useTheme }        from '../../context/ThemeContext';
 import PoweredBy from '../../components/PoweredBy';
 import { useTranslation }  from 'react-i18next';
 import { useBiometric }    from '../../hooks/useBiometric';
-import { LoginHeroIllustration } from '../../components/ServiceIcons';
+import { BrandMark, Glow, AuthHead, HeroCard, PrimaryButton } from '../../components/auth/AuthKit';
 import { authAPI }         from '../../services/api';
 import GoogleSignInButton  from '../../components/GoogleSignInButton';
 
@@ -289,9 +289,7 @@ export default function LoginScreen({ navigation }) {
     <View style={[s.root, { backgroundColor: theme.background }]}>
       <StatusBar barStyle={darkMode ? 'light-content' : 'dark-content'} backgroundColor="transparent" translucent />
 
-      {/* Ambient orbs */}
-      <View style={[s.orb1, { backgroundColor: darkMode ? 'rgba(83,74,183,0.06)' : 'rgba(83,74,183,0.04)' }]} />
-      <View style={[s.orb2, { backgroundColor: darkMode ? 'rgba(255,255,255,0.015)' : 'rgba(0,0,0,0.02)' }]} />
+      <Glow theme={theme} />
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -306,38 +304,13 @@ export default function LoginScreen({ navigation }) {
         >
 
           {/* ── Header ──────────────────────────────────────────────────── */}
-          <Animated.View style={[s.header, { opacity: hdrO, transform: [{ translateY: hdrY }] }]}>
-            <View style={[s.logoBadge, { width: LOGO_SZ, height: LOGO_SZ, borderRadius: LOGO_R }]}>
-              <Image source={LOGO} style={LOGO_IMG} resizeMode="contain" />
-            </View>
-
-            <View style={[s.pillTitleRow, { marginTop: TINY ? 10 : 14 }]}>
-              <View style={{ flex: 1 }}>
-                <View style={[s.pill, { backgroundColor: G.card(mode), borderColor: G.border(mode) }]}>
-                  <View style={[s.pillDot, { backgroundColor: darkMode ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.4)' }]} />
-                  <Text style={[s.eyebrow, { color: darkMode ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.45)' }]}>{t('login.welcomeBack')}</Text>
-                </View>
-                <Text style={[s.title, { color: theme.foreground, fontSize: TINY ? 26 : SMALL ? 28 : MEDIUM ? 31 : 34, marginTop: TINY ? 6 : 10 }]}>{t('login.signIn')}</Text>
-                <Text style={[s.subtitle, { color: theme.hint, fontSize: TINY ? 12 : 13, marginTop: TINY ? 2 : 4 }]}>{t('login.subtitle')}</Text>
-              </View>
-            </View>
+          <Animated.View style={{ opacity: hdrO, transform: [{ translateY: hdrY }] }}>
+            <BrandMark size={LOGO_SZ} />
+            <AuthHead theme={theme} eyebrow={t('login.welcomeBack')} title={t('login.signIn')} sub={t('login.subtitle')} />
           </Animated.View>
 
-          {/* ── Illustration ─────────────────────────────────────────────── */}
-          {showIllo && (
-            <Animated.View
-              style={[s.illoWrap, {
-                height: illoHeight,
-                marginBottom: SMALL ? 16 : 22,
-                opacity: illoO,
-                transform: [{ scale: illoS }],
-                borderColor: darkMode ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)',
-                backgroundColor: darkMode ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)',
-              }]}
-            >
-              <LoginHeroIllustration width={illoWidth - 24} height={illoHeight - 16} />
-            </Animated.View>
-          )}
+          {/* Brand photo (customer / driver follows the app) */}
+          {!TINY && <HeroCard theme={theme} />}
 
           {/* ── Form ─────────────────────────────────────────────────────── */}
           <Animated.View style={{ opacity: frmO, transform: [{ translateY: frmY }] }}>
@@ -395,23 +368,8 @@ export default function LoginScreen({ navigation }) {
             )}
 
             {/* Sign In */}
-            <TouchableOpacity
-              style={[s.signBtn, { height: BTN_H, marginBottom: TINY ? 8 : 10 }, loading && s.dimmed, { overflow: 'hidden' }]}
-              activeOpacity={0.85}
-              onPress={handleLogin}
-              disabled={loading || bioLoading}
-            >
-              <LinearGradient
-                colors={darkMode ? ['rgba(255,255,255,1)', 'rgba(220,220,220,1)'] : ['rgba(0,0,0,1)', 'rgba(30,30,30,1)']}
-                start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-                style={StyleSheet.absoluteFill}
-              />
-              <View style={[s.shimmer, { backgroundColor: darkMode ? 'rgba(255,255,255,0.20)' : 'rgba(255,255,255,0.15)' }]} />
-              <Text style={[s.signBtnTxt, { color: theme.accentFg, fontSize: TINY ? 13 : 14 }]}>
-                {loading ? t('login.signingInEllipsis') : t('login.signInButton')}
-              </Text>
-              {!loading && <Ionicons name="arrow-forward" size={16} color={theme.accentFg} />}
-            </TouchableOpacity>
+            <PrimaryButton theme={theme} onPress={handleLogin} busy={loading} disabled={bioLoading}
+              label={loading ? t('login.signingInEllipsis') : t('login.signInButton')} style={{ marginBottom: 12 }} />
 
             <GoogleSignInButton onToken={handleGoogle} disabled={loading} theme={theme} mode={mode} />
 

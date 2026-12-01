@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth }           from '../../context/AuthContext';
 import { useTheme }          from '../../context/ThemeContext';
 import { useTranslation }    from 'react-i18next';
-import { RegisterHeroIllustration } from '../../components/ServiceIcons';
+import { BrandMark, HeroCard } from '../../components/auth/AuthKit';
 import { countryAPI } from '../../services/api';
 import * as Localization from 'expo-localization';
 import { applyCountryLanguage } from '../../i18n';
@@ -271,14 +271,12 @@ const LegalModal = ({ visible, onClose, onAgree, type, darkMode, theme, mode, co
             activeOpacity={0.85}
           >
             <LinearGradient
-              colors={darkMode
-                ? ['rgba(255,255,255,1)', 'rgba(220,220,220,1)']
-                : ['rgba(0,0,0,1)', 'rgba(30,30,30,1)']}
+              colors={[theme.accent, theme.accent]}
               start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
               style={StyleSheet.absoluteFill}
             />
-            <Ionicons name="checkmark-circle" size={16} color={darkMode ? '#000' : '#fff'} />
-            <Text style={[lm.agreeTxt, { color: darkMode ? '#000000' : '#ffffff' }]}>
+            <Ionicons name="checkmark-circle" size={16} color={theme.accentFg} />
+            <Text style={[lm.agreeTxt, { color: theme.accentFg }]}>
               I have read and agree
             </Text>
           </TouchableOpacity>
@@ -396,7 +394,7 @@ export default function RegisterScreen({ navigation, route }) {
   const insets          = useSafeAreaInsets();
   const darkMode        = mode === 'dark';
 
-  const [step,            setStep]            = useState(1);
+  const [step, setStep] = useState(ROLES.length === 1 ? 2 : 1); // one role (customer app): no role step
   // The Driver / Courier Pass front door passes the role it was built for, so the person is not asked again.
   const presetRole = ROLES.find((r) => r.id === route?.params?.role)?.id ?? null;
   const [roleId,          setRoleId]          = useState(ROLES.length === 1 ? ROLES[0].id : presetRole);
@@ -703,11 +701,9 @@ export default function RegisterScreen({ navigation, route }) {
                 <Ionicons name="arrow-back" size={16} color={theme.foreground} />
               </TouchableOpacity>
 
-              <View style={[s.logoBadge, { width: LOGO_SZ, height: LOGO_SZ, borderRadius: LOGO_R }]}>
-                <Image source={LOGO} style={LOGO_IMG} resizeMode="contain" />
-              </View>
+              <BrandMark size={LOGO_SZ} />
 
-              <StepDots />
+              {ROLES.length > 1 ? <StepDots /> : null}
             </View>
 
             <View style={[s.pill, { backgroundColor: G.card(mode), borderColor: G.border(mode), marginBottom: SMALL ? 8 : 12 }]}>
@@ -721,29 +717,12 @@ export default function RegisterScreen({ navigation, route }) {
               {step === 1 ? t('register.chooseRole') : t('register.createAccount')}
             </Text>
             <Text style={[s.subtitle, { color: theme.hint, fontSize: TINY ? 11 : 12 }]}>
-              {step === 1 ? t('register.howWillYouUse') : t('register.registeringAs', { role: activeRole ? t(ROLE_I18N_KEYS[activeRole.id].label) : '' })}
+              {step === 1 ? t('register.howWillYouUse') : (ROLES.length === 1 ? t(ROLE_I18N_KEYS[ROLES[0].id].sub) : t('register.registeringAs', { role: activeRole ? t(ROLE_I18N_KEYS[activeRole.id].label) : '' }))}
             </Text>
           </Animated.View>
 
-          {/* ── Illustration (Step 1 only) ───────────────────────────────── */}
-          {showIllo && (
-            <Animated.View
-              style={[s.illoWrap, {
-                height: illoHeight,
-                marginBottom: SMALL ? 12 : 18,
-                opacity: illoO,
-                transform: [{ scale: illoS }],
-                borderColor: darkMode ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)',
-                backgroundColor: darkMode ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)',
-              }]}
-            >
-              <RegisterHeroIllustration
-                width={illoWidth - 20}
-                height={illoHeight - 14}
-                selectedRole={roleId ?? 'DRIVER'}
-              />
-            </Animated.View>
-          )}
+          {/* Brand photo: full on the role step (driver app), slim above the form when there is a single role */}
+          {!TINY && (step === 1 ? <HeroCard theme={theme} /> : ROLES.length === 1 ? <HeroCard theme={theme} slim /> : null)}
 
           {/* ── Form ─────────────────────────────────────────────────────── */}
           <Animated.View style={{ opacity: frmO, transform: [{ translateY: frmY }] }}>
@@ -802,7 +781,7 @@ export default function RegisterScreen({ navigation, route }) {
                   activeOpacity={0.85}
                 >
                   <LinearGradient
-                    colors={darkMode ? ['rgba(255,255,255,1)', 'rgba(220,220,220,1)'] : ['rgba(0,0,0,1)', 'rgba(30,30,30,1)']}
+                    colors={[theme.accent, theme.accent]}
                     start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
                     style={StyleSheet.absoluteFill}
                   />
@@ -832,7 +811,7 @@ export default function RegisterScreen({ navigation, route }) {
             {step === 2 && (
               <>
                 {/* Role pill */}
-                {activeRole && (
+                {activeRole && ROLES.length > 1 && (
                   <View style={[s.rolePill, {
                     marginBottom: SMALL ? 14 : 18,
                     backgroundColor: G.card(mode),
@@ -974,7 +953,7 @@ export default function RegisterScreen({ navigation, route }) {
                   activeOpacity={0.85}
                 >
                   <LinearGradient
-                    colors={darkMode ? ['rgba(255,255,255,1)', 'rgba(220,220,220,1)'] : ['rgba(0,0,0,1)', 'rgba(30,30,30,1)']}
+                    colors={[theme.accent, theme.accent]}
                     start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
                     style={StyleSheet.absoluteFill}
                   />
