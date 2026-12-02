@@ -31,7 +31,7 @@ Account step: any 10 digits work (not starting `000`, which means "no such accou
 - Rides and deliveries are both supported. Pay later is deliberately never combined with a company-paid trip: one payer per trip, so nobody is charged twice. The delivery partner app does not show the payment method yet, so couriers rely on the notification that says not to collect cash.
 - A failed or returned parcel is sent to `REVIEW` for a person to decide; it is not auto-charged or auto-released.
 - If the final fare is higher than the bank will accept, the confirmation retries, then goes to `REVIEW` for manual handling.
-- **Database:** run the single file `backend/prisma/sql/m21_pay_later_all_in_one.sql` in the Supabase SQL editor (once, after your init migration; it is safe to run twice), then `cd backend && pnpm prisma generate`.
+- **Database:** the migration is `backend/prisma/migrations/20261201090000_pay_later/migration.sql`. Run it in the Supabase SQL editor (safe to run twice), then record it with `pnpm prisma migrate resolve --applied 20261201090000_pay_later`, then `pnpm prisma generate`. Check history first with `pnpm prisma migrate status`; never run `prisma migrate dev` against this database.
 
 ## Safety controls (all fail closed)
 | Risk | Control |

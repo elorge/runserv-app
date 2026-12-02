@@ -7,8 +7,18 @@
 require('dotenv').config({ path: '.env.local' });
 require('dotenv').config();
 
-const ANDROID_KEY = process.env.GOOGLE_MAPS_API_KEY_ANDROID ?? '';
-const IOS_KEY     = process.env.GOOGLE_MAPS_API_KEY_IOS     ?? '';
+// Values pasted into a terminal often carry stray quotes or backticks (PowerShell especially). Google then answers
+// "OAuth client was not found". Strip them here, and fail an EAS build early if what is left is still not the right shape.
+const clean = (v) => String(v ?? '').trim().replace(/^[`'"]+|[`'"]+$/g, '').trim();
+const ANDROID_KEY = clean(process.env.GOOGLE_MAPS_API_KEY_ANDROID);
+const IOS_KEY     = clean(process.env.GOOGLE_MAPS_API_KEY_IOS);
+const GOOGLE = {
+  webClientId:     clean(process.env.GOOGLE_WEB_CLIENT_ID)     || undefined,
+  iosClientId:     clean(process.env.GOOGLE_IOS_CLIENT_ID)     || undefined,
+  androidClientId: clean(process.env.GOOGLE_ANDROID_CLIENT_ID) || undefined,
+};
+const CLIENT_ID_RE = /^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/;
+const MAPS_KEY_RE  = /^AIza[0-9A-Za-z_-]{35}$/;
 const API_URL     = process.env.API_URL ?? 'https://api.runserv.org/api';
 
 // Two store apps from one codebase. APP_VARIANT=customer (default) or driver; set by eas.json profiles or
@@ -34,6 +44,8 @@ if (IS_EAS) {
   for (const [label, f] of [['Android google-services', V.gAndroid], ['iOS GoogleService-Info', V.gIos]]) {
     if (!fs.existsSync(f)) problems.push(`${label} file not found at "${f}". Provide it as an EAS file environment variable (GOOGLE_SERVICES_JSON[_DRIVER] / GOOGLE_SERVICES_PLIST[_DRIVER]) or add the file.`);
   }
+  for (const [name, v] of Object.entries(GOOGLE)) if (v && !CLIENT_ID_RE.test(v)) problems.push(`GOOGLE ${name} is not a valid Google client ID (expected 123456789-abc....apps.googleusercontent.com). Copy it again from Google Cloud and set it without quotes.`);
+  for (const [name, v] of [['GOOGLE_MAPS_API_KEY_ANDROID', ANDROID_KEY], ['GOOGLE_MAPS_API_KEY_IOS', IOS_KEY]]) if (v && !MAPS_KEY_RE.test(v)) problems.push(`${name} does not look like a Google Maps key (it should start with AIza and be 39 characters).`);
   if (problems.length) throw new Error('[app.config.js] Build configuration incomplete:\n - ' + problems.join('\n - '));
 }
 
@@ -135,9 +147,9 @@ module.exports = {
         : { ios: process.env.DRIVER_APP_IOS_URL, android: process.env.DRIVER_APP_ANDROID_URL },
       // Google sign-in (create these in Google Cloud → Credentials → OAuth client IDs)
       google: {
-        webClientId:     process.env.GOOGLE_WEB_CLIENT_ID,
-        iosClientId:     process.env.GOOGLE_IOS_CLIENT_ID,
-        androidClientId: process.env.GOOGLE_ANDROID_CLIENT_ID,
+        webClientId:     GOOGLE.webClientId,
+        iosClientId:     GOOGLE.iosClientId,
+        androidClientId: GOOGLE.androidClientId,
       },
       eas: V.projectId ? { projectId: V.projectId } : {},
     },
