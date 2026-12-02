@@ -9,7 +9,18 @@ require('dotenv').config();
 
 // Values pasted into a terminal often carry stray quotes or backticks (PowerShell especially). Google then answers
 // "OAuth client was not found". Strip them here, and fail an EAS build early if what is left is still not the right shape.
-const clean = (v) => String(v ?? '').trim().replace(/^[`'"]+|[`'"]+$/g, '').trim();
+// Also removes ALL whitespace and invisible characters (zero-width space, BOM, NBSP, CR/LF) and smart quotes: keys and client IDs
+// never contain any, and they are the usual cause of a value that looks right but fails validation.
+const clean = (v) => String(v ?? '')
+  .replace(/[\s\u200B-\u200D\u2060\uFEFF\u00A0]+/g, '')
+  .replace(/^[`'"\u2018\u2019\u201C\u201D]+|[`'"\u2018\u2019\u201C\u201D]+$/g, '');
+// Describe a bad value WITHOUT printing it in full (build logs are not secret): length, ends, and the first illegal character.
+const diagnose = (v, allowed) => {
+  const bad = [...v].findIndex((c) => !allowed.test(c));
+  const ch = bad >= 0 ? [...v][bad] : null;
+  return `length ${v.length}, starts "${v.slice(0, 4)}", ends "${v.slice(-4)}"` +
+    (ch ? `, first illegal character at position ${bad + 1}: U+${ch.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}` : ', all characters legal (wrong shape/length)');
+};
 const ANDROID_KEY = clean(process.env.GOOGLE_MAPS_API_KEY_ANDROID);
 const IOS_KEY     = clean(process.env.GOOGLE_MAPS_API_KEY_IOS);
 const GOOGLE = {
@@ -44,8 +55,8 @@ if (IS_EAS) {
   for (const [label, f] of [['Android google-services', V.gAndroid], ['iOS GoogleService-Info', V.gIos]]) {
     if (!fs.existsSync(f)) problems.push(`${label} file not found at "${f}". Provide it as an EAS file environment variable (GOOGLE_SERVICES_JSON[_DRIVER] / GOOGLE_SERVICES_PLIST[_DRIVER]) or add the file.`);
   }
-  for (const [name, v] of Object.entries(GOOGLE)) if (v && !CLIENT_ID_RE.test(v)) problems.push(`GOOGLE ${name} is not a valid Google client ID (expected 123456789-abc....apps.googleusercontent.com). Copy it again from Google Cloud and set it without quotes.`);
-  for (const [name, v] of [['GOOGLE_MAPS_API_KEY_ANDROID', ANDROID_KEY], ['GOOGLE_MAPS_API_KEY_IOS', IOS_KEY]]) if (v && !MAPS_KEY_RE.test(v)) problems.push(`${name} does not look like a Google Maps key (it should start with AIza and be 39 characters).`);
+  for (const [name, v] of Object.entries(GOOGLE)) if (v && !CLIENT_ID_RE.test(v)) problems.push(`GOOGLE ${name} is not a valid Google client ID (expected 123456789-abc....apps.googleusercontent.com). Got: ${diagnose(v, /[0-9a-z.\-]/)}. Copy it again from Google Cloud and set it without quotes.`);
+  for (const [name, v] of [['GOOGLE_MAPS_API_KEY_ANDROID', ANDROID_KEY], ['GOOGLE_MAPS_API_KEY_IOS', IOS_KEY]]) if (v && !MAPS_KEY_RE.test(v)) problems.push(`${name} does not look like a Google Maps key (it should start with AIza and be 39 characters). Got: ${diagnose(v, /[0-9A-Za-z_-]/)}.`);
   if (problems.length) throw new Error('[app.config.js] Build configuration incomplete:\n - ' + problems.join('\n - '));
 }
 
