@@ -9,6 +9,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { APP_VARIANT } from '../../config/variant';
 import { BrandMark, Glow, AuthHead, HeroCard, PrimaryButton, GhostButton } from '../../components/auth/AuthKit';
+import ApplyToEarn from '../../components/earn/ApplyToEarn';
 
 // Store links come from the build config so they can differ per app; absent = the button is simply hidden.
 function otherAppStoreUrl() {
@@ -18,7 +19,7 @@ function otherAppStoreUrl() {
 }
 
 const WrongAppScreen = () => {
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
   const { theme, mode } = useTheme();
   const insets = useSafeAreaInsets();
   const store = otherAppStoreUrl();
@@ -31,6 +32,17 @@ const WrongAppScreen = () => {
       <Glow theme={theme} />
       <ScrollView contentContainerStyle={[s.scroll, { paddingTop: insets.top + 20, paddingBottom: insets.bottom + 24 }]} showsVerticalScrollIndicator={false}>
         <BrandMark size={56} />
+        {/* A rider who signed in to the Driver app can apply to drive or deliver with this same account, right here. */}
+        {isDriverApp && user?.role === 'CUSTOMER' ? (
+          <>
+            <AuthHead theme={theme} eyebrow="Drive with Runserv" title="Want to drive or deliver?"
+              sub="This account is a rider account. Apply below to use it here as a driver or courier. Same sign-in, nothing to re-register." />
+            <ApplyToEarn />
+            <GhostButton theme={theme} onPress={logout} style={{ marginTop: 14 }}>
+              <Text style={[s.signOut, { color: theme.foreground }]}>Sign out</Text>
+            </GhostButton>
+          </>
+        ) : (<>
         <AuthHead theme={theme} eyebrow="Wrong app"
           title={`This is the ${APP_VARIANT.appName} app`}
           sub={`Your account is set up for ${isDriverApp ? 'riding and sending packages' : 'driving or delivering'}. Use the “${APP_VARIANT.otherApp}” app with the same email and password.`} />
@@ -39,6 +51,7 @@ const WrongAppScreen = () => {
         <GhostButton theme={theme} onPress={logout}>
           <Text style={[s.signOut, { color: theme.foreground }]}>Sign out</Text>
         </GhostButton>
+        </>)}
       </ScrollView>
     </View>
   );

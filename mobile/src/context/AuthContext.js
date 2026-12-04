@@ -6,6 +6,7 @@ import { Alert } from 'react-native';
 import { authAPI } from '../services/api';
 import { onForceLogout, suppressForceLogout } from '../services/authEvents';
 import socketService from '../services/socket';
+import { APP_VARIANT, userForApp } from '../config/variant';
 import { loadGuestSession, saveGuestSession, clearAllGuestState, clearCredential } from '../services/guestSession';
 import { validateGuestSession, isRegisteredPayload } from '../utils/guestAuth';
 
@@ -28,7 +29,10 @@ const getOrCreateDeviceId = async () => {
 };
 
 export const AuthProvider = ({ children }) => {
-  const [user,            setUser]            = useState(null);
+  const [user,            setUserRaw]         = useState(null);
+  // One account, two apps: a driver/courier signed in to the customer app is treated as a customer everywhere in the UI
+  // (their real role is kept as user.accountRole). Done once here so no screen has to know.
+  const setUser = (u) => setUserRaw(userForApp(APP_VARIANT, u));
   const [token,           setToken]           = useState(null);
   const [loading,         setLoading]         = useState(true);
   const [biometricLocked, setBiometricLocked] = useState(false);
@@ -225,7 +229,7 @@ export const AuthProvider = ({ children }) => {
       } else if (error.message) {
         message = error.message;
       }
-      return { success: false, message };
+      return { success: false, message, code: error?.code };
     }
   };
 

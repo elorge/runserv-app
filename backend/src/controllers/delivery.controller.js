@@ -282,6 +282,7 @@ exports.acceptDelivery = async (req, res) => {
   const delivery = await prisma.delivery.findUnique({ where: { id } });
   if (!delivery) throw new AppError('Delivery not found', 404);
   if (delivery.status !== 'PENDING') throw new AppError('Delivery is no longer available', 400);
+  if (delivery.customerId === req.user.id) throw new AppError('You cannot accept a delivery you sent yourself', 400);
 
   // Company-paid deliveries are billed to the organisation monthly — no wallet balance needed to accept.
   const isOrgDelivery = delivery.payerType === 'ORGANIZATION';

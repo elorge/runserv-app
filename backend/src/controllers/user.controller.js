@@ -183,6 +183,68 @@ exports.verifyPasswordChangeOtp = async (req, res) => {
 };
 
 /**
+ * @desc    A rider applies to drive or deliver with the SAME account (no second sign-up).
+ *          Sets the stored role to DRIVER or DELIVERY_PARTNER. Dispatch is unaffected: nobody receives work until the
+ *          Driver app has collected vehicle and documents and an admin approves the profile, exactly as for anyone who
+ *          signs up as a driver. In the customer app they keep acting as a customer (utils/actingRole.js).
+ * @route   POST /api/users/apply-to-earn   { role: 'DRIVER' | 'DELIVERY_PARTNER' }
+ * @access  Private (either app)
+ */
+exports.applyToEarn = async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ success: false, errors: errors.array() });
+
+  const want    = req.body.role;
+  const current = req.user.accountRole || req.user.role;   // the STORED role, whichever app is calling
+  const label   = (r) => (r === 'DRIVER' ? 'driver' : 'courier');
+
+  if (current === want) {
+    return res.status(200).json({ success: true, message: `You have already applied as a ${label(want)}.`, data: { role: want, alreadyApplied: true } });
+  }
+  const isEarner = ['DRIVER', 'DELIVERY_PARTNER'].includes(current);
+  if (current !== 'CUSTOMER' && !isEarner) throw new AppError('This account type cannot apply to drive or deliver.', 403);
+
+  // Changing between driver and courier is only possible before any application exists for the first choice.
+  if (isEarner) {
+    const [dp, pp] = await Promise.all([
+      prisma.driverProfile.findUnique({ where: { userId: req.user.id }, select: { id: true } }),
+      prisma.deliveryPartnerProfile.findUnique({ where: { userId: req.user.id }, select: { id: true } }),
+    ]);
+    if (dp || pp) {
+      throw Object.assign(new AppError(`Your application is already under way as a ${label(current)}. Contact support if you need to change it.`, 409), { code: 'EARN_ROLE_LOCKED' });
+    }
+  }
+
+  // Drivers need to be reachable, and payouts must exist where they live (same rule as signing up as a driver).
+  if (!req.user.phone) throw Object.assign(new AppError('Add your phone number first. Riders and senders need to be able to call you.', 400), { code: 'PHONE_REQUIRED' });
+  const { getRegistrationCountries } = require('../services/country.service');
+  const allowed = await getRegistrationCountries(want);
+  const home = String(req.user.countryCode || 'NG').toUpperCase();
+  if (!allowed.some((c) => c.code === home)) {
+    throw new AppError(`Driving and delivery with Runserv are not open in your country yet.`, 400);
+  }
+
+  // Conditional write: if the role changed under us (two taps, two devices) nothing is overwritten.
+  const changed = await prisma.user.updateMany({ where: { id: req.user.id, role: current }, data: { role: want } });
+  if (changed.count !== 1) throw Object.assign(new AppError('Your account changed just now. Please try again.', 409), { code: 'CONFLICT' });
+
+  logActivity({
+    userId: req.user.id, action: 'applied_to_earn', entityType: 'User', entityId: req.user.id,
+    details: { from: current, to: want, via: req.headers['x-app-variant'] || 'unknown' }, req,
+  });
+
+  await notificationService.notify({
+    userId:  req.user.id,
+    title:   `Your ${label(want)} application has started`,
+    message: `Open the Runserv Driver app, sign in with the same details, and add your vehicle and documents. We will review them and let you know.`,
+    type:    'profile_started',
+    data:    { role: want },
+  }).catch(() => {});
+
+  res.status(200).json({ success: true, message: `Great. Next, finish your ${label(want)} application in the Runserv Driver app.`, data: { role: want } });
+};
+
+/**
  * @desc    Upload profile image URL
  * @route   POST /api/users/profile-image
  * @access  Private
@@ -208,6 +270,10 @@ exports.uploadProfileImage = async (req, res) => {
 exports.deleteAccount = async (req, res) => {
   const { password } = req.body;
   if (!password) throw new AppError('Password is required to delete account', 400);
+  // One account serves both apps. Deleting it from the customer app would also erase the driver/courier side, so that
+  // has to be done from the Driver app where the person sees what they are removing.
+  if (req.user.accountRole && req.user.accountRole !== req.user.role)
+    throw Object.assign(new AppError('This account is also your driver account. To delete it, open the Runserv Driver app and delete it from there.', 409), { code: 'ACCOUNT_SHARED_WITH_DRIVER' });
 
   const user = await prisma.user.findUnique({
     where: { id: req.user.id },

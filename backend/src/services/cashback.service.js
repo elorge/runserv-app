@@ -66,7 +66,9 @@ async function getFirstNTripsSpend(userId, milestone) {
 // ─────────────────────────────────────────────
 async function checkAndIssueRideCashback(userId) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
-  if (!user || user.role !== 'CUSTOMER') return;
+  // Cashback is for the person's own rides and deliveries as a customer. A driver who books a ride in the customer app is a
+  // customer for that trip, so only staff accounts are excluded (the trips counted below are the ones they booked).
+  if (!user || ['ADMIN', 'SUPER_ADMIN', 'MODERATOR', 'SUPPORT'].includes(user.role)) return;
 
   const settings = await getCashbackSettings(user.countryCode ?? 'NG');
   if (!settings.enabled) return;

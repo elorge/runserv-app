@@ -456,7 +456,7 @@ exports.getNearbyRequests = async (req, res) => {
     throw new AppError('Current location not set', 400);
 
   const requestedRides = await prisma.ride.findMany({
-    where: { status: 'REQUESTED' },
+    where: { status: 'REQUESTED', customerId: { not: req.user.id } },
     include: {
       customer: {
         select: {

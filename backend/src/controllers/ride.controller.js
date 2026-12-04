@@ -276,6 +276,7 @@ exports.acceptRide = async (req, res) => {
   const ride = await prisma.ride.findUnique({ where: { id } });
   if (!ride)                       throw new AppError('Ride not found', 404);
   if (ride.status !== 'REQUESTED') throw new AppError('Ride is no longer available', 400);
+  if (ride.customerId === req.user.id) throw new AppError('You cannot accept a ride you requested yourself', 400);
 
   const isOrgRide = ride.payerType === 'ORGANIZATION';
   if (isOrgRide) {

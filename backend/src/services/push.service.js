@@ -78,8 +78,12 @@ const sendToUser = async (userId, { title, body, type, data, notificationId } = 
   try {
     const m = getMessaging();
     if (!m) { stats.skippedNoCredentials += 1; return { ...result, skipped: 'NO_CREDENTIALS' }; }
-    const rows = await prisma.deviceToken.findMany({ where: { userId, revokedAt: null }, take: MAX_TOKENS, select: { token: true } });
-    let pending = [...new Set(rows.map((r) => r.token))];
+    const rows = await prisma.deviceToken.findMany({ where: { userId, revokedAt: null }, take: MAX_TOKENS, select: { token: true, appVariant: true } });
+    // Someone with both Runserv apps installed gets a trip message in the app it is about (see utils/notificationAudience.js).
+    const audiences = require('../utils/notificationAudience');
+    const hasBothApps = new Set(rows.map((r) => r.appVariant).filter(Boolean)).size > 1;
+    const chosen = hasBothApps ? audiences.pickTokenRows(rows, await audiences.resolveAudience(prisma, userId, { type, data })) : rows;
+    let pending = [...new Set(chosen.map((r) => r.token))];
     if (!pending.length) { stats.skippedNoTokens += 1; return { ...result, skipped: 'NO_TOKENS' }; }
     const payloadData = buildData({ type, data, notificationId });
     const dead = [];

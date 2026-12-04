@@ -36,6 +36,7 @@ import TicketDetailScreen      from '../screens/Shared/TicketDetailScreen';
 import TransferScreen          from '../screens/Shared/TransferScreen';
 import WalletTopUpScreen       from '../screens/Shared/WalletTopUpScreen';
 import WithdrawalScreen        from '../screens/Shared/WithdrawalScreen';
+import ApplyToEarnScreen       from '../screens/Customer/ApplyToEarnScreen';
 import AppFeedbackScreen       from '../screens/Shared/AppFeedbackScreen';
 import LegalScreen             from '../screens/Shared/LegalScreen';
 import TransactionHistoryScreen from '../screens/Shared/TransactionHistoryScreen';
@@ -108,6 +109,7 @@ const ProfileStack = () => (
     <Stack.Screen name="ProfileHome"    component={ProfileScreen}        />
     <Stack.Screen name="EditProfile"    component={EditProfileScreen}    />
     <Stack.Screen name="MyOrganisation" component={MyOrganisationScreen} />
+    <Stack.Screen name="ApplyToEarn"    component={ApplyToEarnScreen}    />
     <Stack.Screen name="Notifications"  component={NotificationsScreen}  />
     <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
     <Stack.Screen name="AppFeedback"    component={AppFeedbackScreen}    />

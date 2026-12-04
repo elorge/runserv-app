@@ -11,6 +11,11 @@ router.use(authenticate);
 // ─── PROFILE ─────────────────────────────────────────────────────────────────
 router.get('/profile', userController.getProfile);
 
+// A rider who owns a car, bike or van applies to drive or deliver with the SAME account. Allowed from either app.
+router.post('/apply-to-earn', [
+  body('role').isIn(['DRIVER', 'DELIVERY_PARTNER']).withMessage('Choose driver or courier'),
+], userController.applyToEarn);
+
 router.put('/profile', [
   body('firstName')
     .optional({ checkFalsy: true }).trim()

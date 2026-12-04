@@ -3,6 +3,7 @@ import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_BASE_URL } from '../config/constants';
 import { emitForceLogout } from './authEvents';
+import { APP_VARIANT } from '../config/variant';
 import { isGuestRequest, shapeRejection, shouldForceLogout } from './apiHelpers';
 import * as FileSystem from 'expo-file-system/legacy';
 import { toBase64DataUri } from '../utils/toBase64DataUri';
@@ -24,6 +25,7 @@ uploadApi.interceptors.request.use(async (config) => {
 
   if (token)    config.headers.Authorization = `Bearer ${token}`;
   if (deviceId) config.headers['X-Device-ID'] = deviceId;
+  config.headers['X-App-Variant'] = APP_VARIANT.id;   // lets the server treat a driver in the customer app as a customer
 
   return config;
 });
@@ -60,6 +62,7 @@ api.interceptors.request.use(
     // A guest-session call brings its own "Guest <token>" header: never overwrite it with a registered user's Bearer token.
     if (token && !isGuestRequest(config)) config.headers.Authorization = `Bearer ${token}`;
     config.headers['X-Device-ID'] = deviceId;
+    config.headers['X-App-Variant'] = APP_VARIANT.id;   // lets the server treat a driver in the customer app as a customer
     return config;
   },
   (error) => Promise.reject(error)
@@ -191,6 +194,7 @@ export const userAPI = {
   updatePassword:          (data) => api.put('/users/password', data),
   verifyPasswordChangeOtp: (data) => api.post('/users/password/verify-otp', data),
   getStats:                ()     => api.get('/users/stats'),
+  applyToEarn:             (role) => api.post('/users/apply-to-earn', { role }),   // a rider applies to drive/deliver with the same account
   submitFeedback:          (data) => api.post('/users/feedback', data),
   deleteAccount:           (data) => api.delete('/users/account', { data }), // ← NEW
 };

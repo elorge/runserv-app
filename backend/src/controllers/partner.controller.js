@@ -390,7 +390,7 @@ exports.getNearbyRequests = async (req, res) => {
     throw new AppError('Current location not set', 400);
 
   const pendingDeliveries = await prisma.delivery.findMany({
-    where:   { status: 'PENDING' },
+    where:   { status: 'PENDING', customerId: { not: req.user.id } },
     include: {
       customer: { select: { firstName: true, lastName: true, profileImage: true } },
     },

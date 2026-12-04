@@ -537,7 +537,18 @@ export default function RegisterScreen({ navigation, route }) {
         role:      roleId,
         countryCode,
       });
-      if (!res.success) { Alert.alert(t('register.registrationFailedTitle'), res.message || t('register.pleaseTryAgain')); return; }
+      if (!res.success) {
+        // One person, one account: the same email/phone signs in to both Runserv apps, so point them to Sign in.
+        if (res.code === 'ACCOUNT_EXISTS') {
+          Alert.alert('You already have an account', res.message, [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Sign in', onPress: () => navigation.navigate('Login') },
+          ]);
+          return;
+        }
+        Alert.alert(t('register.registrationFailedTitle'), res.message || t('register.pleaseTryAgain'));
+        return;
+      }
 
       // ✅ Email verification required
       if (res.requiresVerification) {

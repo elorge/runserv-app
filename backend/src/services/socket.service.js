@@ -33,7 +33,10 @@ const verifySocketAuth = async (socket, next) => {
     if (require('./tokenRevocation.service').issuedBeforeRevocation(decoded, user.sessionsRevokedAt)) return next(new Error('Session ended'));
     if (await require('./tokenRevocation.service').isRevoked(token, decoded)) return next(new Error('Session ended'));
     socket.userId   = user.id;
-    socket.userRole = user.role;
+    // The customer app connects as a customer even for a driver account, so closing it never marks the driver offline,
+    // and it gets its own slot so it never kicks the driver's live socket (and vice versa).
+    socket.userRole = require('../utils/actingRole').resolveActingRole(user.role, { headers: { 'x-app-variant': socket.handshake.auth?.variant } });
+    socket.slot     = socket.userRole === user.role ? user.id : `${user.id}:as-customer`;
     socket.userName = `${user.firstName} ${user.lastName}`;
 
     next();
@@ -107,7 +110,7 @@ const initializeSocketHandlers = (io) => {
     });
 
 // Disconnect any existing ghost socket for this user
-const existingSocketId = activeSockets.get(socket.userId);
+const existingSocketId = activeSockets.get(socket.slot);
 if (existingSocketId && existingSocketId !== socket.id) {
   const existingSocket = io.sockets.sockets.get(existingSocketId);
   if (existingSocket) {
@@ -116,7 +119,7 @@ if (existingSocketId && existingSocketId !== socket.id) {
   }
 }
 
-activeSockets.set(socket.userId, socket.id);
+activeSockets.set(socket.slot, socket.id);
 socket.join(`user:${socket.userId}`);
 logger.info(`[Socket] ${socket.userName} (${socket.userId}) joined room user:${socket.userId}`);
     // ── LIVE LOCATION: drivers and couriers (one handler for both roles) ─────────────────────────────────────────────
@@ -362,16 +365,16 @@ logger.info(`[Socket] ${socket.userName} (${socket.userId}) joined room user:${s
 
       if (reason === 'transport close' || reason === 'ping timeout') {
         setTimeout(async () => {
-          const current = activeSockets.get(socket.userId);
+          const current = activeSockets.get(socket.slot);
           if (current && current !== socket.id) return;
-          activeSockets.delete(socket.userId);
+          activeSockets.delete(socket.slot);
           try { await markOfflineAndForget(); }
           catch (err) { logger.error('[Socket] delayed disconnect cleanup error:', err.message); }
         }, 15000);
         return;
       }
 
-      activeSockets.delete(socket.userId);
+      activeSockets.delete(socket.slot);
       try { await markOfflineAndForget(); }
       catch (err) { logger.error('[Socket] disconnect cleanup error:', err.message); }
     });

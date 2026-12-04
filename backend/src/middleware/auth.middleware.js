@@ -4,6 +4,7 @@
 const jwt    = require('jsonwebtoken');
 const prisma = require('../lib/prisma');
 const { logActivity } = require('../utils/auditLog'); // ← ADDED
+const { resolveActingRole } = require('../utils/actingRole');
 
 // ─── audit logging for denied access ─── ADDED ────────────────────────────────
 // Fire-and-forget — a logging failure must never delay or block the 403 response.
@@ -85,7 +86,9 @@ if (!user)          return res.status(401).json({ success: false, message: 'Inva
       }
     }
 
-    req.user = user;
+    // One account, two apps: a driver/courier in the customer app acts as a customer (see utils/actingRole.js).
+    // The stored role stays on req.user.accountRole; use it for money and account-level rules.
+    req.user = { ...user, accountRole: user.role, role: resolveActingRole(user.role, req) };
     req.rawToken = token; req.tokenClaims = decoded;
     req.tokenMfa = !!decoded.mfa;
     next();

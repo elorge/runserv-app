@@ -100,7 +100,8 @@ exports.register = async (req, res) => {
     // never by registering over it: that is how a stranger could take over someone's guest bookings.
     throw Object.assign(new AppError('This number was used for a guest booking. Verify it with a code to create your account and keep your bookings.', 409), { code: 'GUEST_PHONE_PENDING_CONVERSION' });
   }
-  if (existingUser) throw new AppError('User with this email or phone already exists', 400);
+  // One person, one account: the same email/phone also signs in to the other Runserv app. The code lets the app say so.
+  if (existingUser) throw Object.assign(new AppError('You already have a Runserv account with this email or phone. Sign in instead; the same details work in both Runserv apps.', 400), { code: 'ACCOUNT_EXISTS' });
 
   const hashedPassword    = await bcrypt.hash(password, 10);
   const verifyToken       = crypto.randomBytes(32).toString('hex');

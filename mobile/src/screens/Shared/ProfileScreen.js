@@ -760,6 +760,12 @@ export default function ProfileScreen({ navigation }) {
                 />
               )}
 
+              {/* ── CUSTOMER: own a car, bike or van? Apply to drive or deliver with this same account ── */}
+              {role === 'CUSTOMER' && (
+                <MenuItem icon="car-sport-outline" theme={theme} onPress={() => navigation.navigate('ApplyToEarn')}
+                  label={user?.accountRole ? 'Your driver application' : 'Drive or deliver with Runserv'} />
+              )}
+
               {/* ── CUSTOMER: company rides (join / status / usage) ── */}
               {role === 'CUSTOMER' && (
                 <MenuItem icon="business-outline" label="My organisation" theme={theme} onPress={() => navigation.navigate('MyOrganisation')} />

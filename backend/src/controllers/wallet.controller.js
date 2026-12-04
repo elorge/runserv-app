@@ -908,7 +908,7 @@ exports.withdraw = async (req, res) => {
   // Min / max / fee / on-off are per country. `plan.gross` leaves the wallet;
   // `plan.net` (gross minus fee) is what the payout provider is asked to send.
   const plan = await countrySettingsService.planWithdrawal({
-    countryCode: country.code, role: req.user.role, amount, currency: wallet.currency,
+    countryCode: country.code, role: req.user.accountRole || req.user.role, amount, currency: wallet.currency,
   });
   if (wallet.balance < amount) throw new AppError('Insufficient wallet balance', 400);
 
@@ -1063,7 +1063,7 @@ exports.withdraw = async (req, res) => {
     entityType: 'Payout',
     entityId:   payoutRecord.id,
     details: {
-      role:          req.user.role,
+      role:          req.user.accountRole || req.user.role,
       amount,
       bankCode:      resolvedBankCode,
       payoutMethod,
@@ -1671,7 +1671,7 @@ exports.getDepositLimits = async (req, res) => {
     getCountryForUser(req.user),
   ]);
   const limits = await countrySettingsService.getTopUpLimits(country.code);
-  const wd     = await countrySettingsService.getWithdrawalRules(country.code, req.user.role);
+  const wd     = await countrySettingsService.getWithdrawalRules(country.code, req.user.accountRole || req.user.role);
 
   res.status(200).json({
     success: true,

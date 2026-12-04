@@ -2,6 +2,7 @@
 import { io } from 'socket.io-client';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_BASE_URL } from '../config/constants';
+import { APP_VARIANT } from '../config/variant';
 
 const SOCKET_URL = API_BASE_URL.replace('/api', '');
 
@@ -47,7 +48,7 @@ if (!token) {
 
     console.log('[Socket] Connecting to:', SOCKET_URL);
     this.socket = io(SOCKET_URL, {
-      auth: { token },
+      auth: { token, variant: APP_VARIANT.id },
       transports: ['polling', 'websocket'],
       reconnection: true,
       reconnectionDelay: 1000,
