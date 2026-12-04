@@ -27,4 +27,10 @@ One person has one account. The same email/phone and password work in **Runserv*
 
 ## Wallet and cashback
 - One wallet per person. A driver can spend earnings on rides they book as a customer; withdrawals follow the stored (driver) rules.
+- Float: the wallet is also a driver's float for accepting trips, so choosing Wallet in the customer app shows a warning (with the balance left after the trip) to driver/courier accounts.
+
+## Admin: pending applicants
+- Applying changes the stored role at once, so an applicant already appears as a driver in `/admin/users`.
+- `GET /api/admin/users?applicant=pending` returns DRIVER / DELIVERY_PARTNER accounts that are neither approved nor rejected (no profile yet, documents missing, or waiting for review).
+- Each user row has `applicationStatus`: `NOT_STARTED | DOCS_PENDING | IN_REVIEW | APPROVED | REJECTED` (null for non-earners). Users page: "Pending applicants" filter and an Applicant badge next to the role.
 - Cashback applies to any non-staff user for trips they booked as a customer.

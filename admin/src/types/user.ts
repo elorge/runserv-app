@@ -16,7 +16,11 @@ export interface User {
   suspensionReason?: string;
   createdAt: string;
   updatedAt: string;
+  /** Only set for DRIVER / DELIVERY_PARTNER accounts (null otherwise). */
+  applicationStatus?: ApplicationStatus | null;
 }
+
+export type ApplicationStatus = 'NOT_STARTED' | 'DOCS_PENDING' | 'IN_REVIEW' | 'APPROVED' | 'REJECTED';
 
 export enum UserRole {
   CUSTOMER = 'CUSTOMER',

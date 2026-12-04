@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, UserPlus } from 'lucide-react';
 import { usersAPI } from '@/services/api/users';
-import { User } from '@/types';
+import { User, ApplicationStatus } from '@/types';
 import {
   Card, Input, Select, Button,
   Table, TableHeader, TableBody, TableRow, TableHead, TableCell,
@@ -19,6 +19,14 @@ const roleBadgeVariant = (role: string): 'success' | 'warning' | 'error' | 'info
   DRIVER: 'default', DELIVERY_PARTNER: 'default', CUSTOMER: 'default',
 } as any)[role] ?? 'default';
 
+// Earners who are not approved yet. Shown next to the role so an applicant never reads as a working driver.
+const APPLICATION_BADGE: Record<string, { label: string; variant: 'warning' | 'info' | 'error' }> = {
+  NOT_STARTED:  { label: 'Applicant · not started',   variant: 'warning' },
+  DOCS_PENDING: { label: 'Applicant · docs missing',  variant: 'warning' },
+  IN_REVIEW:    { label: 'Applicant · in review',     variant: 'info' },
+  REJECTED:     { label: 'Application rejected',      variant: 'error' },
+};
+
 const UserList: React.FC = () => {
   const navigate = useNavigate();
   const { user: currentUser } = useAuthStore();
@@ -29,11 +37,12 @@ const UserList: React.FC = () => {
   const [search, setSearch]           = useState('');
   const [roleFilter, setRoleFilter]   = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [applicantFilter, setApplicantFilter] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages]   = useState(1);
   const [totalCount, setTotalCount]   = useState(0);
 
-  useEffect(() => { loadUsers(); }, [currentPage, roleFilter, statusFilter]);
+  useEffect(() => { loadUsers(); }, [currentPage, roleFilter, statusFilter, applicantFilter]);
 
   const loadUsers = async () => {
     setLoading(true);
@@ -43,6 +52,7 @@ const UserList: React.FC = () => {
         role:     roleFilter   || undefined,
         search:   search       || undefined,
         isActive: statusFilter || undefined,
+        applicant: applicantFilter === 'pending' ? 'pending' : undefined,
       });
       setUsers(res.data.users || []);
       setTotalPages(res.data.pagination.pages);
@@ -72,7 +82,7 @@ const UserList: React.FC = () => {
 
       {/* Filters */}
       <Card>
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
           <div className="md:col-span-2">
             <Input
               placeholder="Search by name, email, or phone..."
@@ -96,6 +106,14 @@ const UserList: React.FC = () => {
               { value: '',     label: 'All Status' },
               { value: 'true', label: 'Active' },
               { value: 'false',label: 'Inactive / Suspended' },
+            ]}
+          />
+          <Select
+            value={applicantFilter}
+            onChange={e => { setApplicantFilter(e.target.value); setCurrentPage(1); }}
+            options={[
+              { value: '',        label: 'All accounts' },
+              { value: 'pending', label: 'Pending applicants' },
             ]}
           />
         </div>
@@ -148,6 +166,13 @@ const UserList: React.FC = () => {
                       <Badge variant={roleBadgeVariant(user.role)}>
                         {USER_ROLES[user.role as keyof typeof USER_ROLES] ?? user.role}
                       </Badge>
+                      {user.applicationStatus && APPLICATION_BADGE[user.applicationStatus as ApplicationStatus] && (
+                        <div className="mt-1">
+                          <Badge variant={APPLICATION_BADGE[user.applicationStatus].variant}>
+                            {APPLICATION_BADGE[user.applicationStatus].label}
+                          </Badge>
+                        </div>
+                      )}
                     </TableCell>
                     <TableCell>
                       <Badge variant={user.isActive ? 'success' : 'error'}>

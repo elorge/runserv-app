@@ -2,7 +2,11 @@
 
 export type AdminDepartment = 'RIDES' | 'DELIVERIES' | 'SUPPORT' | null;
 
+export type ApplicationStatus = 'NOT_STARTED' | 'DOCS_PENDING' | 'IN_REVIEW' | 'APPROVED' | 'REJECTED';
+
 export interface User {
+  /** DRIVER / DELIVERY_PARTNER only: where they are in onboarding (null for everyone else). */
+  applicationStatus?: ApplicationStatus | null;
   id: string;
   email: string;
   phone: string;

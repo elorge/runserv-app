@@ -52,6 +52,8 @@ export const usersAPI = {
   getUsers: async (params?: {
     page?: number; limit?: number;
     role?: string; search?: string; isActive?: string;
+    /** 'pending' = drivers/couriers an admin has not approved or rejected yet */
+    applicant?: 'pending';
   }): Promise<PaginatedResponse<User>> => {
     const response = await api.get('/admin/users', { params });
     return response.data;

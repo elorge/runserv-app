@@ -34,6 +34,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { walletAPI } from '../services/api';
 import { useCurrency } from '../context/CurrencyContext';
 import { useCountryConfig } from '../context/CountryConfigContext';
+import { useAuth } from '../context/AuthContext';
 
 // ── Paystack logomark ─────────────────────────────────────────────────────────
 const PaystackMark = ({ size = 18, style }) => (
@@ -158,6 +159,10 @@ export const PaymentSelector = ({
   const { formatMoney } = useCurrency();
   const { creditMethods, defaultMethod, loading: loadingConfig, supportsExtra } = useCountryConfig();
   const momoOffered = !!supportsExtra?.('MTN_MOMO');
+  // A driver/courier who books as a customer is shown as CUSTOMER in this app, but their real role is kept as accountRole.
+  // Their wallet is also their working float (it must cover what they need to accept trips), so spending it here has a cost.
+  const { user } = useAuth();
+  const isEarnerAccount = ['DRIVER', 'DELIVERY_PARTNER'].includes(user?.accountRole || user?.role);
 
   // Only render what this user's country can actually settle. An Orange
   // market never sees Paystack; Nigeria never sees Orange Money.
@@ -187,6 +192,8 @@ export const PaymentSelector = ({
   }, [loadingConfig, creditMethods, value, defaultMethod, onChange, visible.length, momoOffered, plLines.length]);
 
   const walletInsufficient = value === 'WALLET' && walletBalance !== null && walletBalance < fare;
+  const showFloatWarning   = value === 'WALLET' && isEarnerAccount && !loadingWallet;
+  const leftAfter          = walletBalance !== null && fare > 0 ? Math.max(0, walletBalance - fare) : null;
 
   if (loadingConfig) {
     return (
@@ -286,6 +293,16 @@ export const PaymentSelector = ({
               <Text style={[ps.optionTxt, { color: theme.foreground }]}>{l.bankName}{l.feePercent != null ? ` · ${Number(l.feePercent)}%` : ''}</Text>
             </TouchableOpacity>
           ))}
+        </View>
+      )}
+
+      {showFloatWarning && (
+        <View testID="wallet-float-warning" style={[ps.timingNote, { backgroundColor: '#E0A800' + '14', borderColor: '#E0A800' + '40' }]}>
+          <Ionicons name="warning-outline" size={13} color="#E0A800" />
+          <Text style={[ps.timingNoteTxt, { color: '#E0A800' }]}>
+            This comes from your driver wallet, the same balance you need to accept trips.
+            {leftAfter !== null && !walletInsufficient ? ` You would have ${formatMoney(leftAfter)} left after this trip.` : ''}
+          </Text>
         </View>
       )}
 

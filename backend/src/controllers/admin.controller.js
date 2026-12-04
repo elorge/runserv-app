@@ -278,8 +278,29 @@ exports.getDashboardStats = async (req, res) => {
 // USER MANAGEMENT
 // ─────────────────────────────────────────────
 
+// Where an earner (DRIVER / DELIVERY_PARTNER) is in the onboarding pipeline. Same stages as getIncompleteApplications.
+// A rider who taps "apply to earn" becomes DRIVER immediately (POST /users/apply-to-earn), long before an admin approves
+// anything, so the stored role alone cannot tell real drivers from applicants. This can.
+const EARNER_ROLES = ['DRIVER', 'DELIVERY_PARTNER'];
+const applicationStatusOf = (u) => {
+  if (!EARNER_ROLES.includes(u.role)) return null;
+  const profile = u.role === 'DRIVER' ? u.driverProfile : u.deliveryProfile;
+  if (!profile) return 'NOT_STARTED';            // applied, has not opened the Driver app form yet
+  if (profile.isApproved) return 'APPROVED';
+  if (profile.isRejected) return 'REJECTED';
+  return profile.documentsUploadedAt ? 'IN_REVIEW' : 'DOCS_PENDING';
+};
+
+// Which earner roles this staff member may see. Same rule as getIncompleteApplications: a RIDES-only admin handles DRIVER,
+// a DELIVERIES-only admin handles DELIVERY_PARTNER, everyone else (super admin, general admin, other departments) both.
+const earnerRolesFor = ({ role, adminDepartment }) => {
+  if (role === 'ADMIN' && adminDepartment === 'RIDES') return ['DRIVER'];
+  if (role === 'ADMIN' && adminDepartment === 'DELIVERIES') return ['DELIVERY_PARTNER'];
+  return ['DRIVER', 'DELIVERY_PARTNER'];
+};
+
 exports.getUsers = async (req, res) => {
-  const { page = 1, limit = 20, role, search, isActive, country } = req.query;
+  const { page = 1, limit = 20, role, search, isActive, country, applicant } = req.query;
   const skip = (page - 1) * limit;
   const where = { ...(marketWhere(req.user, country) || {}) };
   if (role) where.role = role;
@@ -292,7 +313,24 @@ exports.getUsers = async (req, res) => {
       { phone:     { contains: search, mode: 'insensitive' } },
     ];
   }
-  const [users, total] = await Promise.all([
+  // Department scoping for the whole list, not only the applicant filter: hide the earner role this admin does not handle.
+  // Through AND so it narrows an explicit ?role= (asking for the hidden role simply returns nothing).
+  const hiddenRoles = EARNER_ROLES.filter((r) => !earnerRolesFor(req.user).includes(r));
+  if (hiddenRoles.length) where.AND = [...(where.AND || []), { role: { notIn: hiddenRoles } }];
+  // ?applicant=pending: earners an admin has not approved or rejected yet (no profile, docs missing, or waiting for review).
+  // Combined through AND so it never collides with the search OR above, and with ?role= it narrows rather than overrides.
+  if (applicant === 'pending') {
+    const roles = earnerRolesFor(req.user);
+    where.isDeleted = false;
+    where.AND = [
+      ...(where.AND || []),
+      { OR: [
+        ...(roles.includes('DRIVER')           ? [{ role: 'DRIVER',           OR: [{ driverProfile: null },   { driverProfile:   { isApproved: false, isRejected: false } }] }] : []),
+        ...(roles.includes('DELIVERY_PARTNER') ? [{ role: 'DELIVERY_PARTNER', OR: [{ deliveryProfile: null }, { deliveryProfile: { isApproved: false, isRejected: false } }] }] : []),
+      ] },
+    ];
+  }
+  const [rows, total] = await Promise.all([
     prisma.user.findMany({
       where,
       select: {
@@ -300,11 +338,15 @@ exports.getUsers = async (req, res) => {
         role: true, isActive: true, isSuspended: true, isVerified: true, createdAt: true,
         adminDepartment: true, supportCountries: true, supportLanguages: true,
         wallet: { select: { balance: true, currency: true } },
+        driverProfile:   { select: { isApproved: true, isRejected: true, documentsUploadedAt: true } },
+        deliveryProfile: { select: { isApproved: true, isRejected: true, documentsUploadedAt: true } },
       },
       skip: parseInt(skip), take: parseInt(limit), orderBy: { createdAt: 'desc' },
     }),
     prisma.user.count({ where }),
   ]);
+  // Expose one derived field instead of the raw profile rows.
+  const users = rows.map(({ driverProfile, deliveryProfile, ...u }) => ({ ...u, applicationStatus: applicationStatusOf({ ...u, driverProfile, deliveryProfile }) }));
   res.status(200).json({ success: true, data: { users, pagination: { total, page: parseInt(page), pages: Math.ceil(total / limit) } } });
 };
 
