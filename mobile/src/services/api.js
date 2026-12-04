@@ -249,6 +249,16 @@ export const payLaterAPI = {
   verify: (offerId, body) => api.post(`/pay-later/offers/${offerId}/verify`, body),   // body: { code }
 };
 
+// ─────────────────────────────────────────────────────────────────────────────
+// ADS (customer) — sponsored ads in the swipeable box on Home. The advertiser's link is never in the list: a tap goes
+// through click(), which is counted on our server first and returns the link to open.
+// ─────────────────────────────────────────────────────────────────────────────
+export const adsAPI = {
+  list:        ()       => api.get('/ads'),                              // → { data: { ads, rotationSeconds } }
+  impressions: (adIds)  => api.post('/ads/impressions', { adIds }),     // 1–8 ids the customer actually saw
+  click:       (id)     => api.post(`/ads/${id}/click`),                // → { data: { url, counted } }
+};
+
 export const offersAPI = {
   list:        ()            => api.get('/offers'),
   get:         (id)          => api.get(`/offers/${id}`),

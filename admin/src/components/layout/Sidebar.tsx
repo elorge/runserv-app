@@ -6,7 +6,7 @@ import {
   CreditCard, BarChart3, Settings, X, Truck, Globe, SlidersHorizontal,
   MessageCircle, LogOut, Building2, Wallet, Star,
   ChevronDown, UserCog, Landmark, Building, ShieldCheck, Inbox,
-  Map as MapIcon,
+  Map as MapIcon, Megaphone,
 } from 'lucide-react';
 import { useUIStore } from '@/store/uiStore';
 import { useAuth } from '@/hooks/useAuth';
@@ -321,6 +321,7 @@ const Sidebar: React.FC = () => {
     { name: 'Payments',  href: '/payments',  icon: CreditCard, show: can.viewPayments  },
     { name: 'Payment providers', href: '/payment-providers', icon: ShieldCheck, show: can.viewPayments && can.viewGlobal },
     { name: 'Demo requests', href: '/demo-requests', icon: Inbox, show: can.managePartnerships },
+    { name: 'Ads', href: '/ads', icon: Megaphone, show: can.manageAds },
     { name: 'Analytics', href: '/analytics', icon: BarChart3,  show: can.viewAnalytics },
     { name: 'Countries', href: '/countries', icon: Globe,     show: can.viewSettings  },
     { name: 'Country Settings', href: '/country-settings', icon: SlidersHorizontal, show: can.viewSettings },
@@ -335,7 +336,7 @@ const Sidebar: React.FC = () => {
   const financeItems  = navigation.filter(i => i.show && ['/wallets', '/payments', '/payment-providers', '/approvals', '/reconciliation', '/ops-alerts', '/audit-log'].includes(i.href));
   const featureItems  = navigation.filter(i => i.show && ['/corporate'].includes(i.href));
   const partnerItems  = navigation.filter(i => i.show && ['/fleets', '/banks'].includes(i.href));
-  const systemItems   = navigation.filter(i => i.show && ['/support/tickets', '/demo-requests', '/analytics', '/countries', '/country-settings', '/staff', '/settings', '/settings/maps'].includes(i.href));
+  const systemItems   = navigation.filter(i => i.show && ['/support/tickets', '/demo-requests', '/ads', '/analytics', '/countries', '/country-settings', '/staff', '/settings', '/settings/maps'].includes(i.href));
 
   const renderItem = (item: NavItem) => {
     const visibleChildren = item.children?.filter(c => c.show) ?? [];

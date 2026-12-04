@@ -26,6 +26,7 @@ import ActiveDeliveryBanner  from '../../components/ActiveDeliveryBanner';
 import MaintenanceBanner     from '../../components/MaintenanceBanner';
 import OffersEntryCard       from '../../components/OffersEntryCard';
 import ResumeTripCard        from '../../components/ResumeTripCard';
+import AdsCarousel           from '../../components/AdsCarousel';
 import LanguageToggle        from '../../components/LanguageToggle';
 import { checkMaintenance }  from '../../utils/maintenanceCheck';
 import { useOrgAccount, clearOrgCache } from '../../hooks/useOrgAccount';
@@ -49,12 +50,10 @@ const TAB_H         = Platform.OS === 'android'
   ? TAB_CONTENT_H + 16
   : TAB_CONTENT_H;
 
-// ── Service tiles (Ride · Send · Business Travel · Courier) ───────────────────
+// ── Service tiles (Ride · Send · Business Travel) ─────────────────────────────
 // Each tile opens an EXISTING flow; the Home screen holds no booking logic of its own.
-const buildServices = ({ nav, maint, warn, userCoords, center, t, orgState }) => {
+const buildServices = ({ nav, maint, warn, t, orgState }) => {
   const guard = (fn) => () => { if (maint.isOn) { warn(); return; } fn(); };
-  const lat = userCoords?.lat ?? center.lat;
-  const lng = userCoords?.lng ?? center.lng;
   return [
     { id: 'ride', iconKey: resolveVehicleIconKey('CAR'),
       label: t('home.serviceRidesLabel'), sub: t('home.serviceRidesSub'),
@@ -67,9 +66,7 @@ const buildServices = ({ nav, maint, warn, userCoords, center, t, orgState }) =>
       // Eligible staff book through the normal ride flow (the company payer is preselected there);
       // everyone else goes to the organisation page, which explains status and how to link.
       onPress: guard(() => (orgState.canBook ? nav.navigate('RequestRide') : nav.navigate('MyOrganisation'))) },
-    { id: 'couriers', iconKey: resolveVehicleIconKey('TRICYCLE', { cargo: true }), // the cargo keke: the everyday courier vehicle
-      label: t('home.serviceCouriersLabel'), sub: t('home.serviceCouriersSub'),
-      onPress: guard(() => nav.navigate('NearbyPartners', { pickupLat: lat, pickupLng: lng, pickupAddress: userCoords?.address ?? '' })) },
+    // Couriers is no longer a Home tile (that space is the ads box); "Nearby couriers" stays in the drawer menu.
   ];
 };
 
@@ -269,11 +266,11 @@ const TILE_W = (width - H_PAD * 2 - TILE_GAP) / 2;
 // per-vehicle table the map uses, so a van never looks smaller than a motorcycle.
 const ART_TILT = '32deg';
 const ART_SCALE = 1.6;
-const ServiceTile = ({ item, theme }) => {
+const ServiceTile = ({ item, theme, wide = false }) => {
   const art = Math.min(96, Math.round(vehicleIconSize(item.iconKey) * ART_SCALE));
   return (
     <TouchableOpacity
-      style={[tl.tile, { width: TILE_W, backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}
+      style={[tl.tile, wide && tl.wide, { width: wide ? width - H_PAD * 2 : TILE_W, backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}
       onPress={item.onPress} activeOpacity={0.85} accessibilityRole="button"
       accessibilityLabel={`${item.label}. ${item.sub}`}
     >
@@ -373,6 +370,8 @@ export default function HomeScreen({ navigation }) {
   const [refreshing,      setRefreshing]      = useState(false);
   const [loadError,       setLoadError]       = useState(false);
   const [userCoords,      setUserCoords]      = useState(null);
+  const [adsTick,         setAdsTick]         = useState(0);   // bumps on focus / pull-to-refresh so the ads reload
+  const [focused,         setFocused]         = useState(true); // the ads box stops swiping while another screen is on top
 
   const fadeA = useRef(new Animated.Value(0)).current;
 
@@ -410,10 +409,11 @@ export default function HomeScreen({ navigation }) {
   }, [fadeA]);
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
-  useEffect(() => navigation.addListener('focus', () => { fetchAll(true); clearOrgCache(); refreshOrg(); payLater.refresh(); }), [navigation, fetchAll, refreshOrg, payLater.refresh]);
-  const onRefresh = useCallback(() => { setRefreshing(true); clearOrgCache(); refreshOrg(); fetchAll(true); }, [fetchAll, refreshOrg]);
+  useEffect(() => navigation.addListener('focus', () => { setFocused(true); setAdsTick((n) => n + 1); fetchAll(true); clearOrgCache(); refreshOrg(); payLater.refresh(); }), [navigation, fetchAll, refreshOrg, payLater.refresh]);
+  useEffect(() => navigation.addListener('blur', () => setFocused(false)), [navigation]);
+  const onRefresh = useCallback(() => { setAdsTick((n) => n + 1); setRefreshing(true); clearOrgCache(); refreshOrg(); fetchAll(true); }, [fetchAll, refreshOrg]);
 
-  // One-off location for the map and the Courier tile
+  // One-off location for the map
   useEffect(() => {
     (async () => {
       try {
@@ -456,7 +456,7 @@ export default function HomeScreen({ navigation }) {
     : orgStatus === 'ACTIVE' ? (org?.organisation?.name ?? t('home.serviceBusinessSub', { defaultValue: 'Company trips' }))
     : orgStatus === 'PENDING' ? t('home.serviceBusinessPending', { defaultValue: 'Request pending' })
     : t('home.serviceBusinessLink', { defaultValue: 'Link your company' });
-  const services = buildServices({ nav: navigation, maint: maintenance, warn: showMaintenanceAlert, userCoords, center: countryCenter, t, orgState: { canBook, tileSub } });
+  const services = buildServices({ nav: navigation, maint: maintenance, warn: showMaintenanceAlert, t, orgState: { canBook, tileSub } });
 
   const recent = [
     ...rideHistory.filter((r) => !ACTIVE_RIDE.includes(r.status)).map((r) => ({
@@ -553,7 +553,15 @@ export default function HomeScreen({ navigation }) {
 
         {/* C. Service hub */}
         <View style={[s.grid, { paddingHorizontal: H_PAD }]}>
-          {services.map((item) => <ServiceTile key={item.id} item={item} theme={theme} />)}
+          {services.filter((x) => x.id !== 'business').map((item) => <ServiceTile key={item.id} item={item} theme={theme} />)}
+        </View>
+
+        {/* Sponsored ads: full width, swipes by itself. Renders nothing when no ad is live. */}
+        <AdsCarousel theme={theme} active={focused} refreshKey={adsTick} inset={H_PAD} />
+
+        {/* Business Travel: full-width tile */}
+        <View style={{ paddingHorizontal: H_PAD, marginBottom: 14 }}>
+          {services.filter((x) => x.id === 'business').map((item) => <ServiceTile key={item.id} item={item} theme={theme} wide />)}
         </View>
 
         {/* D. Organisation travel (conditional) */}
@@ -623,6 +631,7 @@ export default function HomeScreen({ navigation }) {
 
 const tl = StyleSheet.create({
   tile:    { borderWidth: 1, borderRadius: 20, padding: 14, minHeight: 140, justifyContent: 'flex-end', overflow: 'hidden' },
+  wide:    { minHeight: 112 },
   art:     { position: 'absolute', top: 4, right: 2 },
   label:   { fontSize: 15, fontWeight: '800' },
   sub:     { fontSize: 12, lineHeight: 16, marginTop: 2 },

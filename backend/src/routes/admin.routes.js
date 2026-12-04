@@ -23,7 +23,7 @@ router.use((req, res, next) => {
 // An admin with assigned countries can only open/change records of those countries,
 // and cannot enter sections that are global by nature. Everyone else is unaffected.
 router.use(marketGuard);
-router.use(['/logs', '/promo-codes', '/corporate', '/fleet', '/banks', '/payment-providers', '/payment-ops'], denyScoped);
+router.use(['/logs', '/promo-codes', '/corporate', '/fleet', '/banks', '/ads', '/payment-providers', '/payment-ops'], denyScoped);
 
 // ─────────────────────────────────────────────
 // DASHBOARD
@@ -524,5 +524,6 @@ router.get('/feedback', adminController.getAppFeedback);
 router.use('/corporate', require('./adminOrg.routes'));
 router.use('/fleet', require('./adminFleet.routes'));
 router.use('/banks', require('./adminBank.routes'));
+router.use('/ads', require('./adverts.routes').admin);   // Home-screen ads: ADMIN / SUPER_ADMIN change, SUPPORT reads; country-limited staff are refused
 
 module.exports = router;

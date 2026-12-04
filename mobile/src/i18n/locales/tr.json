@@ -1620,5 +1620,17 @@
     "rejected": "Reddedildi",
     "cancelled": "İptal edildi"
   },
-  "poweredBy": "{{company}} tarafından desteklenmektedir"
+  "poweredBy": "{{company}} tarafından desteklenmektedir",
+  "ads": {
+    "sponsored": "Sponsorlu",
+    "sponsoredBy": "Sponsorlu · {{advertiser}}",
+    "learnMore": "Daha fazla bilgi",
+    "hint": "Reklam verenin web sitesini açar",
+    "position": "Reklam {{current}} / {{total}}",
+    "errorTitle": "Bu reklam açılamadı",
+    "errorBody": "Lütfen biraz sonra tekrar deneyin.",
+    "noLongerAvailable": "Bu reklam artık mevcut değil.",
+    "linkProblemTitle": "Bağlantı açılamadı",
+    "linkProblemBody": "Reklam verenin bağlantısı açılamadı. Lütfen daha sonra tekrar deneyin."
+  }
 }

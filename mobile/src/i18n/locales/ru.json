@@ -1620,5 +1620,17 @@
     "rejected": "Отклонено",
     "cancelled": "Отменено"
   },
-  "poweredBy": "Работает на платформе {{company}}"
+  "poweredBy": "Работает на платформе {{company}}",
+  "ads": {
+    "sponsored": "Реклама",
+    "sponsoredBy": "Реклама · {{advertiser}}",
+    "learnMore": "Подробнее",
+    "hint": "Откроет сайт рекламодателя",
+    "position": "Объявление {{current}} из {{total}}",
+    "errorTitle": "Не удалось открыть объявление",
+    "errorBody": "Повторите попытку чуть позже.",
+    "noLongerAvailable": "Это объявление больше недоступно.",
+    "linkProblemTitle": "Не удалось открыть ссылку",
+    "linkProblemBody": "Ссылку рекламодателя не удалось открыть. Повторите позже."
+  }
 }

@@ -1952,5 +1952,17 @@
     "roadCtaFix": "Ret dette",
     "roadCtaOnline": "Gå online",
     "roadCtaView": "Se mine dokumenter"
+  },
+  "ads": {
+    "sponsored": "Sponsoreret",
+    "sponsoredBy": "Sponsoreret · {{advertiser}}",
+    "learnMore": "Læs mere",
+    "hint": "Åbner annoncørens hjemmeside",
+    "position": "Annonce {{current}} af {{total}}",
+    "errorTitle": "Annoncen kunne ikke åbnes",
+    "errorBody": "Prøv igen om lidt.",
+    "noLongerAvailable": "Denne annonce er ikke længere tilgængelig.",
+    "linkProblemTitle": "Linket kunne ikke åbnes",
+    "linkProblemBody": "Annoncørens link kunne ikke åbnes. Prøv igen senere."
   }
 }

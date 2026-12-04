@@ -76,6 +76,7 @@ import Reconciliation     from '@/pages/Finance/Reconciliation';
 import OpsAlerts          from '@/pages/Alerts/OpsAlerts';
 import AuditLog           from '@/pages/Audit/AuditLog';
 import StatementImport    from '@/pages/Banks/StatementImport';
+import AdList             from '@/pages/Ads/AdList';
 import DemoRequests       from '@/pages/Settings/DemoRequests';
 import FleetOverview      from '@/pages/FleetPortal/FleetOverview';
 import FleetVehicles      from '@/pages/FleetPortal/FleetVehicles';
@@ -300,6 +301,7 @@ function App() {
           <Route path="/audit-log" element={<PartnershipsRoute><AuditLog /></PartnershipsRoute>} />
           <Route path="/ops-alerts" element={<PartnershipsRoute><OpsAlerts /></PartnershipsRoute>} />
           <Route path="/demo-requests" element={<PartnershipsRoute><DemoRequests /></PartnershipsRoute>} />
+          <Route path="/ads" element={<PartnershipsRoute><AdList /></PartnershipsRoute>} />
 
           {/* Legal — public, no auth required */}
           <Route path="/privacy" element={<PrivacyPolicy />} />

@@ -1620,5 +1620,17 @@
     "rejected": "已拒绝",
     "cancelled": "已取消"
   },
-  "poweredBy": "由 {{company}} 提供技术支持"
+  "poweredBy": "由 {{company}} 提供技术支持",
+  "ads": {
+    "sponsored": "赞助",
+    "sponsoredBy": "赞助 · {{advertiser}}",
+    "learnMore": "了解更多",
+    "hint": "打开广告主的网站",
+    "position": "第 {{current}} 条广告，共 {{total}} 条",
+    "errorTitle": "无法打开此广告",
+    "errorBody": "请稍后再试。",
+    "noLongerAvailable": "此广告已不可用。",
+    "linkProblemTitle": "无法打开链接",
+    "linkProblemBody": "无法打开广告主的链接，请稍后再试。"
+  }
 }

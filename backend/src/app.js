@@ -290,6 +290,7 @@ app.use('/api/wallet',        walletRoutes);
 app.use('/api/calls',         callRoutes);
 app.use('/api/places',        placesRoutes); 
 app.use('/api/countries',     countriesRoutes);
+app.use('/api/ads',           require('./routes/adverts.routes').customer); // Home-screen sponsored ads (admin switch: ADS_ENABLED)
 
 app.use('/api/sms-webhooks', require('./routes/smsWebhook.routes'));       // WP-07: SMS delivery receipts -> smsOutbox.applyReceipt (authenticated inside)
 app.use('/api/email-webhooks', require('./routes/emailWebhook.routes'));   // M16.1: Brevo / Resend delivery events (authenticated inside)
@@ -321,6 +322,7 @@ app.get('/api', (_req, res) => {
       calls:         '/api/calls',
       ...(ENABLE_CORPORATE && { corporate: '/api/corporate' }),
       ...(ENABLE_FLEET && { fleet: '/api/fleet' }),
+      ads:           '/api/ads',
       ...(ENABLE_BANK_OFFERS && { offers: '/api/offers' }),
     },
   });

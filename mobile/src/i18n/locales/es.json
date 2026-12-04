@@ -1952,5 +1952,17 @@
     "roadCtaFix": "Corregir",
     "roadCtaOnline": "Conectarse",
     "roadCtaView": "Ver mis documentos"
+  },
+  "ads": {
+    "sponsored": "Patrocinado",
+    "sponsoredBy": "Patrocinado · {{advertiser}}",
+    "learnMore": "Más información",
+    "hint": "Abre el sitio web del anunciante",
+    "position": "Anuncio {{current}} de {{total}}",
+    "errorTitle": "No se pudo abrir este anuncio",
+    "errorBody": "Inténtalo de nuevo en un momento.",
+    "noLongerAvailable": "Este anuncio ya no está disponible.",
+    "linkProblemTitle": "No pudimos abrir el enlace",
+    "linkProblemBody": "No se pudo abrir el enlace del anunciante. Inténtalo más tarde."
   }
 }

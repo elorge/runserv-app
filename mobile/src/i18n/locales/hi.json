@@ -1620,5 +1620,17 @@
     "rejected": "अस्वीकृत",
     "cancelled": "रद्द"
   },
-  "poweredBy": "{{company}} द्वारा संचालित"
+  "poweredBy": "{{company}} द्वारा संचालित",
+  "ads": {
+    "sponsored": "प्रायोजित",
+    "sponsoredBy": "प्रायोजित · {{advertiser}}",
+    "learnMore": "और जानें",
+    "hint": "विज्ञापनदाता की वेबसाइट खुलती है",
+    "position": "विज्ञापन {{current}} / {{total}}",
+    "errorTitle": "यह विज्ञापन नहीं खुल सका",
+    "errorBody": "कृपया थोड़ी देर बाद फिर कोशिश करें।",
+    "noLongerAvailable": "यह विज्ञापन अब उपलब्ध नहीं है।",
+    "linkProblemTitle": "लिंक नहीं खुल सका",
+    "linkProblemBody": "विज्ञापनदाता का लिंक नहीं खुल सका। कृपया बाद में कोशिश करें।"
+  }
 }

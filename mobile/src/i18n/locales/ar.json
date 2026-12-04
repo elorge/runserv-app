@@ -1620,5 +1620,17 @@
     "rejected": "مرفوض",
     "cancelled": "ملغى"
   },
-  "poweredBy": "مدعوم من {{company}}"
+  "poweredBy": "مدعوم من {{company}}",
+  "ads": {
+    "sponsored": "إعلان ممول",
+    "sponsoredBy": "إعلان ممول · {{advertiser}}",
+    "learnMore": "اعرف المزيد",
+    "hint": "يفتح موقع المعلن",
+    "position": "الإعلان {{current}} من {{total}}",
+    "errorTitle": "تعذر فتح هذا الإعلان",
+    "errorBody": "يرجى المحاولة مرة أخرى بعد قليل.",
+    "noLongerAvailable": "هذا الإعلان لم يعد متاحًا.",
+    "linkProblemTitle": "تعذر فتح الرابط",
+    "linkProblemBody": "تعذر فتح رابط المعلن. يرجى المحاولة لاحقًا."
+  }
 }

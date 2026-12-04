@@ -81,6 +81,7 @@ model User {
   fleetTrips              FleetTrip[]             @relation("FleetTripDriver")
   createdBankCampaigns    BankCampaign[]          @relation("BankCampaignCreator")
   bankOfferClicks         BankOfferClick[]        @relation("BankOfferClickUser")
+  adClicks                AdClick[]               @relation("AdClickUser")
   bankReferrals           BankReferral[]          @relation("BankReferralUser")
   bankRedemptions         BankRedemption[]        @relation("BankRedemptionUser")
 
@@ -2605,4 +2606,65 @@ model BankPayLaterEvent {
   receivedAt    DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([bankPartnerId, eventId])
+}
+
+// ── Home-screen ads (Admin → Ads). Only ACTIVE ads inside their dates are ever served; see services/adverts.service.js ──
+enum AdStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+}
+
+/// A sponsored ad shown in the swipeable box on the customer Home screen. The advertiser's own link (destinationUrl) is
+/// never sent to the phone: a tap goes through POST /api/ads/:id/click, which counts it and then returns the link.
+model Advert {
+  id             String        @id @default(uuid())
+  title          String
+  subtitle       String?
+  advertiserName String
+  imageUrl       String
+  destinationUrl String
+  ctaLabel       String?
+  status         AdStatus      @default(DRAFT)
+  /// null = every market; otherwise a two-letter country code such as NG
+  countryCode    String?
+  startsAt       DateTime?     @db.Timestamptz(6)
+  endsAt         DateTime?     @db.Timestamptz(6)
+  displayOrder   Int           @default(0)
+  createdById    String?
+  updatedById    String?
+  createdAt      DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(6)
+  clicks         AdClick[]
+  dailyStats     AdDailyStat[]
+
+  @@index([status, displayOrder])
+  @@index([status, startsAt, endsAt])
+}
+
+/// One recorded tap. Kept so a double-tap and "unique people" can be worked out; the customer id is never sent to the advertiser.
+model AdClick {
+  id        String   @id @default(uuid())
+  adId      String
+  userId    String?
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  ad        Advert   @relation(fields: [adId], references: [id], onDelete: Cascade)
+  user      User?    @relation("AdClickUser", fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([adId, userId, createdAt])
+  @@index([userId, createdAt])
+}
+
+/// Per-ad, per-day counters. Impressions, clicks and unique people are separate numbers.
+model AdDailyStat {
+  id           String   @id @default(uuid())
+  adId         String
+  day          DateTime @db.Date
+  impressions  Int      @default(0)
+  clicks       Int      @default(0)
+  uniqueClicks Int      @default(0)
+  ad           Advert   @relation(fields: [adId], references: [id], onDelete: Cascade)
+
+  @@unique([adId, day])
+  @@index([day])
 }

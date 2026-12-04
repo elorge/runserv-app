@@ -91,6 +91,9 @@ export const useAuth = () => {
     // Not for country-limited accounts — the API refuses them too.
     managePartnerships: isAdmin && !isCountryLimited,
 
+    // Home-screen ads: platform-wide (they reach every customer), so closed to country-limited accounts. The API refuses them too.
+    manageAds:        isAdmin && !isCountryLimited,
+
     // Notifications
     broadcast:        isAdmin,
 

@@ -1,20 +1,22 @@
 // mobile/src/screens/Customer/NearbyDriversScreen.js
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, FlatList,
   StatusBar, Dimensions, Animated, ActivityIndicator,
-  Alert, RefreshControl, ScrollView, Modal, PanResponder, TextInput,
+  Alert, RefreshControl, ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
 import { useTheme } from '../../context/ThemeContext';
 import { useCountryConfig } from '../../context/CountryConfigContext';
-import { useCountryCenter, regionAround, sampleDropoffFrom } from '../../utils/countryGeo';
+import { sampleDropoffFrom } from '../../utils/countryGeo';
 import { useCurrency } from '../../context/CurrencyContext';
 import { useTranslation } from 'react-i18next';
-import { rideAPI, placesAPI } from '../../services/api';
-import SmartMapView, { Marker } from '../../components/SmartMapView';
+import { rideAPI } from '../../services/api';
+import LocationPickerSheet from '../../components/LocationPickerSheet';
+import SheetModal from '../../components/SheetModal';
+import { contentBottomPad } from '../../utils/layoutInsets';
 
 const { width, height } = Dimensions.get('window');
 
@@ -51,9 +53,6 @@ const reverseGeocode = async (lat, lng) => {
     return `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
   }
 };
-
-const newSessionToken = () =>
-  'sess-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
 
 // ─── StarRating ───────────────────────────────────────────────────────────────
 const StarRating = ({ rating, size = 11, theme }) => (
@@ -184,295 +183,6 @@ const sgS = StyleSheet.create({
   txt:  { fontSize: T.sm, fontWeight: '700', flex: 1 },
 });
 
-// ─── LocationSearchSheet ──────────────────────────────────────────────────────
-const LocationSearchSheet = ({ visible, type, onClose, onSelect, pickupCoords, theme }) => {
-  const { t } = useTranslation();
-  const countryCenter = useCountryCenter();
-  const [query,     setQuery]     = useState('');
-  const [results,   setResults]   = useState([]);
-  const [loading,   setLoading]   = useState(false);
-  const [tab,          setTab]          = useState('search'); // 'search' | 'map'
-  const [mapCenter,    setMapCenter]    = useState(null);     // { lat, lng } — live center pin
-  const [liveAddress,  setLiveAddress]  = useState('');
-  const [resolvingAddr,setResolvingAddr]= useState(false);
-  const searchTimer  = useRef(null);
-  const geocodeTimer = useRef(null);
-  const sessionTokenRef = useRef(newSessionToken());
-  const slideA      = useRef(new Animated.Value(height)).current;
-  const pinBounce   = useRef(new Animated.Value(0)).current;
-
-  const isPickup = type === 'pickup';
-  const accent   = isPickup ? C.brand : C.red;
-
-  // Seed map pin from pickupCoords when opening dropoff
-  const initialRegion = useMemo(() => {
-    if (pickupCoords) return { latitude: pickupCoords.lat, longitude: pickupCoords.lng, latitudeDelta: 0.02, longitudeDelta: 0.02 };
-    return regionAround(countryCenter, 0.05);
-  }, [pickupCoords, countryCenter]);
-
-  useEffect(() => {
-    if (visible) {
-      setQuery(''); setResults([]); setTab('search');
-      setMapCenter(null); setLiveAddress(''); setResolvingAddr(false);
-      sessionTokenRef.current = newSessionToken();
-      Animated.spring(slideA, { toValue: 0, tension: 70, friction: 12, useNativeDriver: true }).start();
-    } else {
-      Animated.timing(slideA, { toValue: height, duration: 220, useNativeDriver: true }).start();
-    }
-  }, [visible]);
-
-  // Seed the center pin + resolve its address whenever the Map tab becomes active
-  useEffect(() => {
-    if (!visible || tab !== 'map') return;
-    const c = { lat: initialRegion.latitude, lng: initialRegion.longitude };
-    setMapCenter(c);
-    setResolvingAddr(true); setLiveAddress(t('nearbyDrivers.locating'));
-    reverseGeocode(c.lat, c.lng).then(addr => { setLiveAddress(addr); setResolvingAddr(false); });
-  }, [visible, tab]);
-
-  const search = (text) => {
-    setQuery(text);
-    if (text.length < 3) { setResults([]); setLoading(false); return; }
-    clearTimeout(searchTimer.current);
-    setLoading(true);
-    searchTimer.current = setTimeout(async () => {
-      try {
-        const res = await placesAPI.autocomplete({
-          input: text,
-          sessionToken: sessionTokenRef.current,
-          lat: pickupCoords?.lat,
-          lng: pickupCoords?.lng,
-        });
-        const suggestions = res?.data?.suggestions ?? [];
-        setResults(suggestions.map(sug => ({
-          id:          sug.placeId,
-          placeId:     sug.placeId,
-          description: sug.description,
-          main:        sug.mainText,
-          secondary:   sug.secondaryText,
-          provider:    sug.provider,   // 'google' | 'photon'
-          lat:         sug.lat,         // only present when provider === 'photon'
-          lng:         sug.lng,
-        })));
-      } catch { setResults([]); }
-      finally { setLoading(false); }
-    }, 400);
-  };
-
-  const onRegionChange = useCallback((region) => {
-    setMapCenter({ lat: region.latitude, lng: region.longitude });
-    setResolvingAddr(true); setLiveAddress(t('nearbyDrivers.locating'));
-    Animated.spring(pinBounce, { toValue: -14, tension: 200, friction: 8, useNativeDriver: true }).start();
-    clearTimeout(geocodeTimer.current);
-  }, [t]);
-
-  const onRegionChangeComplete = useCallback((region) => {
-    Animated.spring(pinBounce, { toValue: 0, tension: 160, friction: 7, useNativeDriver: true }).start();
-    setMapCenter({ lat: region.latitude, lng: region.longitude });
-    clearTimeout(geocodeTimer.current);
-    setResolvingAddr(true);
-    geocodeTimer.current = setTimeout(async () => {
-      const address = await reverseGeocode(region.latitude, region.longitude);
-      setLiveAddress(address);
-      setResolvingAddr(false);
-    }, 400);
-  }, []);
-
-  const confirmMapPin = () => {
-    if (!mapCenter || !liveAddress || resolvingAddr) return;
-    onSelect({ lat: mapCenter.lat, lng: mapCenter.lng, description: liveAddress });
-    onClose();
-  };
-
-  if (!visible) return null;
-
-  const handleResultPress = async (item) => {
-    if (item.provider === 'photon') {
-      onSelect({ lat: item.lat, lng: item.lng, description: item.description });
-      onClose();
-      return;
-    }
-    try {
-      const res = await placesAPI.getDetails({
-        placeId: item.placeId,
-        sessionToken: sessionTokenRef.current,
-      });
-      const details = res?.data;
-      if (!details) return;
-      onSelect({ lat: details.lat, lng: details.lng, description: details.formattedAddress || item.description });
-    } catch {
-      Alert.alert(t('nearbyDrivers.addressErrorTitle'), t('nearbyDrivers.addressErrorBody'));
-    } finally {
-      sessionTokenRef.current = newSessionToken();
-      onClose();
-    }
-  };
-
-  return (
-    <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={onClose}>
-      <View style={lss.overlay}>
-        <TouchableOpacity style={StyleSheet.absoluteFillObject} onPress={onClose} activeOpacity={1} />
-        <Animated.View style={[lss.sheet, { backgroundColor: theme.background, borderColor: theme.border, transform: [{ translateY: slideA }] }]}>
-          <View style={[lss.handle, { backgroundColor: theme.hint + '44' }]} />
-
-          {/* Header */}
-          <View style={lss.header}>
-            <View style={[lss.dotWrap, { backgroundColor: accent + '18' }]}>
-              <View style={[lss.dot, { backgroundColor: accent }]} />
-            </View>
-            <Text style={[lss.title, { color: theme.foreground }]}>
-              {isPickup ? 'Set Pickup' : 'Set Drop-off'}
-            </Text>
-            <TouchableOpacity onPress={onClose} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-              <View style={[lss.closeBtn, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}>
-                <Ionicons name="close" size={16} color={theme.hint} />
-              </View>
-            </TouchableOpacity>
-          </View>
-
-          {/* Tab toggle */}
-          <View style={[lss.tabs, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}>
-            {['search', 'map'].map(t => (
-              <TouchableOpacity
-                key={t}
-                style={[lss.tab, tab === t && { backgroundColor: accent, borderRadius: 10 }]}
-                onPress={() => setTab(t)}
-              >
-                <Ionicons
-                  name={t === 'search' ? 'search' : 'map-outline'}
-                  size={14}
-                  color={tab === t ? '#fff' : theme.hint}
-                />
-                <Text style={[lss.tabTxt, { color: tab === t ? '#fff' : theme.hint }]}>
-                  {t === 'search' ? 'Search' : 'Map'}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          {tab === 'search' ? (
-            <>
-              <View style={[lss.inputWrap, { backgroundColor: theme.backgroundAlt, borderColor: accent + '50' }]}>
-                <Ionicons name="search" size={16} color={accent} style={{ marginRight: 8 }} />
-                <TextInput
-                  style={[lss.input, { color: theme.foreground }]}
-                  placeholder={isPickup ? t('nearbyDrivers.searchPickupPlaceholder') : t('nearbyDrivers.searchDropoffPlaceholder')}
-                  placeholderTextColor={theme.hint}
-                  value={query}
-                  onChangeText={search}
-                  autoFocus
-                  autoCapitalize="none"
-                />
-                {loading && <ActivityIndicator size="small" color={accent} />}
-                {query.length > 0 && !loading && (
-                  <TouchableOpacity onPress={() => { setQuery(''); setResults([]); }}>
-                    <Ionicons name="close-circle" size={16} color={theme.hint} />
-                  </TouchableOpacity>
-                )}
-              </View>
-              <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-                {results.map(item => (
-                  <TouchableOpacity
-                    key={item.id}
-                    style={[lss.resultRow, { borderBottomColor: theme.border }]}
-                    onPress={() => handleResultPress(item)}
-                    activeOpacity={0.75}
-                  >
-                    <View style={[lss.resultIcon, { backgroundColor: accent + '12' }]}>
-                      <Ionicons name="location-outline" size={14} color={accent} />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[lss.resultMain, { color: theme.foreground }]} numberOfLines={1}>{item.main}</Text>
-                      <Text style={[lss.resultSub,  { color: theme.hint }]}      numberOfLines={1}>{item.secondary}</Text>
-                    </View>
-                  </TouchableOpacity>
-                ))}
-                {results.length === 0 && query.length >= 3 && !loading && (
-                  <Text style={[lss.noResults, { color: theme.hint }]}>{t('nearbyDrivers.noResultsFound')}</Text>
-                )}
-              </ScrollView>
-            </>
-          ) : (
-            /* ── Map tab — fixed center pin, drag the map underneath ── */
-            <View style={{ flex: 1 }}>
-              <Text style={[lss.mapHint, { color: theme.hint }]}>
-                {t('nearbyDrivers.mapHint')}
-              </Text>
-              <View style={{ flex: 1 }}>
-                <SmartMapView
-                  style={StyleSheet.absoluteFillObject}
-                  initialRegion={initialRegion}
-                  showsUserLocation
-                  onRegionChange={onRegionChange}
-                  onRegionChangeComplete={onRegionChangeComplete}
-                />
-                <View style={lss.crosshairWrap} pointerEvents="none">
-                  <View style={[lss.pinShadow, { backgroundColor: accent + '40' }]} />
-                  <Animated.View style={[lss.pinAnimWrap, { transform: [{ translateY: pinBounce }] }]}>
-                    <View style={[lss.pinCircle, { backgroundColor: accent, shadowColor: accent }]}>
-                      <Ionicons name={isPickup ? 'radio-button-on' : 'location'} size={20} color="#FFFFFF" />
-                    </View>
-                    <View style={[lss.pinPoint, { borderTopColor: accent }]} />
-                  </Animated.View>
-                </View>
-              </View>
-              <View style={[lss.mapConfirm, { backgroundColor: theme.background, borderTopColor: theme.border }]}>
-                <View style={{ flex: 1 }}>
-                  <Text style={[lss.mapConfirmLabel, { color: theme.hint }]}>{t('nearbyDrivers.selected')}</Text>
-                  <Text style={[lss.mapConfirmAddr, { color: theme.foreground }]} numberOfLines={2}>
-                    {resolvingAddr ? t('nearbyDrivers.locating') : (liveAddress || t('nearbyDrivers.moveMapToSelect'))}
-                  </Text>
-                </View>
-                {resolvingAddr && <ActivityIndicator color={accent} size="small" style={{ marginRight: 8 }} />}
-                <TouchableOpacity
-                  style={[lss.mapConfirmBtn, { backgroundColor: accent, opacity: (resolvingAddr || !liveAddress) ? 0.6 : 1 }]}
-                  onPress={confirmMapPin}
-                  disabled={resolvingAddr || !liveAddress}
-                >
-                  <Text style={lss.mapConfirmBtnTxt}>{t('nearbyDrivers.confirm')}</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          )}
-        </Animated.View>
-      </View>
-    </Modal>
-  );
-};
-const lss = StyleSheet.create({
-  overlay:    { ...StyleSheet.absoluteFillObject, justifyContent: 'flex-end' },
-  sheet:      { borderTopLeftRadius: 28, borderTopRightRadius: 28, borderTopWidth: 1, paddingTop: 12, height: height * 0.82, flexDirection: 'column' },
-  handle:     { width: 36, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: 14 },
-  header:     { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, marginBottom: 16 },
-  dotWrap:    { width: 32, height: 32, borderRadius: 16, justifyContent: 'center', alignItems: 'center' },
-  dot:        { width: 10, height: 10, borderRadius: 5 },
-  title:      { flex: 1, fontSize: T.lg, fontWeight: '800' },
-  closeBtn:   { width: 32, height: 32, borderRadius: 16, borderWidth: 1, justifyContent: 'center', alignItems: 'center' },
-  inputWrap:  { flexDirection: 'row', alignItems: 'center', marginHorizontal: 20, marginBottom: 10, borderRadius: 14, borderWidth: 1.5, paddingHorizontal: 14, paddingVertical: 10 },
-  input:      { flex: 1, fontSize: T.md, fontWeight: '500' },
-  resultRow:  { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 12, borderBottomWidth: 1 },
-  resultIcon: { width: 30, height: 30, borderRadius: 8, justifyContent: 'center', alignItems: 'center', flexShrink: 0 },
-  resultMain: { fontSize: T.base, fontWeight: '600', marginBottom: 2 },
-  resultSub:  { fontSize: T.sm, fontWeight: '400' },
-  noResults:  { textAlign: 'center', paddingVertical: 24, fontSize: T.sm },
-  tabs:            { flexDirection: 'row', marginHorizontal: 20, marginBottom: 12, borderRadius: 12, borderWidth: 1, padding: 3, gap: 3 },
-  tab:             { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 8 },
-  tabTxt:          { fontSize: 13, fontWeight: '700' },
-  mapHint:         { fontSize: 11, textAlign: 'center', paddingVertical: 6, fontWeight: '500' },
-  geocodingOverlay:{ position: 'absolute', top: '45%', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20 },
-  geocodingTxt:    { fontSize: 13, fontWeight: '600', color: '#fff' },
-  mapConfirm:      { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderTopWidth: 1 },
-  mapConfirmLabel: { fontSize: 9, fontWeight: '700', letterSpacing: 1.5, marginBottom: 2 },
-  mapConfirmAddr:  { fontSize: 13, fontWeight: '600', lineHeight: 18 },
-  mapConfirmBtn:   { paddingHorizontal: 20, paddingVertical: 12, borderRadius: 14 },
-  mapConfirmBtnTxt:{ fontSize: 14, fontWeight: '800', color: '#000' },
-  crosshairWrap:   { position: 'absolute', top: '50%', left: '50%', marginTop: -56, marginLeft: -20, alignItems: 'center', zIndex: 50 },
-  pinShadow:       { width: 16, height: 8, borderRadius: 8, marginTop: 4 },
-  pinAnimWrap:     { alignItems: 'center', position: 'absolute', bottom: 8 },
-  pinCircle:       { width: 40, height: 40, borderRadius: 20, justifyContent: 'center', alignItems: 'center', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.5, shadowRadius: 8, elevation: 8 },
-  pinPoint:        { width: 0, height: 0, borderLeftWidth: 7, borderRightWidth: 7, borderTopWidth: 10, borderLeftColor: 'transparent', borderRightColor: 'transparent' },
-});
-
 // ─── ConfirmSheet ─────────────────────────────────────────────────────────────
 const ConfirmSheet = ({ driver, routeParams, onClose, onSuccess, theme }) => {
   const { formatMoney } = useCurrency();
@@ -486,27 +196,6 @@ const ConfirmSheet = ({ driver, routeParams, onClose, onSuccess, theme }) => {
   const [dropoffLng,     setDropoffLng]     = useState(routeParams.dropoffLng     ?? null);
   const [searchType,     setSearchType]     = useState(null);
 
-  const insets   = useSafeAreaInsets();
-  const slideInY = useRef(new Animated.Value(height)).current;
-  const dragY    = useRef(new Animated.Value(0)).current;
-
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => false,
-      onMoveShouldSetPanResponder:  (_, g) => g.dy > 5 && Math.abs(g.dy) > Math.abs(g.dx),
-      onPanResponderMove: Animated.event([null, { dy: dragY }], { useNativeDriver: false }),
-      onPanResponderRelease: (_, { dy }) => {
-        if (dy > 100) closeSheet();
-        else Animated.spring(dragY, { toValue: 0, useNativeDriver: true }).start();
-      },
-    })
-  ).current;
-
-  useEffect(() => {
-    if (!driver) return;
-    slideInY.setValue(height); dragY.setValue(0);
-    Animated.spring(slideInY, { toValue: 0, tension: 70, friction: 12, useNativeDriver: true }).start();
-  }, [driver?.driverId]);
 
   // Keep in sync when routeParams change (user edited location in main screen)
   useEffect(() => {
@@ -528,13 +217,6 @@ const ConfirmSheet = ({ driver, routeParams, onClose, onSuccess, theme }) => {
   const accent         = floorActive ? C.surge : C.brand;
   const vehicleIcon    = VEHICLE_ICON[driver.vehicleType] ?? 'car-outline';
   const initials       = `${driver.firstName?.[0] ?? ''}${driver.lastName?.[0] ?? ''}`;
-
-  const closeSheet = () => {
-    Animated.parallel([
-      Animated.timing(slideInY, { toValue: height, duration: 220, useNativeDriver: true }),
-      Animated.timing(dragY,    { toValue: 0,      duration: 220, useNativeDriver: true }),
-    ]).start(onClose);
-  };
 
   const handleRequest = async () => {
     if (!pickupAddress || pickupLat == null || pickupLng == null) {
@@ -568,7 +250,7 @@ const ConfirmSheet = ({ driver, routeParams, onClose, onSuccess, theme }) => {
     }
   };
 
-  // Location field row — opens LocationSearchSheet, which offers both search and draggable map-pin tabs
+  // Location field row — opens LocationPickerSheet, which offers both search and draggable map-pin tabs
   const LocationField = ({ label, value, accent: ac, onSearch }) => (
     <View style={[lfS.wrap, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}>
       <View style={[lfS.dot, { backgroundColor: ac }]} />
@@ -587,15 +269,9 @@ const ConfirmSheet = ({ driver, routeParams, onClose, onSuccess, theme }) => {
 
   return (
     <>
-      <Modal visible={!!driver} animationType="none" transparent statusBarTranslucent onRequestClose={closeSheet}>
-        <View style={csS.overlay}>
-          <TouchableOpacity style={StyleSheet.absoluteFillObject} onPress={closeSheet} activeOpacity={1} />
-          <Animated.View style={[csS.sheet, {
-            backgroundColor: theme.background,
-            borderColor: theme.border,
-            transform: [{ translateY: Animated.add(slideInY, dragY) }],
-          }]}>
-            <View {...panResponder.panHandlers} style={[csS.handle, { backgroundColor: theme.hint + '44' }]} />
+      <SheetModal visible={!!driver} onClose={onClose} theme={theme}>
+        {({ bottomPad, close: closeSheet }) => (
+          <View style={{ flex: 1 }}>
 
             <View style={csS.header}>
               <Text style={[csS.title, { color: theme.foreground }]}>Review & Confirm</Text>
@@ -706,7 +382,7 @@ const ConfirmSheet = ({ driver, routeParams, onClose, onSuccess, theme }) => {
               </View>
             </ScrollView>
 
-            <View style={[csS.cta, { borderTopColor: theme.border, paddingBottom: insets.bottom + 8 }]}>
+            <View style={[csS.cta, { borderTopColor: theme.border, paddingBottom: bottomPad }]}>
               <TouchableOpacity style={[csS.back, { borderColor: theme.border }]} onPress={closeSheet} disabled={requesting}>
                 <Text style={[csS.backTxt, { color: theme.hint }]}>{t('nearbyDrivers.back')}</Text>
               </TouchableOpacity>
@@ -725,12 +401,12 @@ const ConfirmSheet = ({ driver, routeParams, onClose, onSuccess, theme }) => {
                 }
               </TouchableOpacity>
             </View>
-          </Animated.View>
-        </View>
-      </Modal>
+          </View>
+        )}
+      </SheetModal>
 
       {/* Location search sheet inside confirm sheet */}
-      <LocationSearchSheet
+      <LocationPickerSheet
         visible={searchType !== null}
         type={searchType}
         onClose={() => setSearchType(null)}
@@ -983,7 +659,7 @@ export default function NearbyDriversScreen({ route, navigation }) {
                 theme={theme}
               />
             )}
-            contentContainerStyle={[s.list, { paddingBottom: insets.bottom + 32 }]}
+            contentContainerStyle={[s.list, { paddingBottom: contentBottomPad(insets) }]}
             showsVerticalScrollIndicator={false}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.brand} />}
             ListHeaderComponent={drivers.length > 0 ? (
@@ -1015,7 +691,7 @@ export default function NearbyDriversScreen({ route, navigation }) {
       )}
 
       {/* Location search modal */}
-      <LocationSearchSheet
+      <LocationPickerSheet
         visible={searchModal !== null}
         type={searchModal}
         onClose={() => setSearchModal(null)}

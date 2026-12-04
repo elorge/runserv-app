@@ -1951,5 +1951,17 @@
     "roadCtaFix": "Fix this",
     "roadCtaOnline": "Go online",
     "roadCtaView": "View my documents"
+  },
+  "ads": {
+    "sponsored": "Sponsored",
+    "sponsoredBy": "Sponsored · {{advertiser}}",
+    "learnMore": "Learn more",
+    "hint": "Opens the advertiser's website",
+    "position": "Ad {{current}} of {{total}}",
+    "errorTitle": "Couldn't open this ad",
+    "errorBody": "Please try again in a moment.",
+    "noLongerAvailable": "This ad is no longer available.",
+    "linkProblemTitle": "We couldn't open the link",
+    "linkProblemBody": "The advertiser's link couldn't be opened. Please try again later."
   }
 }
