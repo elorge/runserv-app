@@ -43,8 +43,8 @@ const V = {
               // Firebase config: prefer EAS "file" environment variables (injected at build time, never committed); fall back to a local file.
               gIos: process.env.GOOGLE_SERVICES_PLIST || './GoogleService-Info.plist', gAndroid: process.env.GOOGLE_SERVICES_JSON || './google-services.json' },
   driver:   { name: 'Runserv Driver', slug: 'runserv-driver', scheme: 'runserv-driver', id: 'org.runserv.driver',
-              // The driver app needs its OWN Expo project: run `eas init` with APP_VARIANT=driver, then set EAS_PROJECT_ID_DRIVER.
-              projectId: process.env.EAS_PROJECT_ID_DRIVER || null,
+              // The driver app has its OWN Expo project (runserv-driver). EAS_PROJECT_ID_DRIVER can override this default.
+              projectId: process.env.EAS_PROJECT_ID_DRIVER || '4bfc210c-82ca-4a0f-bdc3-6a85d0d40d94',
               gIos: process.env.GOOGLE_SERVICES_PLIST_DRIVER || './GoogleService-Info.driver.plist', gAndroid: process.env.GOOGLE_SERVICES_JSON_DRIVER || './google-services.driver.json' },
 }[VARIANT];
 
@@ -66,6 +66,7 @@ module.exports = {
   expo: {
     name:        V.name,
     slug:        V.slug,
+    owner:       'dgeemedia',   // Expo account that owns both projects (runserv and runserv-driver)
     scheme:      V.scheme,
     version:     '1.1.0',
     orientation: 'portrait',
