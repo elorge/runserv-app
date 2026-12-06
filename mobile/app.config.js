@@ -67,7 +67,10 @@ module.exports = {
     name:        V.name,
     slug:        V.slug,
     owner:       'dgeemedia',   // Expo account that owns both projects (runserv and runserv-driver)
-    scheme:      V.scheme,
+    // Google sign-in (expo-auth-session) returns to the app through the redirect "<package>:/oauthredirect". The app must therefore
+    // register the package name as a URL scheme too, or Chrome has nowhere to hand the result back and shows a Google page instead.
+    // Keep V.scheme first: it stays the scheme used for the app's own deep links.
+    scheme:      [V.scheme, V.id],
     version:     '1.1.0',
     orientation: 'portrait',
     icon:        './assets/icon.png',
