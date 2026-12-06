@@ -8,7 +8,7 @@ import {
 import { driversAPI } from '@/services/api/drivers';
 import { getDriverDocDefs } from './DriverApproval';
 import { Driver } from '@/types';
-import { Card, Button, Badge, Spinner, Alert } from '@/components/common';
+import { Card, Button, Badge, FleetBadge, Spinner, Alert } from '@/components/common';
 import { formatDate, formatDateTime } from '@/utils/helpers';
 import { formatMoney } from '@/utils/money';
 import toast from 'react-hot-toast';
@@ -95,6 +95,7 @@ const DriverDetails: React.FC = () => {
             </div>
             <div>
               <h1 className="text-xl font-bold text-gray-900">{user.firstName} {user.lastName}</h1>
+              <FleetBadge fleet={driver.fleetAffiliation} withVehicle />
               {/* ── Updated badge block — includes Rejected state ── */}
               <div className="flex items-center gap-2 mt-0.5">
                 {driver.isRejected ? (

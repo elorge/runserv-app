@@ -115,6 +115,7 @@ router.post(
 router.get('/:id', ctrl.getRideById);
 
 router.put('/:id/accept',   authorize('DRIVER'), ctrl.acceptRide);
+router.put('/:id/decline',  authorize('DRIVER'), ctrl.declineRide);
 router.put('/:id/arrived',  authorize('DRIVER'), ctrl.arrivedAtPickup);
 router.put('/:id/start',    authorize('DRIVER'), ctrl.startRide);
 

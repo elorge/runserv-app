@@ -1964,5 +1964,19 @@
     "noLongerAvailable": "Cette annonce n'est plus disponible.",
     "linkProblemTitle": "Impossible d'ouvrir le lien",
     "linkProblemBody": "Le lien de l'annonceur n'a pas pu être ouvert. Réessayez plus tard."
+  },
+  "fleetCode": {
+    "title": "Rejoindre une flotte",
+    "joinTitle": "Rejoindre une flotte",
+    "joinSub": "Vous travaillez sur un véhicule de flotte ? Obtenez un code à donner au propriétaire de la flotte.",
+    "intro": "Donnez ce code au propriétaire de votre flotte. Il le saisit dans son portail de flotte Runserv, vérifie que c'est bien vous et vous associe à un véhicule.",
+    "getCode": "Obtenir mon code",
+    "newCode": "Obtenir un nouveau code",
+    "share": "Partager le code",
+    "expires": "Valable jusqu'au {{when}}. Utilisable une seule fois.",
+    "shareMessage": "Mon code de flotte Runserv est {{code}}. Saisissez-le dans votre portail de flotte Runserv pour m'associer à un véhicule.",
+    "afterLinking": "Une fois associé, les courses et livraisons effectuées avec le véhicule de la flotte sont payées à votre flotte, et non à votre portefeuille Runserv. Votre flotte vous rémunère selon l'accord que vous avez avec elle.",
+    "onlyOnce": "Ne donnez ce code qu'au propriétaire de votre propre flotte. Quiconque le possède peut vous associer à sa flotte jusqu'à son expiration ; ne le publiez donc pas.",
+    "errorTitle": "Impossible de créer un code"
   }
 }

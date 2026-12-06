@@ -78,6 +78,7 @@ model User {
   ownedFleetPartners      FleetPartner[]          @relation("FleetPartnerOwner")
   fleetPartnerMemberships FleetPartnerUser[]
   fleetDriverAssignments  FleetDriverAssignment[] @relation("FleetDriverUser")
+  fleetLinkCodes          FleetLinkCode[]         @relation("FleetLinkCodeUser")
   fleetTrips              FleetTrip[]             @relation("FleetTripDriver")
   createdBankCampaigns    BankCampaign[]          @relation("BankCampaignCreator")
   bankOfferClicks         BankOfferClick[]        @relation("BankOfferClickUser")
@@ -1290,6 +1291,8 @@ model FleetTrip {
   fareAmount         Decimal         @db.Decimal(14, 2)
   platformFeeAmount  Decimal         @default(0) @db.Decimal(14, 2)
   fleetNetAmount     Decimal         @default(0) @db.Decimal(14, 2)
+  // true when the rider paid the driver in cash: the fleet holds the fare and owes Runserv only the fee (fleetNetAmount is then -platformFeeAmount).
+  collectedInCash    Boolean         @default(false)
   currency           String          @default("NGN")
   completedAt        DateTime?       @db.Timestamptz(6)
   cancelledAt        DateTime?       @db.Timestamptz(6)
@@ -1314,6 +1317,8 @@ model FleetSettlement {
   periodEnd         DateTime             @db.Timestamptz(6)
   grossAmount       Decimal              @db.Decimal(14, 2)
   platformFeeAmount Decimal              @default(0) @db.Decimal(14, 2)
+  // Fares the fleet's drivers already collected in cash (the fleet holds them). net = gross - platformFee - cashCollected + adjustments.
+  cashCollectedAmount Decimal            @default(0) @db.Decimal(14, 2)
   adjustmentsAmount Decimal              @default(0) @db.Decimal(14, 2)
   netAmount         Decimal              @db.Decimal(14, 2)
   currency          String               @default("NGN")
@@ -2667,4 +2672,19 @@ model AdDailyStat {
 
   @@unique([adId, day])
   @@index([day])
+}
+
+// A short single-use code a driver generates in the Driver app and gives to a fleet owner, who enters it to link the driver to a vehicle.
+// Only a keyed hash is stored, so a database leak does not reveal usable codes. See services/fleetLinkCode.service.js.
+model FleetLinkCode {
+  id            String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  userId        String
+  codeHash      String    @unique
+  expiresAt     DateTime  @db.Timestamptz(6)
+  usedAt        DateTime? @db.Timestamptz(6)
+  usedByFleetId String?
+  createdAt     DateTime  @default(now()) @db.Timestamptz(6)
+  user          User      @relation("FleetLinkCodeUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, usedAt])
 }

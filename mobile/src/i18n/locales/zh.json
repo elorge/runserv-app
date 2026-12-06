@@ -1632,5 +1632,19 @@
     "noLongerAvailable": "此广告已不可用。",
     "linkProblemTitle": "无法打开链接",
     "linkProblemBody": "无法打开广告主的链接，请稍后再试。"
+  },
+  "fleetCode": {
+    "title": "加入车队",
+    "joinTitle": "加入车队",
+    "joinSub": "在车队车辆上工作？获取一个代码交给车队所有者。",
+    "intro": "把此代码交给您的车队所有者。他们会在 Runserv 车队门户中输入代码，确认是您本人，并将您关联到一辆车。",
+    "getCode": "获取我的代码",
+    "newCode": "获取新代码",
+    "share": "分享代码",
+    "expires": "有效期至 {{when}}。仅可使用一次。",
+    "shareMessage": "我的 Runserv 车队代码是 {{code}}。请在您的 Runserv 车队门户中输入，将我关联到一辆车。",
+    "afterLinking": "关联后，使用车队车辆完成的行程和配送将支付给您的车队，而不是您的 Runserv 钱包。您的车队将按您与其达成的协议向您付款。",
+    "onlyOnce": "只把此代码交给您自己的车队所有者。任何持有该代码的人都可在其过期前将您关联到其车队，因此请勿公开发布。",
+    "errorTitle": "无法创建代码"
   }
 }

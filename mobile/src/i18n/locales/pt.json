@@ -1964,5 +1964,19 @@
     "noLongerAvailable": "Este anúncio já não está disponível.",
     "linkProblemTitle": "Não foi possível abrir o link",
     "linkProblemBody": "Não foi possível abrir o link do anunciante. Tente mais tarde."
+  },
+  "fleetCode": {
+    "title": "Entrar numa frota",
+    "joinTitle": "Entrar numa frota",
+    "joinSub": "Você trabalha em um veículo de frota? Obtenha um código para entregar ao proprietário da frota.",
+    "intro": "Entregue este código ao proprietário da sua frota. Ele o digita no portal de frota da Runserv, confirma que é você e vincula você a um veículo.",
+    "getCode": "Obter meu código",
+    "newCode": "Obter um novo código",
+    "share": "Compartilhar código",
+    "expires": "Válido até {{when}}. Só pode ser usado uma vez.",
+    "shareMessage": "Meu código de frota da Runserv é {{code}}. Digite-o no seu portal de frota da Runserv para me vincular a um veículo.",
+    "afterLinking": "Depois de vinculado, as corridas e entregas no veículo da frota são pagas à sua frota, e não à sua carteira Runserv. Sua frota paga você conforme o acordo que você tem com ela.",
+    "onlyOnce": "Entregue este código apenas ao proprietário da sua própria frota. Quem o tiver pode vincular você à frota dele até o código expirar, então não o publique.",
+    "errorTitle": "Não foi possível criar um código"
   }
 }

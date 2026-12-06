@@ -28,8 +28,12 @@ const enqueueTx = (tx, { type, aggregateType, aggregateId, payload }) => tx.outb
   update: {},
 });
 
-const tripCompletedPayload = ({ serviceType, rideId = null, deliveryId = null, driverUserId, fare, currency, completedAt }) => ({
+// fleetAssignmentId: the earner's ACTIVE fleet assignment at the moment of completion (null for a non-fleet trip). It is the durable
+// record of the "this trip is paid to the fleet" decision (see fleetEarnings.js), so the FleetTrip is written against exactly that
+// assignment even if it is ended before the worker runs.
+const tripCompletedPayload = ({ serviceType, rideId = null, deliveryId = null, driverUserId, fare, currency, completedAt, fleetAssignmentId = null }) => ({
   serviceType, ...(rideId && { rideId }), ...(deliveryId && { deliveryId }), driverUserId, fare: String(fare), currency, completedAt: new Date(completedAt).toISOString(),
+  ...(fleetAssignmentId && { fleetAssignmentId }),
 });
 
 /** Claim and run one event. Safe to call concurrently: the claim is a conditional update. */

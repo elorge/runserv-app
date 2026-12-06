@@ -1,5 +1,5 @@
 'use strict';
-const mockDb = { user: { findMany: jest.fn(), count: jest.fn() } };
+const mockDb = { user: { findMany: jest.fn(), count: jest.fn() }, fleetDriverAssignment: { findMany: jest.fn().mockResolvedValue([]) } };   // staff list also labels fleet drivers
 jest.mock('../src/lib/prisma', () => mockDb);
 jest.mock('../src/utils/auditLog', () => ({ logActivity: jest.fn() }));
 

@@ -13,7 +13,10 @@ const { isCategoryEnabled } = require('../utils/vehicleCategories');
 // Dispatch decisions are ALWAYS made from approved document records (strict), never from manually typed expiry dates.
 const STRICT = { strict: true };
 const coded = (message, status, code, details) => { const e = new AppError(message, status); e.code = code; if (details) e.details = details; return e; };
-const DRIVER_INCLUDE = { driverProfile: true };
+// A fleet can link drivers AND couriers (delivery partners). Both are Users; a driver has a DriverProfile, a courier a DeliveryPartnerProfile.
+const DRIVER_INCLUDE = { driverProfile: true, deliveryProfile: true };
+/** Present a courier to the shared driver/vehicle rules: their DeliveryPartnerProfile stands in as `driverProfile`, flagged isCourier. Drivers are returned unchanged. */
+const asEarner = (user) => (user && !user.driverProfile && user.deliveryProfile ? { ...user, driverProfile: user.deliveryProfile, isCourier: true } : user);
 
 // ── Driver ↔ vehicle assignment ───────────────────────────────────────────────
 
@@ -21,14 +24,15 @@ const DRIVER_INCLUDE = { driverProfile: true };
 const assertDriverApproved = async (driverUserId) => {
   const user = await prisma.user.findUnique({
     where: { id: driverUserId },
-    select: { id: true, role: true, isActive: true, firstName: true, lastName: true, driverProfile: true },
+    select: { id: true, role: true, isActive: true, firstName: true, lastName: true, driverProfile: true, deliveryProfile: true },
   });
   if (!user || !user.isActive) throw new AppError('Driver not found.', 404);
-  const p = user.driverProfile;
-  if (!p) throw new AppError('This person has not applied as a Runserv driver. They must complete driver onboarding first.', 400);
-  if (p.isRejected) throw new AppError('This driver was rejected by Runserv and cannot be linked to a fleet.', 403);
-  if (!p.isApproved) throw new AppError('This driver is not yet approved by Runserv. Fleet linking does not replace driver verification.', 403);
-  return user;
+  const p = user.driverProfile ?? user.deliveryProfile;
+  const who = user.driverProfile ? 'driver' : 'courier';
+  if (!p) throw new AppError('This person has not applied as a Runserv driver or courier. They must complete onboarding first.', 400);
+  if (p.isRejected) throw new AppError(`This ${who} was rejected by Runserv and cannot be linked to a fleet.`, 403);
+  if (!p.isApproved) throw new AppError(`This ${who} is not yet approved by Runserv. Fleet linking does not replace Runserv verification.`, 403);
+  return asEarner(user);
 };
 
 /**
@@ -46,6 +50,14 @@ const assignDriver = async ({ fleetPartner, vehicleId, driverUserId, actor, req 
   const driver = await assertDriverApproved(driverUserId);
   const compat = checkDriverVehicle({ driver, vehicle, fleetPartner });
   if (!compat.ok) throw coded(`This driver cannot be assigned to this vehicle: ${compat.failures.map((f) => f.message).join(' ')}`, 409, compat.failures[0].code, compat.failures);
+
+  // The earnings of a trip are routed by the assignment in force when it completes (fleetEarnings.js). An assignment that starts mid-trip
+  // would change who is paid for a trip already underway, so it waits until the driver is free (ending one is already refused mid-trip).
+  const [openRide, openDelivery] = await Promise.all([
+    prisma.ride.findFirst({ where: { driverId: driverUserId, status: { in: ['ACCEPTED', 'ARRIVED', 'IN_PROGRESS'] } }, select: { id: true } }),
+    prisma.delivery.findFirst({ where: { partnerId: driverUserId, status: { in: ['ASSIGNED', 'PICKED_UP', 'IN_TRANSIT'] } }, select: { id: true } }),
+  ]);
+  if (openRide || openDelivery) throw coded('This driver has a trip in progress. Assign them to the vehicle after it completes.', 409, 'DRIVER_ON_TRIP');
 
   const clash = await prisma.fleetDriverAssignment.findFirst({
     where: { status: 'ACTIVE', OR: [{ vehicleId }, { driverUserId }] },
@@ -116,7 +128,7 @@ const assertDriverDispatchable = async (driverUserId, opts = {}) => {
   const elig = dispatchEligibility({ fleetPartner: a.fleetPartner, vehicle: a.vehicle }, { ...STRICT, ...opts });
   if (!elig.ok) throw coded(`You cannot take new jobs: ${elig.reasons.join('; ')}. Contact your fleet manager.`, 403, 'FLEET_NOT_DISPATCHABLE', elig.reasons);
   // Re-check driver <-> vehicle compatibility NOW. An old assignment alone is not trusted.
-  const compat = checkDriverVehicle({ driver: a.driver, vehicle: a.vehicle, fleetPartner: a.fleetPartner });
+  const compat = checkDriverVehicle({ driver: asEarner(a.driver), vehicle: a.vehicle, fleetPartner: a.fleetPartner });
   if (!compat.ok) throw coded(`You cannot take new jobs: ${compat.failures.map((f) => f.message).join(' ')} Contact your fleet manager.`, 403, compat.failures[0].code, compat.failures);
   return { fleet: true, fleetPartnerId: a.fleetPartnerId, vehicleId: a.vehicleId };
 };
@@ -145,7 +157,7 @@ const getDispatchStatus = async (driverUserId, { profile = null, opts } = {}) =>
 
   const d = dispatchReasons({ fleetPartner: a.fleetPartner, vehicle: a.vehicle }, { ...STRICT, ...opts });
   reasons.push(...d.reasons);
-  for (const f of checkDriverVehicle({ driver: a.driver, vehicle: a.vehicle, fleetPartner: a.fleetPartner }).failures) {
+  for (const f of checkDriverVehicle({ driver: asEarner(a.driver), vehicle: a.vehicle, fleetPartner: a.fleetPartner }).failures) {
     if (!reasons.some((r) => r.code === f.code)) reasons.push({ code: f.code, fixedBy: 'FLEET', message: f.message });
   }
   return {
@@ -164,14 +176,21 @@ const getDispatchStatus = async (driverUserId, { profile = null, opts } = {}) =>
  * If the earner is an active fleet driver, record a FleetTrip with the fleet's platform fee.
  * Idempotent per ride/delivery. Never throws into the caller's completion flow.
  */
-const recordFleetTrip = async ({ serviceType, rideId = null, deliveryId = null, driverUserId, fare, currency = 'NGN', completedAt = new Date(), asOf = null }) => {
+const recordFleetTrip = async ({ serviceType, rideId = null, deliveryId = null, driverUserId, fare, currency = 'NGN', completedAt = new Date(), asOf = null, fleetAssignmentId = null }) => {
   const sourceKey = rideId ? { rideId } : { deliveryId };
   if (!rideId && !deliveryId) return null;
   const existing = await prisma.fleetTrip.findFirst({ where: sourceKey, select: { id: true } });
   if (existing) return existing;
-  // Normal completion: the driver's ACTIVE assignment. Repair (asOf set): the assignment that covered that moment, even if it has ended since.
-  let a;
-  if (asOf) {
+  // Normal completion: the assignment the completion step decided on (fleetAssignmentId, even if it has ended since), else the driver's ACTIVE one.
+  // Repair (asOf set): the assignment that covered that moment, even if it has ended since.
+  let a = null;
+  if (fleetAssignmentId) {
+    // The completion step already skipped the driver's wallet credit because of THIS assignment, so the fleet must be recorded against it.
+    a = await prisma.fleetDriverAssignment.findFirst({ where: { id: fleetAssignmentId, driverUserId }, include: { fleetPartner: true } });
+  }
+  if (a) {
+    // decided at completion: nothing to look up
+  } else if (asOf) {
     // Repair: the assignment(s) that covered that moment. Never guess between conflicting ones (different fleet OR vehicle).
     const all = await prisma.fleetDriverAssignment.findMany({ where: { driverUserId, startsAt: { lte: new Date(asOf) }, OR: [{ endsAt: null }, { endsAt: { gte: new Date(asOf) } }] }, orderBy: [{ startsAt: 'desc' }, { id: 'asc' }], include: { fleetPartner: true } });
     if (all.length > 1 && (new Set(all.map((x) => x.fleetPartnerId)).size > 1 || new Set(all.map((x) => x.vehicleId)).size > 1)) return null;
@@ -181,11 +200,17 @@ const recordFleetTrip = async ({ serviceType, rideId = null, deliveryId = null, 
   }
   if (!a) return null;
   const s = splitFareMinor(toMinor(fare), a.fleetPartner.commissionRate);
+  // CASH: the rider handed the whole fare to the driver, so the fleet already holds it and Runserv has received nothing. The fleet then owes
+  // Runserv only its commission: the trip's net is MINUS the fee, and the settlement statement nets it against the fleet's other earnings.
+  // (Read from the Payment row, which is written in the same transaction as the completion, so repairs and retries decide the same way.)
+  const payment = await prisma.payment.findFirst({ where: sourceKey, select: { method: true } });
+  const collectedInCash = !!payment && payment.method === 'CASH';
   try {
     return await prisma.fleetTrip.create({
       data: {
         fleetPartnerId: a.fleetPartnerId, driverUserId, vehicleId: a.vehicleId, serviceType, ...sourceKey,
-        status: 'COMPLETED', fareAmount: fromMinor(s.fareMinor), platformFeeAmount: fromMinor(s.feeMinor), fleetNetAmount: fromMinor(s.netMinor),
+        status: 'COMPLETED', fareAmount: fromMinor(s.fareMinor), platformFeeAmount: fromMinor(s.feeMinor),
+        fleetNetAmount: fromMinor(collectedInCash ? -s.feeMinor : s.netMinor), collectedInCash,
         currency: a.fleetPartner.currency || currency, completedAt,
       },
     });
@@ -199,9 +224,13 @@ const recordFleetTrip = async ({ serviceType, rideId = null, deliveryId = null, 
 
 /** Pure: totals for a set of completed trips plus adjustments (all integer minor units). */
 const summariseTrips = (trips, adjustmentsMinor = 0) => {
-  let gross = 0; let fee = 0;
-  for (const t of trips) { gross += toMinor(t.fareAmount); fee += toMinor(t.platformFeeAmount); }
-  return { grossMinor: gross, feeMinor: fee, adjustmentsMinor, netMinor: gross - fee + adjustmentsMinor, tripCount: trips.length };
+  let gross = 0; let fee = 0; let cash = 0;
+  for (const t of trips) {
+    gross += toMinor(t.fareAmount); fee += toMinor(t.platformFeeAmount);
+    if (t.collectedInCash) cash += toMinor(t.fareAmount);   // the fleet's driver already collected this fare in cash
+  }
+  // net = fares - Runserv fees - cash the fleet already holds + adjustments. A cash trip therefore contributes -fee, any other trip fare - fee.
+  return { grossMinor: gross, feeMinor: fee, cashMinor: cash, adjustmentsMinor, netMinor: gross - fee - cash + adjustmentsMinor, tripCount: trips.length };
 };
 
 const conflict = (message, code) => { const e = new AppError(message, 409); e.code = code; return e; };
@@ -216,6 +245,29 @@ const conflict = (message, code) => { const e = new AppError(message, 409); e.co
  * returns the existing statement instead of creating a second one. prisma/sql/fleet_settlement_overlap.sql adds a
  * database exclusion constraint as the final guard.
  */
+// ── Cash exposure cap ────────────────────────────────────────────────────────
+// Cash commission a fleet owes Runserv is netted at settlement (see summariseTrips). Until then it is unsecured credit, so a fleet that
+// keeps taking cash and never settles could run up a large debt. The cap stops NEW cash trips (wallet/card trips are unaffected) once the
+// unsettled amount reaches the limit. Exposure = what the fleet's trips since the last live statement have netted to, if that is negative
+// (non-cash earnings offset cash commission). Limit: FLEET_CASH_EXPOSURE_LIMIT (the fleet's own currency; default 100000; 0 = no cash trips).
+const cashExposureLimitMinor = (env = process.env) => {
+  const n = Number(env.FLEET_CASH_EXPOSURE_LIMIT);
+  return toMinor(Number.isFinite(n) && n >= 0 ? n : 100000);
+};
+const cashExposureMinor = async (db, fleetPartnerId) => {
+  const last = await db.fleetSettlement.findFirst({ where: { fleetPartnerId, status: { not: 'CANCELLED' } }, orderBy: { periodEnd: 'desc' }, select: { periodEnd: true } });
+  const agg = await db.fleetTrip.aggregate({ _sum: { fleetNetAmount: true }, where: { fleetPartnerId, status: 'COMPLETED', ...(last ? { completedAt: { gte: last.periodEnd } } : {}) } });
+  return Math.max(0, -toMinor((agg._sum && agg._sum.fleetNetAmount) || 0));
+};
+/** Throws when this driver's fleet has reached its unsettled-cash limit. No-op for non-fleet drivers. Call only for a CASH job. */
+const assertCashTripAllowed = async (driverUserId) => {
+  const a = await prisma.fleetDriverAssignment.findFirst({ where: { driverUserId, status: 'ACTIVE' }, select: { fleetPartnerId: true } });
+  if (!a) return;
+  if (await cashExposureMinor(prisma, a.fleetPartnerId) >= cashExposureLimitMinor()) {
+    throw coded('Your fleet has reached its limit for unsettled cash trips. You can still accept wallet and card trips; cash trips resume once the fleet settles with Runserv.', 403, 'FLEET_CASH_LIMIT');
+  }
+};
+
 const createSettlement = async ({ fleetPartnerId, periodStart, periodEnd, adjustments = 0, actor, req }) => {
   const start = new Date(periodStart); const end = new Date(periodEnd);
   if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start) throw new AppError('periodEnd must be after periodStart.', 400);
@@ -237,17 +289,30 @@ const createSettlement = async ({ fleetPartnerId, periodStart, periodEnd, adjust
       });
       if (overlap) throw conflict('A settlement already covers part of this period.', 'SETTLEMENT_OVERLAP');
 
-      const trips = await tx.fleetTrip.findMany({ where: { fleetPartnerId, status: 'COMPLETED', completedAt: { gte: start, lt: end } } });
+      // CARRY-FORWARD. A statement always starts where the previous live one ended, so trips from a period that was refused (the fleet owed
+      // Runserv more cash commission than it earned) or skipped are picked up by the next statement and netted against its earnings.
+      // Nothing live can lie between that end and `start` (statements never overlap), so the check above already covers the extended range.
+      const prev = await tx.fleetSettlement.findFirst({
+        where: { fleetPartnerId, status: { not: 'CANCELLED' }, periodEnd: { lte: start } }, orderBy: { periodEnd: 'desc' }, select: { periodEnd: true },
+      });
+      const from = prev ? prev.periodEnd : start;
+
+      const trips = await tx.fleetTrip.findMany({ where: { fleetPartnerId, status: 'COMPLETED', completedAt: { gte: from, lt: end } } });
       if (!trips.length) throw new AppError('No completed trips in this period.', 400);
       const t = summariseTrips(trips, toMinor(adjustments));
-      if (t.netMinor < 0) throw new AppError('Net payable would be negative; resolve adjustments first.', 400);
+      if (t.netMinor < 0) {
+        // Cash commission is larger than what Runserv owes the fleet. Nothing is written, so these trips are not lost: the next statement
+        // starts where the last live one ended and nets them against that period's earnings (see CARRY-FORWARD above).
+        // To record money the fleet remitted, pass it as a positive adjustment.
+        throw coded(`The fleet owes Runserv ${fromMinor(-t.netMinor).toFixed(2)} (unsettled cash commission is more than it has earned). No statement was created; these trips will be included automatically in the next statement.`, 409, 'FLEET_OWES_RUNSERV', { owedAmount: fromMinor(-t.netMinor), cashCollectedAmount: fromMinor(t.cashMinor) });
+      }
 
       // A cancelled statement keeps its reference (unique); a re-issue gets a distinct suffix.
       const ref = same ? `${reference}-R${Date.now().toString(36)}` : reference;
       const row = await tx.fleetSettlement.create({
         data: {
-          fleetPartnerId, periodStart: start, periodEnd: end, currency: fleet.currency,
-          grossAmount: fromMinor(t.grossMinor), platformFeeAmount: fromMinor(t.feeMinor), adjustmentsAmount: fromMinor(t.adjustmentsMinor), netAmount: fromMinor(t.netMinor),
+          fleetPartnerId, periodStart: from, periodEnd: end, currency: fleet.currency,
+          grossAmount: fromMinor(t.grossMinor), platformFeeAmount: fromMinor(t.feeMinor), cashCollectedAmount: fromMinor(t.cashMinor), adjustmentsAmount: fromMinor(t.adjustmentsMinor), netAmount: fromMinor(t.netMinor),
           reference: ref,
         },
       });
@@ -322,4 +387,4 @@ const transitionSettlement = async ({ id, to, actor, req, evidence = null }) => 
   return row;
 };
 
-module.exports = { assertDriverApproved, assignDriver, endAssignment, assertDriverDispatchable, getDispatchStatus, recordFleetTrip, summariseTrips, createSettlement, transitionSettlement, validatePaymentEvidence, PAYMENT_METHODS, SETTLEMENT_FLOW, vehicleCompliance };
+module.exports = { assertDriverApproved, assignDriver, endAssignment, assertDriverDispatchable, getDispatchStatus, recordFleetTrip, summariseTrips, createSettlement, assertCashTripAllowed, cashExposureMinor, cashExposureLimitMinor, transitionSettlement, validatePaymentEvidence, PAYMENT_METHODS, SETTLEMENT_FLOW, vehicleCompliance };

@@ -1,0 +1,78 @@
+'use strict';
+// Shared by the decline endpoint and the timeout job, so both behave identically.
+const prisma = require('../lib/prisma');
+const payLater = require('./payLater.service');
+const corporateService = require('./corporate.service');
+const notificationService = require('./notification.service');
+
+// notes look like  TARGETED:<driverId>  then optionally  |FLOORX:1.2  then  |<rider notes>
+const TARGET_RE = /^TARGETED:([^|]+)/;
+const targetedDriverId = (notes) => {
+  const m = TARGET_RE.exec(String(notes || ''));
+  return m ? m[1] : null;
+};
+/** True when the ride was sent to a driver and that driver is not 'driverId'. */
+const isTargetedAtOther = (notes, driverId) => {
+  const t = targetedDriverId(notes);
+  return !!t && t !== driverId;
+};
+
+const REASONS = {
+  DRIVER_DECLINED: 'Driver declined the request',
+  DRIVER_TIMEOUT:  'Driver did not respond',
+};
+
+/**
+ * Cancel a REQUESTED ride that was sent to one driver who did not take it.
+ * Safe to call twice or from two places: only the call that wins the conditional update does anything.
+ * @returns {{released:boolean, driverId?:string, customerId?:string}}
+ */
+const releaseUnansweredRide = async ({ rideId, reason, io, log = console }) => {
+  const ride = await prisma.ride.findUnique({ where: { id: rideId } });
+  if (!ride || ride.status !== 'REQUESTED') return { released: false };
+  const driverId = targetedDriverId(ride.notes);
+  if (!driverId) return { released: false };          // open requests are not handled here
+
+  const claimed = await prisma.ride.updateMany({
+    where: { id: rideId, status: 'REQUESTED' },
+    data:  { status: 'CANCELLED', cancelledAt: new Date(), cancellationReason: REASONS[reason] },
+  });
+  if (claimed.count !== 1) return { released: false }; // a driver accepted, or the rider cancelled, first
+
+  // Same clean-up the app already does when a rider switches driver.
+  if (ride.payerType === 'ORGANIZATION') await corporateService.cancelTrip({ rideId }).catch(() => {});
+  await payLater.releaseForRide(rideId).catch(() => {});
+
+  // Give back a promo use that this request consumed (the next request will consume one again).
+  if (ride.promoCode) {
+    const now = new Date();
+    await prisma.promoCode.updateMany({
+      where: {
+        code: String(ride.promoCode).toUpperCase(), isActive: true,
+        validFrom: { lte: now }, validUntil: { gte: now },
+        applicableFor: { in: ['rides', 'both'] }, currentUses: { gt: 0 },
+      },
+      data: { currentUses: { decrement: 1 } },
+    }).catch(() => {});
+  }
+
+  // The category the rider chose = the category of the driver they chose, so the list can reopen filtered.
+  const profile = await prisma.driverProfile
+    .findUnique({ where: { userId: driverId }, select: { vehicleType: true } }).catch(() => null);
+
+  io?.to(`user:${ride.customerId}`).emit('ride:cancelled', {
+    rideId, reason: REASONS[reason], declined: true, code: reason, vehicleType: profile?.vehicleType ?? null,
+  });
+  await notificationService.notify({
+    userId:  ride.customerId,
+    title:   'Driver did not accept',
+    message: 'That driver is unavailable right now. Please choose another driver.',
+    type:    'ride_cancelled',
+    data:    { rideId, declined: true, code: reason },
+  }).catch(() => {});
+
+  log.info?.(`[dispatch] ${reason} ride=${rideId} driver=${driverId}`);
+  return { released: true, driverId, customerId: ride.customerId };
+};
+
+module.exports = { targetedDriverId, isTargetedAtOther, releaseUnansweredRide, REASONS };

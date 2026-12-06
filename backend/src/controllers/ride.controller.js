@@ -3,6 +3,8 @@ const prisma = require('../lib/prisma');
 const { riderPaymentChoice, tryDebitWallet, creditWallet } = require('../services/walletOps');
 const outbox = require('../services/outbox.service');
 const fleetService = require('../services/fleet.service');
+const fleetEarnings = require('../services/fleetEarnings');
+const fleetVehicle = require('../services/fleetVehicleDisplay');
 const { validationResult } = require('express-validator');
 const { AppError }         = require('../middleware/errorHandler');
 const { logger } = require('../utils/logger');
@@ -26,6 +28,10 @@ const corporateService = require('../services/corporate.service');
 const cal = require('../utils/orgCalendar');
 const tracking = require('../services/tracking.service');
 const payLater = require('../services/payLater.service');   // ride now, pay later (bank-funded)
+const dispatch = require('../services/rideDispatch.service');
+
+// Only ever hand riders an https link; anything else is treated as "no photo".
+const safePhotoUrl = (u) => (typeof u === 'string' && /^https:\/\//i.test(u) ? u : null);
 
 const getIO = (req) => req.app.get('io');
 
@@ -219,14 +225,14 @@ exports.getActiveRide = async (req, res) => {
     ? { driverId: req.user.id }
     : { customerId: req.user.id };
 
-  const ride = await prisma.ride.findFirst({
+  const ride = await fleetVehicle.withTripVehicle(prisma, await prisma.ride.findFirst({
     where: { ...whereClause, status: { in: ['REQUESTED', 'ACCEPTED', 'ARRIVED', 'IN_PROGRESS'] } },
     include: {
       corporateTrip: { select: { purpose: true, company: { select: { name: true } } } },
       customer: { select: { id: true, firstName: true, lastName: true, phone: true, profileImage: true } },
       driver: { select: tracking.driverUserSelect },       // safe subset: no licence, ID, guarantor, insurance or coordinates
     }
-  });
+  }), { userKey: 'driver', kind: 'RIDE' });             // a fleet driver shows the assigned fleet vehicle
 
   let surgeContext = null;
   if (ride) {
@@ -266,7 +272,7 @@ exports.acceptRide = async (req, res) => {
   const driverProfile = await prisma.driverProfile.findUnique({ where: { userId: req.user.id } });
   if (!driverProfile?.isApproved) throw new AppError('Driver profile not approved', 403);
   if (!driverProfile.isOnline)    throw new AppError('Please go online to accept rides', 400);
-  await fleetService.assertDriverDispatchable(req.user.id); // expired fleet documents / suspended fleet block new work
+  const gate = await fleetService.assertDriverDispatchable(req.user.id); // expired fleet documents / suspended fleet block new work
 
   const activeRide = await prisma.ride.findFirst({
     where: { driverId: req.user.id, status: { in: ['ACCEPTED', 'ARRIVED', 'IN_PROGRESS'] } }
@@ -277,6 +283,9 @@ exports.acceptRide = async (req, res) => {
   if (!ride)                       throw new AppError('Ride not found', 404);
   if (ride.status !== 'REQUESTED') throw new AppError('Ride is no longer available', 400);
   if (ride.customerId === req.user.id) throw new AppError('You cannot accept a ride you requested yourself', 400);
+  if (dispatch.isTargetedAtOther(ride.notes, req.user.id)) {
+    throw new AppError('This request was sent to another driver', 403);
+  }
 
   const isOrgRide = ride.payerType === 'ORGANIZATION';
   if (isOrgRide) {
@@ -295,7 +304,11 @@ exports.acceptRide = async (req, res) => {
   const requiredBalance = Math.ceil(ride.estimatedFare * (requiredPct / 100));
   const cur             = ride.currency || driverCtx.currencyCode;
 
-  if (!isOrgRide && walletBalance < requiredBalance) {
+  // A cash job collects the fare in the driver's hand, so Runserv's commission is netted later against the fleet. Stop NEW cash jobs once the fleet has too much unsettled.
+  if (gate.fleet && ride.paymentMethod === 'CASH') await fleetService.assertCashTripAllowed(req.user.id);
+  // A fleet driver's earnings are paid to the fleet (not their wallet), and Runserv's commission is withheld from the fleet's settlement,
+  // so the driver's own wallet float is not required to accept a job. (Otherwise a fleet driver, who no longer accumulates earnings in the wallet, could never work.)
+  if (!isOrgRide && !gate.fleet && walletBalance < requiredBalance) {
     throw new AppError(
       `Insufficient wallet balance. You need at least ${formatMoney(requiredBalance, cur)} to accept this ride. ` +
       `Your current balance is ${formatMoney(walletBalance, cur)}. Please top up your wallet.`,
@@ -319,13 +332,14 @@ exports.acceptRide = async (req, res) => {
     throw new AppError('You went offline or stopped sharing your location while accepting. The ride was not assigned to you.', 409);
   }
 
-  const updatedRide = await prisma.ride.findUnique({
+  // The rider must be shown the car the driver is really in: a fleet driver's vehicle is the assigned fleet vehicle, not the profile car.
+  const updatedRide = await fleetVehicle.withTripVehicle(prisma, await prisma.ride.findUnique({
     where: { id },
     include: {
       customer: { select: { id: true, firstName: true, lastName: true, phone: true } },
       driver:   { select: tracking.driverUserSelect }
     }
-  });
+  }), { userKey: 'driver', kind: 'RIDE' });
 
   emitRideStatus(getIO(req), ride.customerId, id, 'ACCEPTED', { driver: updatedRide.driver });
 
@@ -337,12 +351,29 @@ exports.acceptRide = async (req, res) => {
     data: {
       rideId:       id,
       driverName:   `${req.user.firstName} ${req.user.lastName}`,
-      vehiclePlate: driverProfile.vehiclePlate,
-      vehicleColor: driverProfile.vehicleColor,
+      vehiclePlate: updatedRide.driver?.driverProfile?.vehiclePlate ?? driverProfile.vehiclePlate,
+      vehicleColor: updatedRide.driver?.driverProfile?.vehicleColor ?? driverProfile.vehicleColor,
     }
   });
 
   res.status(200).json({ success: true, message: 'Ride accepted', data: { ride: updatedRide } });
+};
+
+/**
+ * @route  PUT /api/rides/:id/decline        (driver)
+ * @desc   The driver a ride was sent to says no. The ride is cancelled and the rider is told at once.
+ */
+exports.declineRide = async (req, res) => {
+  const { id } = req.params;
+  const ride = await prisma.ride.findUnique({ where: { id }, select: { id: true, status: true, notes: true } });
+  if (!ride) throw new AppError('Ride not found', 404);
+  if (dispatch.targetedDriverId(ride.notes) !== req.user.id) throw new AppError('This request was not sent to you', 403);
+  if (ride.status !== 'REQUESTED') throw new AppError('This request is no longer open', 409);
+
+  const out = await dispatch.releaseUnansweredRide({ rideId: id, reason: 'DRIVER_DECLINED', io: getIO(req), log: logger });
+  if (!out.released) throw new AppError('This request is no longer open', 409);
+
+  res.status(200).json({ success: true, message: 'Request declined' });
 };
 
 exports.arrivedAtPickup = async (req, res) => {
@@ -436,21 +467,24 @@ exports.completeRide = async (req, res) => {
   const wanted = isOrg ? 'CORPORATE' : (ride.paymentMethod || 'CASH');
   const { updatedRide, payment, method } = await prisma.$transaction(async (tx) => {
     const done = await tx.ride.updateMany({ where: { id, status: 'IN_PROGRESS', driverId: req.user.id }, data: { status: 'COMPLETED', actualFare: finalFare, completedAt } });
-    // M13: the "trip completed" event commits atomically with the completion (see services/outbox.service.js).
-    if (done.count === 1) await outbox.enqueueTx(tx, { type: 'TRIP_COMPLETED', aggregateType: 'RIDE', aggregateId: id, payload: outbox.tripCompletedPayload({ serviceType: 'RIDE', rideId: id, driverUserId: ride.driverId, fare: finalFare, currency: ride.currency, completedAt }) });
     if (done.count !== 1) throw new AppError('Ride is not in progress', 409);
+    // Who is paid? A driver on an ACTIVE fleet assignment is paid through the fleet settlement (FleetTrip), NOT also in their own wallet.
+    // The decision is made once, here, and carried in the outbox payload so the FleetTrip is written against the same assignment.
+    const earn = await fleetEarnings.routeEarnings(tx, req.user.id);
+    // M13: the "trip completed" event commits atomically with the completion (see services/outbox.service.js).
+    await outbox.enqueueTx(tx, { type: 'TRIP_COMPLETED', aggregateType: 'RIDE', aggregateId: id, payload: outbox.tripCompletedPayload({ serviceType: 'RIDE', rideId: id, driverUserId: ride.driverId, fare: finalFare, currency: ride.currency, completedAt, fleetAssignmentId: earn.fleetAssignmentId }) });
     const prepaid = await tx.payment.findFirst({ where: { rideId: id, status: 'COMPLETED' } });
     if (prepaid) { return { updatedRide: await tx.ride.findUnique({ where: { id } }), payment: prepaid, method: prepaid.method }; } // already paid in the app: nothing more to take or credit
     let m = wanted;
     if (m === 'WALLET') {
       const taken = await tryDebitWallet(tx, { userId: ride.customerId }, finalFare, { refType: 'RIDE_PAYMENT', refId: id, actor: req.user.id, memo: 'Wallet payment at completion', idempotencyKey: `RIDE_PAYMENT_DEBIT:${id}` });
       if (taken) {
-        await creditWallet(tx, { userId: req.user.id }, driverEarnings, { refType: 'RIDE_EARNING', refId: id, actor: req.user.id, memo: 'Earnings at completion', idempotencyKey: `RIDE_EARNING_CREDIT:${id}` });
+        if (!earn.toFleet) await creditWallet(tx, { userId: req.user.id }, driverEarnings, { refType: 'RIDE_EARNING', refId: id, actor: req.user.id, memo: 'Earnings at completion', idempotencyKey: `RIDE_EARNING_CREDIT:${id}` });
         await tx.walletTransaction.create({ data: { walletId: (await tx.wallet.findUnique({ where: { userId: ride.customerId }, select: { id: true } })).id, type: 'DEBIT', amount: finalFare, description: `Ride payment - ${ride.pickupAddress} to ${ride.dropoffAddress}`, status: 'COMPLETED', reference: `RIDE-${id}` } });
       } else { m = 'CASH'; }
     }
     // Pay later: the bank holds the fare, so the driver is credited exactly as for a wallet fare. Nothing is taken from the rider.
-    if (m === 'BANK_PAY_LATER') {
+    if (m === 'BANK_PAY_LATER' && !earn.toFleet) {
       await creditWallet(tx, { userId: req.user.id }, driverEarnings, { refType: 'RIDE_EARNING', refId: id, actor: req.user.id, memo: 'Earnings at completion (bank pay later)', idempotencyKey: `RIDE_EARNING_CREDIT:${id}` });
     }
     const pay = await tx.payment.create({ data: { userId: ride.customerId, rideId: id, amount: finalFare, currency: ride.currency, method: m, status: m === 'WALLET' ? 'COMPLETED' : 'PENDING', ...(m === 'BANK_PAY_LATER' ? { provider: 'PAY_LATER' } : {}), transactionId: `RIDE-${id}-${Date.now()}`, platformFee, driverEarnings } });
@@ -632,7 +666,7 @@ exports.getRideHistory = async (req, res) => {
 
 exports.getRideById = async (req, res) => {
   const { id } = req.params;
-  const ride   = await prisma.ride.findUnique({
+  const found  = await prisma.ride.findUnique({
     where: { id },
     include: {
       customer: { select: { id: true, firstName: true, lastName: true, phone: true, profileImage: true } },
@@ -641,9 +675,10 @@ exports.getRideById = async (req, res) => {
       rating:   true,
     }
   });
-  if (!ride) throw new AppError('Ride not found', 404);
-  if (ride.customerId !== req.user.id && ride.driverId !== req.user.id)
+  if (!found) throw new AppError('Ride not found', 404);
+  if (found.customerId !== req.user.id && found.driverId !== req.user.id)
     throw new AppError('Unauthorized', 403);
+  const ride = await fleetVehicle.withTripVehicle(prisma, found, { userKey: 'driver', kind: 'RIDE' });   // the car actually used on this trip
   res.status(200).json({ success: true, data: { ride } });
 };
 
@@ -736,7 +771,11 @@ exports.getNearbyDrivers = async (req, res) => {
     .slice(0, 20);
  
   // Compute fare per driver (respects their floorMultiplier)
+  // Show riders the car the driver will actually arrive in (a fleet driver's assigned vehicle). Pricing below keeps using the
+  // driver's own category so the estimate matches the fare calculated at completion.
+  const shownById = new Map((await fleetVehicle.overlayProfileRows(prisma, nearby)).map((r) => [r.id, r]));
   const formatted = await Promise.all(nearby.map(async (d) => {
+    const shown            = shownById.get(d.id) || d;
     const driverVehicle    = d.vehicleType ?? 'CAR';
     const estimateKm       = routeKm ?? 3;         // use actual route or fallback
     const baseFareEstimate = await estimateFare(estimateKm, driverVehicle, new Date(), 1.0, requesterCurrency, requesterCtx.countryCode);
@@ -766,12 +805,13 @@ exports.getNearbyDrivers = async (req, res) => {
       firstName:       d.user.firstName,
       lastName:        d.user.lastName,
       profileImage:    d.user.profileImage,
-      vehicleType:     driverVehicle,
-      vehicleMake:     d.vehicleMake,
-      vehicleModel:    d.vehicleModel,
-      vehicleColor:    d.vehicleColor,
-      vehiclePlate:    d.vehiclePlate,
-      vehicleYear:     d.vehicleYear,
+      vehicleType:     shown.vehicleType ?? driverVehicle,
+      vehicleMake:     shown.vehicleMake,
+      vehicleModel:    shown.vehicleModel,
+      vehicleColor:    shown.vehicleColor,
+      vehiclePlate:    shown.vehiclePlate,
+      vehicleYear:     shown.vehicleYear,
+      vehiclePhotoUrl: safePhotoUrl(shown.vehiclePhotoExteriorUrl),   // the driver's own exterior photo; null for a fleet driver (that photo is not of the fleet car)
       rating:          parseFloat((d.rating || 0).toFixed(1)),
       totalRides:      d.totalRides,
       distanceKm:      d.distanceToPickupKm,

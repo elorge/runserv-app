@@ -8,7 +8,7 @@ import { DeliveryPartner } from '@/types';
 import {
   Card, Input, Select, Button,
   Table, TableHeader, TableBody, TableRow, TableHead, TableCell,
-  Badge, Pagination, Spinner,
+  Badge, FleetBadge, Pagination, Spinner,
 } from '@/components/common';
 import { formatDate } from '@/utils/helpers';
 import { VEHICLE_TYPES } from '@/utils/constants';
@@ -219,6 +219,7 @@ const PartnerList: React.FC = () => {
                         </div>
                         <div className="ml-3">
                           <div className="font-medium">{partner.user.firstName} {partner.user.lastName}</div>
+                          <FleetBadge fleet={partner.fleetAffiliation} />
                           <div className="text-sm text-gray-500">{partner.user.email}</div>
                         </div>
                       </div>

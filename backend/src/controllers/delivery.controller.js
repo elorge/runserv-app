@@ -4,6 +4,8 @@ const { riderPaymentChoice, tryDebitWallet, creditWallet } = require('../service
 const payLater = require('../services/payLater.service');   // ride now, pay later (bank-funded)
 const outbox = require('../services/outbox.service');
 const fleetService = require('../services/fleet.service');
+const fleetEarnings = require('../services/fleetEarnings');
+const fleetVehicle = require('../services/fleetVehicleDisplay');
 const { validationResult } = require('express-validator');
 const { AppError } = require('../middleware/errorHandler');
 const { calculateDistance } = require('../utils/helpers');
@@ -244,13 +246,13 @@ exports.getActiveDelivery = async (req, res) => {
     ? { partnerId: req.user.id }
     : { customerId: req.user.id };
 
-  const delivery = await prisma.delivery.findFirst({
+  const delivery = await fleetVehicle.withTripVehicle(prisma, await prisma.delivery.findFirst({
     where: { ...whereClause, status: { in: ['PENDING', 'ASSIGNED', 'PICKED_UP', 'IN_TRANSIT'] } },
     include: {
       customer: { select: { id: true, firstName: true, lastName: true, phone: true, profileImage: true } },
       partner: { select: tracking.partnerUserSelect }      // safe subset only: no coordinates, no documents
     }
-  });
+  }), { userKey: 'partner', kind: 'DELIVERY' });          // a fleet courier shows the assigned fleet vehicle
 
   // Exact courier position: only for the assigned CUSTOMER, only while consented and online. `stale` after 90 s.
   let partnerLocation = null;
@@ -272,7 +274,7 @@ exports.acceptDelivery = async (req, res) => {
   const partnerProfile = await prisma.deliveryPartnerProfile.findUnique({ where: { userId: req.user.id } });
   if (!partnerProfile || !partnerProfile.isApproved) throw new AppError('Delivery partner profile not approved', 403);
   if (!partnerProfile.isOnline) throw new AppError('Please go online to accept deliveries', 400);
-  await fleetService.assertDriverDispatchable(req.user.id);
+  const gate = await fleetService.assertDriverDispatchable(req.user.id);
 
   const activeDelivery = await prisma.delivery.findFirst({
     where: { partnerId: req.user.id, status: { in: ['ASSIGNED', 'PICKED_UP', 'IN_TRANSIT'] } }
@@ -298,7 +300,9 @@ exports.acceptDelivery = async (req, res) => {
   const requiredBalance = Math.ceil(delivery.estimatedFee * (requiredPct / 100));
   const cur             = delivery.currency || partnerCtx.currencyCode;
 
-  if (!isOrgDelivery && walletBalance < requiredBalance) {
+  if (gate.fleet && delivery.paymentMethod === 'CASH') await fleetService.assertCashTripAllowed(req.user.id);   // see acceptRide: cap on unsettled cash commission
+  // Fleet couriers are paid through the fleet settlement and Runserv's fee is withheld from it, so no wallet float is needed (see acceptRide).
+  if (!isOrgDelivery && !gate.fleet && walletBalance < requiredBalance) {
     throw new AppError(
       `Insufficient wallet balance. You need at least ${formatMoney(requiredBalance, cur)} to accept this delivery. ` +
       `Your current balance is ${formatMoney(walletBalance, cur)}. Please top up your wallet.`,
@@ -320,13 +324,13 @@ exports.acceptDelivery = async (req, res) => {
     throw new AppError('You went offline or stopped sharing your location while accepting. The delivery was not assigned to you.', 409);
   }
 
-  const updatedDelivery = await prisma.delivery.findUnique({
+  const updatedDelivery = await fleetVehicle.withTripVehicle(prisma, await prisma.delivery.findUnique({
     where: { id },
     include: {
       customer: { select: { id: true, firstName: true, lastName: true, phone: true } },
       partner:  { select: tracking.partnerUserSelect }
     }
-  });
+  }), { userKey: 'partner', kind: 'DELIVERY' });
 
   await notificationService.notify({
     userId:  delivery.customerId,
@@ -336,8 +340,8 @@ exports.acceptDelivery = async (req, res) => {
     data: {
       deliveryId:   id,
       partnerName:  `${req.user.firstName} ${req.user.lastName}`,
-      vehicleType:  partnerProfile.vehicleType,
-      vehiclePlate: partnerProfile.vehiclePlate
+      vehicleType:  updatedDelivery.partner?.deliveryProfile?.vehicleType ?? partnerProfile.vehicleType,
+      vehiclePlate: updatedDelivery.partner?.deliveryProfile?.vehiclePlate ?? partnerProfile.vehiclePlate
     }
   });
 
@@ -423,20 +427,22 @@ exports.completeDelivery = async (req, res) => {
   const { updatedDelivery, payment, method } = await prisma.$transaction(async (tx) => {
     const done = await tx.delivery.updateMany({ where: { id, status: 'IN_TRANSIT', partnerId: req.user.id }, data: { status: 'DELIVERED', actualFee: finalFee, recipientName, deliveryImageUrl, deliveredAt } });
     if (done.count !== 1) throw new AppError('Delivery is not in transit', 409);
+    // Who is paid? A courier on an ACTIVE fleet assignment is paid through the fleet settlement, NOT also in their own wallet (see fleetEarnings.js).
+    const earn = await fleetEarnings.routeEarnings(tx, req.user.id);
     // M13: the "trip completed" event commits atomically with the completion (see services/outbox.service.js).
-    await outbox.enqueueTx(tx, { type: 'TRIP_COMPLETED', aggregateType: 'DELIVERY', aggregateId: id, payload: outbox.tripCompletedPayload({ serviceType: 'DELIVERY', deliveryId: id, driverUserId: delivery.partnerId, fare: finalFee, currency: delivery.currency, completedAt: deliveredAt }) });
+    await outbox.enqueueTx(tx, { type: 'TRIP_COMPLETED', aggregateType: 'DELIVERY', aggregateId: id, payload: outbox.tripCompletedPayload({ serviceType: 'DELIVERY', deliveryId: id, driverUserId: delivery.partnerId, fare: finalFee, currency: delivery.currency, completedAt: deliveredAt, fleetAssignmentId: earn.fleetAssignmentId }) });
     const prepaid = await tx.payment.findFirst({ where: { deliveryId: id, status: 'COMPLETED' } });
     if (prepaid) { return { updatedDelivery: await tx.delivery.findUnique({ where: { id } }), payment: prepaid, method: prepaid.method }; } // already paid in the app: nothing more to take or credit
     let m = wanted;
     if (m === 'WALLET') {
       const taken = await tryDebitWallet(tx, { userId: delivery.customerId }, finalFee, { refType: 'DELIVERY_PAYMENT', refId: id, actor: req.user.id, memo: 'Wallet payment at completion', idempotencyKey: `DELIVERY_PAYMENT_DEBIT:${id}` });
       if (taken) {
-        await creditWallet(tx, { userId: req.user.id }, partnerEarnings, { refType: 'DELIVERY_EARNING', refId: id, actor: req.user.id, memo: 'Earnings at completion', idempotencyKey: `DELIVERY_EARNING_CREDIT:${id}` });
+        if (!earn.toFleet) await creditWallet(tx, { userId: req.user.id }, partnerEarnings, { refType: 'DELIVERY_EARNING', refId: id, actor: req.user.id, memo: 'Earnings at completion', idempotencyKey: `DELIVERY_EARNING_CREDIT:${id}` });
         await tx.walletTransaction.create({ data: { walletId: (await tx.wallet.findUnique({ where: { userId: delivery.customerId }, select: { id: true } })).id, type: 'DEBIT', amount: finalFee, description: `Delivery payment - ${delivery.pickupAddress} to ${delivery.dropoffAddress}`, status: 'COMPLETED', reference: `DEL-${id}` } });
       } else { m = 'CASH'; }
     }
     // Pay later: the bank holds the fare, so the courier is credited exactly as for a wallet fare. Nothing is taken from the sender.
-    if (m === 'BANK_PAY_LATER') {
+    if (m === 'BANK_PAY_LATER' && !earn.toFleet) {
       await creditWallet(tx, { userId: req.user.id }, partnerEarnings, { refType: 'DELIVERY_EARNING', refId: id, actor: req.user.id, memo: 'Earnings at completion (bank pay later)', idempotencyKey: `DELIVERY_EARNING_CREDIT:${id}` });
     }
     const pay = await tx.payment.create({ data: { userId: delivery.customerId, deliveryId: id, amount: finalFee, currency: delivery.currency, method: m, status: m === 'WALLET' ? 'COMPLETED' : 'PENDING', ...(m === 'BANK_PAY_LATER' ? { provider: 'PAY_LATER' } : {}), transactionId: `DEL-${id}-${Date.now()}`, platformFee, driverEarnings: partnerEarnings } });
@@ -575,7 +581,7 @@ exports.getDeliveryHistory = async (req, res) => {
 exports.getDeliveryById = async (req, res) => {
   const { id } = req.params;
 
-  const delivery = await prisma.delivery.findUnique({
+  const found = await prisma.delivery.findUnique({
     where:   { id },
     include: {
       customer: { select: { id: true, firstName: true, lastName: true, phone: true, profileImage: true } },
@@ -585,10 +591,11 @@ exports.getDeliveryById = async (req, res) => {
     }
   });
 
-  if (!delivery) throw new AppError('Delivery not found', 404);
-  if (delivery.customerId !== req.user.id && delivery.partnerId !== req.user.id) {
+  if (!found) throw new AppError('Delivery not found', 404);
+  if (found.customerId !== req.user.id && found.partnerId !== req.user.id) {
     throw new AppError('Unauthorized', 403);
   }
+  const delivery = await fleetVehicle.withTripVehicle(prisma, found, { userKey: 'partner', kind: 'DELIVERY' });   // the vehicle actually used
 
   res.status(200).json({ success: true, data: { delivery: withProof(delivery, req.user) } });
 };
@@ -696,7 +703,9 @@ exports.getNearbyPartners = async (req, res) => {
     return { ...p, effectiveFee, routeKm: estimateKm };
   }));
 
-  res.status(200).json({ success: true, data: { partners: formatted, total: formatted.length, routeKm: routeKm ? parseFloat(routeKm.toFixed(2)) : null } });
+  // Show the vehicle a fleet courier will really arrive on (the assigned fleet vehicle), not the one on their own profile.
+  const shown = await fleetVehicle.overlayProfileRows(prisma, formatted, 'partnerId');
+  res.status(200).json({ success: true, data: { partners: shown, total: shown.length, routeKm: routeKm ? parseFloat(routeKm.toFixed(2)) : null } });
 };
 
 module.exports = exports;

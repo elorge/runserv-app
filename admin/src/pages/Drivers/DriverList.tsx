@@ -7,7 +7,7 @@ import { Driver } from '@/types';
 import {
   Card, Input, Select, Button,
   Table, TableHeader, TableBody, TableRow, TableHead, TableCell,
-  Badge, Pagination, Spinner,
+  Badge, FleetBadge, Pagination, Spinner,
 } from '@/components/common';
 import { formatDate } from '@/utils/helpers';
 import { VEHICLE_TYPES } from '@/utils/constants';
@@ -231,6 +231,7 @@ const DriverList: React.FC = () => {
                         </div>
                         <div className="ml-3">
                           <div className="font-medium">{driver.user.firstName} {driver.user.lastName}</div>
+                          <FleetBadge fleet={driver.fleetAffiliation} />
                           <div className="text-sm text-gray-500">{driver.user.email}</div>
                         </div>
                       </div>

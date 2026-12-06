@@ -6,6 +6,7 @@ const { AppError } = require('../middleware/errorHandler');
 const { logActivity } = require('../utils/auditLog');
 const { CAN, can, assertCan, assertFleetActive } = require('../services/fleetAccess');
 const fleet = require('../services/fleet.service');
+const linkCode = require('../services/fleetLinkCode.service');
 const { vehicleCompliance } = require('../services/fleetCompliance');
 
 const page = (req) => {
@@ -176,14 +177,28 @@ exports.listDrivers = async (req, res) => {
   const identity = can(req.fleet.member, 'seeDriverIdentity');
   const rows = await prisma.fleetDriverAssignment.findMany({
     where: { fleetPartnerId: req.fleet.fleetPartnerId, ...(req.query.status && { status: req.query.status }) }, orderBy: { createdAt: 'desc' }, ...page(req),
-    include: { vehicle: { select: { id: true, registrationNumber: true, vehicleType: true, make: true, model: true } }, driver: { select: { id: true, firstName: true, lastName: true, ...(identity && { phone: true, email: true }) } } },
+    include: { vehicle: { select: { id: true, registrationNumber: true, vehicleType: true, make: true, model: true } }, driver: { select: { id: true, firstName: true, lastName: true, role: true, ...(identity && { phone: true, email: true }) } } },
   });
   return ok(res, { assignments: rows });
+};
+
+// Step 1 of linking with a driver's fleet code: show who the code belongs to so the owner can confirm. Writes nothing.
+exports.lookupDriver = async (req, res) => {
+  assertCan(req.fleet.member, 'assignDrivers');
+  return ok(res, { driver: await linkCode.preview(req.body.code) });
 };
 
 exports.assign = async (req, res) => {
   assertCan(req.fleet.member, 'assignDrivers');
   let { driverUserId } = req.body;
+  // Linking with the driver's fleet code (preferred): the code is used up atomically and given back if the link itself is refused.
+  if (!driverUserId && req.body.driverCode) {
+    const claimed = await linkCode.claim(req.body.driverCode, req.fleet.fleetPartnerId);
+    try {
+      const row = await fleet.assignDriver({ fleetPartner: req.fleet.fleetPartner, vehicleId: req.body.vehicleId, driverUserId: claimed.userId, actor: req.user.id, req });
+      return ok(res, { assignment: row }, 201);
+    } catch (e) { await linkCode.release(claimed.id).catch(() => {}); throw e; }
+  }
   if (!driverUserId && req.body.driverEmail) {
     const u = await prisma.user.findUnique({ where: { email: String(req.body.driverEmail).toLowerCase() }, select: { id: true } });
     if (!u) throw new AppError('No Runserv account with that email.', 404);

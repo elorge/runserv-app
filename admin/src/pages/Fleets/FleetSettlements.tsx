@@ -50,7 +50,7 @@ const FleetSettlements: React.FC = () => {
   const table: SettlementRow[] = rows.map((s) => ({
     id: s.id, party: s.fleetPartner?.legalName ?? s.fleetPartnerId, partyHref: `/fleets/${s.fleetPartnerId}`, ref: s.reference ?? s.id.slice(0, 8),
     periodStart: s.periodStart, periodEnd: s.periodEnd, headline: s.netAmount, currency: s.currency, status: s.status, paidAt: s.paidAt,
-    breakdown: `${money(s.grossAmount, s.currency)} fares − ${money(s.platformFeeAmount, s.currency)} fee${Number(s.adjustmentsAmount) ? ` ${Number(s.adjustmentsAmount) > 0 ? '+' : '−'} ${money(Math.abs(Number(s.adjustmentsAmount)), s.currency)} adj.` : ''}${s.paymentReference ? ` · paid ref ${s.paymentReference}${s.payoutAccountMasked ? ` to ${s.payoutAccountMasked}` : ''}` : ''}`,
+    breakdown: `${money(s.grossAmount, s.currency)} fares − ${money(s.platformFeeAmount, s.currency)} fee${Number(s.cashCollectedAmount) ? ` − ${money(s.cashCollectedAmount, s.currency)} cash already collected by the fleet` : ''}${Number(s.adjustmentsAmount) ? ` ${Number(s.adjustmentsAmount) > 0 ? '+' : '−'} ${money(Math.abs(Number(s.adjustmentsAmount)), s.currency)} adj.` : ''}${s.paymentReference ? ` · paid ref ${s.paymentReference}${s.payoutAccountMasked ? ` to ${s.payoutAccountMasked}` : ''}` : ''}`,
   }));
 
   return (

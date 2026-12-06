@@ -50,6 +50,10 @@ const fail = (code, message, extra = {}) => ({ code, message, ...extra });
 const checkDriverVehicle = ({ driver, vehicle, fleetPartner = null }, { env = process.env } = {}) => {
   const failures = [];
   const p = driver?.driverProfile ?? null;
+  // A courier (delivery partner) is presented with their DeliveryPartnerProfile as `driverProfile` and isCourier=true (see fleet.service asEarner).
+  // Approval and the vehicle-type matrix apply to them; the driving-licence and DriverProfile credential rules do not (a courier has none on file).
+  const courier = !!driver?.isCourier;
+  const who = courier ? 'courier' : 'driver';
 
   if (!driver || driver.isActive === false) failures.push(fail('DRIVER_SUSPENDED', 'The driver account is not active.'));
   if (!p) {
@@ -67,15 +71,15 @@ const checkDriverVehicle = ({ driver, vehicle, fleetPartner = null }, { env = pr
   }
 
   if (vehicle && !isCategoryEnabled(vehicle.vehicleType, env)) failures.push(fail('VEHICLE_CATEGORY_DISABLED', `${String(vehicle.vehicleType).toLowerCase()} service is not available yet.`));
-  if (p && vehicle && licenceEnforced(env)) failures.push(...checkLicence({ profile: p, category: vehicle.vehicleType, env }).failures);
+  if (p && vehicle && !courier && licenceEnforced(env)) failures.push(...checkLicence({ profile: p, category: vehicle.vehicleType, env }).failures);
 
   if (p && vehicle) {
     const allowed = COMPATIBLE_TYPES[vehicle.vehicleType];
     if (!allowed) failures.push(fail('VEHICLE_CATEGORY_UNSUPPORTED', `Vehicle category ${vehicle.vehicleType} has no reviewed compatibility rule.`));
     else if (!allowed.includes(p.vehicleType)) {
-      failures.push(fail('DRIVER_VEHICLE_INCOMPATIBLE', `This driver is registered for ${String(p.vehicleType).toLowerCase()} work and cannot operate a ${String(vehicle.vehicleType).toLowerCase()}.`, { driverType: p.vehicleType, vehicleType: vehicle.vehicleType }));
+      failures.push(fail('DRIVER_VEHICLE_INCOMPATIBLE', `This ${who} is registered for ${String(p.vehicleType).toLowerCase()} work and cannot operate a ${String(vehicle.vehicleType).toLowerCase()}.`, { driverType: p.vehicleType, vehicleType: vehicle.vehicleType }));
     }
-    const needed = [...BASE_CREDENTIALS, ...extraCredentials(vehicle.vehicleType, env)];
+    const needed = courier ? [] : [...BASE_CREDENTIALS, ...extraCredentials(vehicle.vehicleType, env)];
     for (const field of new Set(needed)) {
       if (!p[field]) failures.push(fail('DRIVER_CREDENTIAL_MISSING', `The driver's ${CREDENTIAL_LABEL[field] || field} is missing.`, { credential: field }));
     }

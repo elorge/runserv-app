@@ -1632,5 +1632,19 @@
     "noLongerAvailable": "Bu reklam artık mevcut değil.",
     "linkProblemTitle": "Bağlantı açılamadı",
     "linkProblemBody": "Reklam verenin bağlantısı açılamadı. Lütfen daha sonra tekrar deneyin."
+  },
+  "fleetCode": {
+    "title": "Bir filoya katıl",
+    "joinTitle": "Bir filoya katıl",
+    "joinSub": "Filo aracında mı çalışıyorsunuz? Filo sahibinize vermek için bir kod alın.",
+    "intro": "Bu kodu filo sahibinize verin. Filo sahibi kodu Runserv filo portalına girer, sizin olduğunuzu doğrular ve sizi bir araçla eşleştirir.",
+    "getCode": "Kodumu al",
+    "newCode": "Yeni kod al",
+    "share": "Kodu paylaş",
+    "expires": "{{when}} tarihine kadar geçerli. Yalnızca bir kez kullanılabilir.",
+    "shareMessage": "Runserv filo kodum {{code}}. Beni bir araçla eşleştirmek için Runserv filo portalınıza girin.",
+    "afterLinking": "Eşleştirildikten sonra filo aracındaki yolculuk ve teslimatların ödemesi Runserv cüzdanınıza değil filonuza yapılır. Filonuz size, onunla yaptığınız anlaşmaya göre ödeme yapar.",
+    "onlyOnce": "Bu kodu yalnızca kendi filo sahibinize verin. Kodu bilen herkes süresi dolana kadar sizi kendi filosuna bağlayabilir; bu yüzden herkese açık paylaşmayın.",
+    "errorTitle": "Kod oluşturulamadı"
   }
 }

@@ -1964,5 +1964,19 @@
     "noLongerAvailable": "Este anuncio ya no está disponible.",
     "linkProblemTitle": "No pudimos abrir el enlace",
     "linkProblemBody": "No se pudo abrir el enlace del anunciante. Inténtalo más tarde."
+  },
+  "fleetCode": {
+    "title": "Unirse a una flota",
+    "joinTitle": "Unirse a una flota",
+    "joinSub": "¿Trabajas en un vehículo de flota? Obtén un código para dárselo al propietario de la flota.",
+    "intro": "Dale este código al propietario de tu flota. Lo introduce en su portal de flota de Runserv, comprueba que eres tú y te vincula a un vehículo.",
+    "getCode": "Obtener mi código",
+    "newCode": "Obtener un código nuevo",
+    "share": "Compartir código",
+    "expires": "Válido hasta {{when}}. Solo se puede usar una vez.",
+    "shareMessage": "Mi código de flota de Runserv es {{code}}. Introdúcelo en tu portal de flota de Runserv para vincularme a un vehículo.",
+    "afterLinking": "Una vez vinculado, los viajes y entregas en el vehículo de la flota se pagan a tu flota, no a tu monedero de Runserv. Tu flota te paga según el acuerdo que tengas con ella.",
+    "onlyOnce": "Da este código solo al propietario de tu propia flota. Quien lo tenga puede vincularte a su flota hasta que caduque, así que no lo publiques.",
+    "errorTitle": "No se pudo crear un código"
   }
 }

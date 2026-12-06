@@ -67,7 +67,10 @@ router.post('/documents', [
 ], validate, c.addDocument);
 
 router.get('/drivers', c.listDrivers);
-router.post('/assignments', [body('vehicleId').isString().notEmpty(), body('driverUserId').optional().isString(), body('driverEmail').optional().isEmail()], validate, c.assign);
+// Codes are 8 characters from a 31-letter alphabet and live 48 hours; the limiter makes guessing one pointless.
+const lookupLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => req.user?.id || req.ip, message: { success: false, message: 'Too many attempts. Please wait a few minutes.' } });
+router.post('/drivers/lookup', need('assignDrivers'), lookupLimiter, [body('code').isString().isLength({ min: 6, max: 20 })], validate, c.lookupDriver);
+router.post('/assignments', lookupLimiter, [body('vehicleId').isString().notEmpty(), body('driverUserId').optional().isString(), body('driverEmail').optional().isEmail(), body('driverCode').optional().isString().isLength({ min: 6, max: 20 })], validate, c.assign);
 router.put('/assignments/:id/end', id, validate, c.endAssignment);
 
 router.get('/trips', [query('status').optional().isIn(['OFFERED', 'ACCEPTED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'DISPUTED']), query('exceptions').optional().isBoolean()], validate, c.listTrips);

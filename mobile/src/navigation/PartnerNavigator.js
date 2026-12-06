@@ -35,6 +35,7 @@ import RateDeliveryScreen from '../screens/Customer/RateDeliveryScreen';
 import DeleteAccountScreen from '../screens/Shared/DeleteAccountScreen';
 
 import DispatchStatusScreen from '../screens/Shared/DispatchStatusScreen';
+import FleetCodeScreen from '../screens/Driver/FleetCodeScreen';
 import LocationSharingScreen from '../screens/Shared/LocationSharingScreen';
 
 const Tab   = createBottomTabNavigator();
@@ -53,6 +54,7 @@ const DashboardStack = () => (
     <Stack.Screen name="PartnerDocuments"    component={PartnerDocumentsScreen}     />
     <Stack.Screen name="RoadToOnline"        component={RoadToOnlineScreen}         />
     <Stack.Screen name="DispatchStatus"      component={DispatchStatusScreen}       />
+    <Stack.Screen name="FleetCode"           component={FleetCodeScreen}            />
     <Stack.Screen name="LocationSharing"  component={LocationSharingScreen}  />
     <Stack.Screen name="PartnerHistory"      component={PartnerHistoryScreen}       />
     <Stack.Screen name="AppFeedback"         component={AppFeedbackScreen}          />

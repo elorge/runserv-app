@@ -800,6 +800,9 @@ const cancelPendingRide = async () => {
                 <View style={s.confirmRow}><View style={[s.cDot, { backgroundColor: '#E05555' }]} /><Text style={[s.confirmAddr, { color: theme.foreground }]} numberOfLines={2}>{dropoffAddress}</Text></View>
               </View>
               <View style={[s.confirmCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
+                {selectedDriver.vehiclePhotoUrl ? (
+                  <Image source={{ uri: selectedDriver.vehiclePhotoUrl }} style={s.confirmCarPhoto} resizeMode="cover" accessibilityLabel="Car photo" />
+                ) : null}
                 <View style={s.confirmDriver}>
                   {selectedDriver.profileImage ? (
                     <Image source={{ uri: selectedDriver.profileImage }} style={s.confirmAvatar} />
@@ -923,6 +926,7 @@ const s = StyleSheet.create({
   confirmCard:           { borderRadius: 16, borderWidth: 1, padding: 14, marginBottom: 12 },
   confirmDriver:         { flexDirection: 'row', alignItems: 'center' },
   confirmAvatar:         { width: 52, height: 52, borderRadius: 26 },
+  confirmCarPhoto:       { width: '100%', height: 140, borderRadius: 12, marginBottom: 10 },
   confirmAvatarFallback: { width: 52, height: 52, borderRadius: 26, justifyContent: 'center', alignItems: 'center' },
   confirmInitials: { fontSize: 16, fontWeight: '800' },
   confirmName:     { fontSize: 14, fontWeight: '800', marginBottom: 2 },

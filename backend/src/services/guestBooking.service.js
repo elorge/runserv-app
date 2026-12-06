@@ -12,6 +12,7 @@
 //     revocable, and the public view carries no phone numbers, no personal data and no internal driver fields;
 //   * guests pay CASH only (no wallet, no card, no stored value), one active booking at a time, a daily cap per number.
 'use strict';
+const fleetVehicle = require('./fleetVehicleDisplay');
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const prisma = require('../lib/prisma');
@@ -251,7 +252,10 @@ async function publicView(b, { now = Date.now(), env = process.env } = {}) {
       (isRide ? prisma.driverProfile : prisma.deliveryPartnerProfile).findUnique({ where: { userId: earnerId }, select: isRide ? { vehicleMake: true, vehicleModel: true, vehicleColor: true, vehiclePlate: true, rating: true, currentLat: true, currentLng: true, lastLocationAt: true } : { vehicleType: true, vehiclePlate: true, rating: true, currentLat: true, currentLng: true, lastLocationAt: true } }),
     ]);
     // Only a first name, the vehicle, and a position rounded to ~110 m, shown only while fresh. No phone, no email, no ids, no documents.
-    earner = u && p ? { firstName: u.firstName, rating: p.rating || null, vehicle: isRide ? { make: p.vehicleMake, model: p.vehicleModel, color: p.vehicleColor, plate: p.vehiclePlate } : { type: p.vehicleType, plate: p.vehiclePlate }, location: tracking.isFresh(p.lastLocationAt, now) && p.currentLat != null ? { lat: tracking.approx(p.currentLat), lng: tracking.approx(p.currentLng), at: p.lastLocationAt } : null } : null;
+    // A fleet driver is in the assigned fleet vehicle, not the car on their own profile (live trip: the active assignment).
+    const fv = u && p ? await fleetVehicle.vehicleForTrip(prisma, { driverUserId: earnerId, rideId: isRide ? b.rideId : null, deliveryId: isRide ? null : b.deliveryId, live: true }).catch(() => null) : null;
+    const sp = fleetVehicle.overlayProfile(p, fv);
+    earner = u && p ? { firstName: u.firstName, rating: p.rating || null, vehicle: isRide ? { make: sp.vehicleMake, model: sp.vehicleModel, color: sp.vehicleColor, plate: sp.vehiclePlate } : { type: sp.vehicleType, plate: sp.vehiclePlate }, location: tracking.isFresh(p.lastLocationAt, now) && p.currentLat != null ? { lat: tracking.approx(p.currentLat), lng: tracking.approx(p.currentLng), at: p.lastLocationAt } : null } : null;
   }
   const timeline = isRide
     ? { requestedAt: row.requestedAt, acceptedAt: row.acceptedAt, arrivedAt: row.arrivedAt, startedAt: row.startedAt, completedAt: row.completedAt, cancelledAt: row.cancelledAt }

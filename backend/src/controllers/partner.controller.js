@@ -4,6 +4,8 @@
 const prisma = require('../lib/prisma');
 const { debitWallet } = require('../services/walletOps');
 const fleetService = require('../services/fleet.service');
+const fleetEarnings = require('../services/fleetEarnings');
+const fleetVehicle = require('../services/fleetVehicleDisplay');
 const { validationResult } = require('express-validator');
 const { AppError } = require('../middleware/errorHandler');
 const notificationService = require('../services/notification.service');
@@ -295,8 +297,11 @@ exports.getEarnings = async (req, res) => {
   let totalNetEarnings = 0;
   let totalPlatformFee = 0;
 
-  for (const d of deliveries) {
-    totalGross       += d.actualFee ?? 0;
+  // Deliveries done on a fleet vehicle are paid to the FLEET through its settlement, not to this courier's wallet (see fleetEarnings.js).
+  const fleetIds = await fleetEarnings.fleetTripIds(prisma, { deliveryIds: deliveries.map((d) => d.id) });
+  const ownDeliveries = deliveries.filter((d) => !fleetIds.has(d.id));
+  for (const d of deliveries) totalGross += d.actualFee ?? 0;
+  for (const d of ownDeliveries) {
     totalNetEarnings += d.payment?.driverEarnings ?? 0;
     totalPlatformFee += d.payment?.platformFee    ?? 0;
   }
@@ -314,16 +319,18 @@ exports.getEarnings = async (req, res) => {
       platformFee:        totalPlatformFee.toFixed(2),
       walletBalance:      wallet?.balance?.toFixed(2) || '0.00',
       totalDeliveries:    deliveries.length,
-      averagePerDelivery: deliveries.length > 0
-        ? (totalNetEarnings / deliveries.length).toFixed(2) : '0.00',
+      averagePerDelivery: ownDeliveries.length > 0
+        ? (totalNetEarnings / ownDeliveries.length).toFixed(2) : '0.00',
+      fleetDeliveries:    deliveries.length - ownDeliveries.length,
       currency: wallet?.currency ?? 'NGN',
       period,
       deliveries: deliveries.map((d) => ({
         id:                 d.id,
         deliveredAt:        d.deliveredAt,
         grossFee:           d.actualFee,
-        partnerEarnings:    d.payment?.driverEarnings,
-        platformFee:        d.payment?.platformFee,
+        paidToFleet:        fleetIds.has(d.id),
+        partnerEarnings:    fleetIds.has(d.id) ? 0 : d.payment?.driverEarnings,
+        platformFee:        fleetIds.has(d.id) ? 0 : d.payment?.platformFee,
         paymentMethod:      d.payment?.method,
         pickupAddress:      d.pickupAddress,
         dropoffAddress:     d.dropoffAddress,
@@ -352,6 +359,10 @@ exports.getStats = async (req, res) => {
     where: { delivery: { partnerId: req.user.id } },
   });
 
+  // On a fleet vehicle the courier is shown the assigned fleet vehicle, not the one on their own profile.
+  const fleetCar = (await fleetVehicle.activeVehicleMap(prisma, [req.user.id])).get(req.user.id)?.vehicle ?? null;
+  const shown = fleetCar ? fleetVehicle.overlayProfile(profile, fleetCar) : profile;
+
   res.status(200).json({
     success: true,
     data: {
@@ -368,10 +379,11 @@ exports.getStats = async (req, res) => {
       isApproved:  profile.isApproved,
       isRejected:  profile.isRejected,
       vehicleInfo: {
-        type:         profile.vehicleType,
-        plate:        profile.vehiclePlate,
-        numberOfSeats: profile.numberOfSeats,
-        subType:      profile.vehicleSubType,
+        type:         shown.vehicleType,
+        plate:        shown.vehiclePlate,
+        numberOfSeats: shown.numberOfSeats,
+        subType:      shown.vehicleSubType,
+        isFleetVehicle: !!fleetCar,
       },
     },
   });
@@ -680,3 +692,9 @@ exports.setFloorMultiplier = async (req, res) => {
 };
 
 module.exports = exports;
+
+/** POST /api/partners/fleet-code — see services/fleetLinkCode.service.js. Shown once: only a hash is stored. */
+exports.createFleetCode = async (req, res) => {
+  const { code, expiresAt } = await require('../services/fleetLinkCode.service').issue(req.user.id);
+  res.status(201).json({ success: true, data: { code, expiresAt } });
+};

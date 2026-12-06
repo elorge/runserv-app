@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { usersAPI } from '@/services/api/users';
 import { User as UserType } from '@/types';
-import { Card, Button, Badge, Modal, Alert, Spinner } from '@/components/common';
+import { Card, Button, Badge, FleetBadge, Modal, Alert, Spinner } from '@/components/common';
 import { formatDateTime } from '@/utils/helpers';
 import { formatMoney } from '@/utils/money';
 import { USER_ROLES } from '@/utils/constants';
@@ -114,6 +114,7 @@ const UserDetails: React.FC = () => {
             </div>
             <div>
               <h1 className="text-xl font-bold text-gray-900">{user.firstName} {user.lastName}</h1>
+              <FleetBadge fleet={user.fleetAffiliation} withVehicle />
               <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                 <Badge variant="default">{USER_ROLES[user.role as keyof typeof USER_ROLES] ?? user.role}</Badge>
                 {adminDept && <Badge variant="info">{DEPT_LABELS[adminDept] ?? adminDept}</Badge>}

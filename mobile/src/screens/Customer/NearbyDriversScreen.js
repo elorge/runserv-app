@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, FlatList,
   StatusBar, Dimensions, Animated, ActivityIndicator,
-  Alert, RefreshControl, ScrollView,
+  Alert, RefreshControl, ScrollView, Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -117,9 +117,13 @@ const DriverCard = ({ driver, onPress, theme }) => {
           </View>
         )}
         <View style={dc.row}>
-          <View style={[dc.avatar, { backgroundColor: fareColor + '20' }]}>
-            <Text style={[dc.avatarTxt, { color: fareColor }]}>{initials}</Text>
-          </View>
+          {driver.vehiclePhotoUrl ? (
+            <Image source={{ uri: driver.vehiclePhotoUrl }} style={dc.carPhoto} resizeMode="cover" accessibilityLabel="Car photo" />
+          ) : (
+            <View style={[dc.avatar, { backgroundColor: fareColor + '20' }]}>
+              <Text style={[dc.avatarTxt, { color: fareColor }]}>{initials}</Text>
+            </View>
+          )}
           <View style={dc.info}>
             <View style={dc.nameRow}>
               <Text style={[dc.name, { color: theme.foreground }]}>{driver.firstName} {driver.lastName}</Text>
@@ -159,6 +163,7 @@ const dc = StyleSheet.create({
   row:          { flexDirection: 'row', alignItems: 'flex-start', gap: 12, marginBottom: 12 },
   avatar:       { width: 46, height: 46, borderRadius: 23, justifyContent: 'center', alignItems: 'center', flexShrink: 0 },
   avatarTxt:    { fontSize: T.lg, fontWeight: '800' },
+  carPhoto:     { width: 64, height: 48, borderRadius: 8, flexShrink: 0 },
   info:         { flex: 1, gap: 2 },
   nameRow:      { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   name:         { fontSize: T.md, fontWeight: '700' },
@@ -283,6 +288,10 @@ const ConfirmSheet = ({ driver, routeParams, onClose, onSuccess, theme }) => {
             </View>
 
             <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={csS.scroll}>
+
+              {driver.vehiclePhotoUrl ? (
+                <Image source={{ uri: driver.vehiclePhotoUrl }} style={csS.carPhoto} resizeMode="cover" accessibilityLabel="Car photo" />
+              ) : null}
 
               {/* Driver summary */}
               <View style={[csS.driverCard, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}>
@@ -434,6 +443,7 @@ const lfS = StyleSheet.create({
 });
 
 const csS = StyleSheet.create({
+  carPhoto:    { width: '100%', height: 150, borderRadius: 12, marginBottom: 10 },
   overlay:     { ...StyleSheet.absoluteFillObject, justifyContent: 'flex-end' },
   sheet:       { borderTopLeftRadius: 28, borderTopRightRadius: 28, borderTopWidth: 1, paddingTop: 12, height: height * 0.9, flexDirection: 'column', shadowColor: '#000', shadowOffset: { width: 0, height: -6 }, shadowOpacity: 0.3, shadowRadius: 16, elevation: 20 },
   handle:      { width: 36, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: 14 },

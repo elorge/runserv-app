@@ -7,7 +7,7 @@ import { User, ApplicationStatus } from '@/types';
 import {
   Card, Input, Select, Button,
   Table, TableHeader, TableBody, TableRow, TableHead, TableCell,
-  Badge, Pagination, Spinner,
+  Badge, FleetBadge, Pagination, Spinner,
 } from '@/components/common';
 import { formatDate } from '@/utils/helpers';
 import { USER_ROLES } from '@/utils/constants';
@@ -156,6 +156,7 @@ const UserList: React.FC = () => {
                         </div>
                         <div>
                           <div className="font-medium">{user.firstName} {user.lastName}</div>
+                          <FleetBadge fleet={user.fleetAffiliation} />
                           {user.isSuspended && <div className="text-xs text-red-500">Suspended</div>}
                         </div>
                       </div>

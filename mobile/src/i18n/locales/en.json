@@ -578,6 +578,8 @@
     "dropoff": "DROP-OFF",
     "rideCancelledTitle": "Ride Cancelled",
     "rideCancelledBody": "Your ride was cancelled.",
+    "driverDidNotAcceptTitle": "Driver did not accept",
+    "driverDidNotAcceptBody": "That driver is unavailable right now. Please choose another driver.",
     "ok": "OK",
     "noActiveRideFound": "No active ride found.",
     "cancelRideTitle": "Cancel Ride?",
@@ -1963,5 +1965,19 @@
     "noLongerAvailable": "This ad is no longer available.",
     "linkProblemTitle": "We couldn't open the link",
     "linkProblemBody": "The advertiser's link couldn't be opened. Please try again later."
+  },
+  "fleetCode": {
+    "title": "Join a fleet",
+    "joinTitle": "Join a fleet",
+    "joinSub": "Working on a fleet vehicle? Get a code to give your fleet owner.",
+    "intro": "Give this code to your fleet owner. They enter it in their Runserv fleet portal, check it is you, and link you to a vehicle.",
+    "getCode": "Get my code",
+    "newCode": "Get a new code",
+    "share": "Share code",
+    "expires": "Valid until {{when}}. It works once.",
+    "shareMessage": "My Runserv fleet code is {{code}}. Enter it in your Runserv fleet portal to link me to a vehicle.",
+    "afterLinking": "Once you are linked, trips and deliveries on the fleet's vehicle are paid to your fleet, not to your Runserv wallet. Your fleet pays you under your own agreement with them.",
+    "onlyOnce": "Only give this code to your own fleet owner. Anyone who has it can link you to their fleet until it expires, so do not post it publicly.",
+    "errorTitle": "Couldn't create a code"
   }
 }

@@ -495,6 +495,9 @@ const splitForCompany = async (companyId, fare) => {
 const finalizeTrip = async ({ rideId = null, deliveryId = null, fare, distanceKm, earnerUserId, completedAt = new Date() }) => {
   const trip = await prisma.corporateTrip.findFirst({ where: rideId ? { rideId } : { deliveryId }, include: { company: true } });
   if (!trip || trip.status === 'COMPLETED') return trip;
+  // A fleet trip is paid to the fleet through its settlement. The driver is not an earner here: with earnerUserId left empty, neither the
+  // instant wallet payout below nor the invoice payout (both select earnerUserId not null) can pay the driver a second time.
+  if (earnerUserId && await require('./fleetEarnings').isFleetTrip(prisma, { rideId, deliveryId })) earnerUserId = null;
   const split = cal.splitFare(fare, effectiveRate(trip.company));
   const plan = wallet.planFunding(trip.company, fare);
 

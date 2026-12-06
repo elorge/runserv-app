@@ -4,7 +4,20 @@ export type AdminDepartment = 'RIDES' | 'DELIVERIES' | 'SUPPORT' | null;
 
 export type ApplicationStatus = 'NOT_STARTED' | 'DOCS_PENDING' | 'IN_REVIEW' | 'APPROVED' | 'REJECTED';
 
+/** Staff view: which fleet (if any) a driver / courier works for. Null for an independent driver. */
+export interface FleetAffiliation {
+  fleetPartnerId: string;
+  fleetName: string;
+  fleetStatus: string;
+  fleetVerified: boolean;
+  assignmentId: string;
+  assignedSince: string;
+  vehicle: { id: string; registrationNumber: string; make: string; model: string; colour: string | null } | null;
+}
+
 export interface User {
+  /** DRIVER / DELIVERY_PARTNER only: the fleet they currently work for (null = independent). */
+  fleetAffiliation?: FleetAffiliation | null;
   /** DRIVER / DELIVERY_PARTNER only: where they are in onboarding (null for everyone else). */
   applicationStatus?: ApplicationStatus | null;
   id: string;
@@ -33,6 +46,8 @@ export interface User {
 }
 
 export interface Driver {
+  /** The fleet this driver currently works for (null = independent). */
+  fleetAffiliation?: FleetAffiliation | null;
   id: string;
   userId: string;
   user: User;
@@ -86,6 +101,8 @@ export interface Driver {
 }
 
 export interface DeliveryPartner {
+  /** The fleet this courier currently works for (null = independent). */
+  fleetAffiliation?: FleetAffiliation | null;
   id: string;
   userId: string;
   user: User;

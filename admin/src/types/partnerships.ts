@@ -37,7 +37,7 @@ export interface FleetMember { id: string; role: string; isActive?: boolean; use
 export interface FleetDetail { fleet: FleetPartner & { members: FleetMember[]; documents: FleetDocument[] }; vehicles: FleetVehicle[] }
 
 export interface FleetSettlement {
-  id: string; fleetPartnerId: string; periodStart: string; periodEnd: string; grossAmount: Dec; platformFeeAmount: Dec; adjustmentsAmount: Dec; netAmount: Dec;
+  id: string; fleetPartnerId: string; periodStart: string; periodEnd: string; grossAmount: Dec; platformFeeAmount: Dec; cashCollectedAmount?: Dec; adjustmentsAmount: Dec; netAmount: Dec;
   currency: string; status: SettlementStatus; reference: string | null; paidAt: string | null; createdAt: string; fleetPartner?: { id: string; legalName: string };
   paymentReference?: string | null; paymentMethod?: string | null; paidAmount?: Dec | null; paymentProofRef?: string | null; paymentNote?: string | null; payoutAccountMasked?: string | null;
 }

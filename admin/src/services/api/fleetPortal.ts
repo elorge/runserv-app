@@ -1,7 +1,7 @@
 // The fleet's own API (/api/fleet/*). Every call is scoped to the caller's fleet on the server.
 import api from './index';
 import type {
-  ApplyInput, FleetDocument, FleetProfile, FleetRole, Overview, PortalAssignment, FleetInvitation, FleetShift, PortalSettlement, PortalTrip, PortalVehicle, TeamMember, Compliance,
+  ApplyInput, FleetDocument, FleetProfile, FleetRole, Overview, PortalAssignment, PortalDriverPreview, FleetInvitation, FleetShift, PortalSettlement, PortalTrip, PortalVehicle, TeamMember, Compliance,
 } from '@/types/fleetPortal';
 
 const d = <T>(p: Promise<any>): Promise<T> => p.then((r) => r.data.data as T);
@@ -31,7 +31,8 @@ export const fleetPortalAPI = {
   addDocument: (body: { vehicleId?: string; documentType: string; fileUrl: string; documentNumber?: string; issuedAt?: string; expiresAt?: string }) => d<{ document: FleetDocument }>(api.post('/fleet/documents', body)),
 
   drivers: (params: { status?: string; page?: number; limit?: number }) => d<{ assignments: PortalAssignment[] }>(api.get('/fleet/drivers', { params: { limit: 100, ...params } })).then((r) => r.assignments),
-  assign: (body: { vehicleId: string; driverEmail: string }) => d<{ assignment: PortalAssignment }>(api.post('/fleet/assignments', body)),
+  lookupDriver: (code: string) => d<{ driver: PortalDriverPreview }>(api.post('/fleet/drivers/lookup', { code })).then((r) => r.driver),
+  assign: (body: { vehicleId: string; driverEmail?: string; driverCode?: string }) => d<{ assignment: PortalAssignment }>(api.post('/fleet/assignments', body)),
   endAssignment: (id: string) => d<{ assignment: PortalAssignment }>(api.put(`/fleet/assignments/${id}/end`)),
 
   trips: (params: { status?: string; exceptions?: boolean; page?: number; limit?: number }) =>

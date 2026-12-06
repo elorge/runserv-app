@@ -1964,5 +1964,19 @@
     "noLongerAvailable": "Denne annonce er ikke længere tilgængelig.",
     "linkProblemTitle": "Linket kunne ikke åbnes",
     "linkProblemBody": "Annoncørens link kunne ikke åbnes. Prøv igen senere."
+  },
+  "fleetCode": {
+    "title": "Tilmeld en flåde",
+    "joinTitle": "Tilmeld en flåde",
+    "joinSub": "Kører du et flådekøretøj? Få en kode, du kan give til flådeejeren.",
+    "intro": "Giv denne kode til din flådeejer. Vedkommende indtaster den i Runservs flådeportal, kontrollerer, at det er dig, og knytter dig til et køretøj.",
+    "getCode": "Hent min kode",
+    "newCode": "Hent en ny kode",
+    "share": "Del kode",
+    "expires": "Gyldig til {{when}}. Den kan kun bruges én gang.",
+    "shareMessage": "Min Runserv-flådekode er {{code}}. Indtast den i din Runserv-flådeportal for at knytte mig til et køretøj.",
+    "afterLinking": "Når du er knyttet til flåden, udbetales ture og leverancer i flådens køretøj til din flåde og ikke til din Runserv-tegnebog. Din flåde betaler dig efter din egen aftale med dem.",
+    "onlyOnce": "Giv kun koden til din egen flådeejer. Alle, der har den, kan knytte dig til deres flåde, indtil den udløber, så del den ikke offentligt.",
+    "errorTitle": "Kunne ikke oprette en kode"
   }
 }

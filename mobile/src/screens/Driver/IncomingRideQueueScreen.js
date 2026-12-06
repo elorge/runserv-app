@@ -648,8 +648,11 @@ export default function IncomingRideQueueScreen({ route, navigation }) {
 
   // ── Decline ───────────────────────────────────────────────────────────────
   const handleDecline = useCallback((id) => {
+    const entry = requests.find((r) => r.id === id);
+    // Only requests sent to this driver tell the server; open requests are just hidden. Expired cards are left to the timeout job.
+    if (entry?.targeted && !entry.expired) rideAPI.declineRide(entry.rideId).catch(() => {});
     setRequests(prev => prev.filter(r => r.id !== id));
-  }, []);
+  }, [requests]);
 
   // ── Dismiss expired ───────────────────────────────────────────────────────
   const dismissExpired = useCallback(() => {

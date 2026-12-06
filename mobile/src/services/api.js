@@ -119,6 +119,7 @@ export const rideAPI = {
   getRideHistory:        (params)   => api.get('/rides/history', { params }),
   getRideById:           (id)       => api.get(`/rides/${id}`),
   acceptRide:            (id)       => api.put(`/rides/${id}/accept`),
+  declineRide:           (id)       => api.put(`/rides/${id}/decline`),
   arrivedAtPickup:       (id)       => api.put(`/rides/${id}/arrived`),
   startRide:             (id)       => api.put(`/rides/${id}/start`),
   completeRide:          (id, data) => api.put(`/rides/${id}/complete`, data),
@@ -219,6 +220,7 @@ export const driverAPI = {
   uploadDocuments:    (data)   => api.post('/drivers/documents', data),
   setFloorMultiplier: (data)   => api.put('/drivers/floor-price', data),
   getDispatchStatus:  ()       => api.get('/drivers/dispatch-status'),
+  createFleetCode:    ()       => api.post('/drivers/fleet-code'),
   getLocationConsent: ()       => api.get('/drivers/location-consent'),
   setLocationConsent: (granted, version) => api.put('/drivers/location-consent', { granted, version }),
 };
@@ -238,6 +240,7 @@ export const partnerAPI = {
   getPayoutHistory:   (params) => api.get('/partners/payout/history', { params }),
   setFloorMultiplier: (data)   => api.put('/partners/floor-price', data),
   getDispatchStatus:  ()       => api.get('/partners/dispatch-status'),
+  createFleetCode:    ()       => api.post('/partners/fleet-code'),
   getLocationConsent: ()       => api.get('/partners/location-consent'),
   setLocationConsent: (granted, version) => api.put('/partners/location-consent', { granted, version }),
 };

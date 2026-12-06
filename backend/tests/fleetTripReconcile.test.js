@@ -4,6 +4,7 @@ const mockDb = {
   ride: { findMany: jest.fn() },
   delivery: { findMany: jest.fn() },
   fleetTrip: { findMany: jest.fn(), findFirst: jest.fn(), create: jest.fn() },
+  payment: { findFirst: jest.fn().mockResolvedValue(null) },   // recordFleetTrip reads the payment method (cash netting)
   activityLog: { create: jest.fn().mockResolvedValue({}) },
 };
 jest.mock('../src/lib/prisma', () => mockDb);

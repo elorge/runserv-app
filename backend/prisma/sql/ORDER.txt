@@ -16,3 +16,4 @@ m18_fleet_guest_completion.sql
 r1_ledger_security.sql
 m19_fleet_settlement_evidence.sql
 m20_fleet_invitations_shifts.sql
+m21_pay_later_all_in_one.sql

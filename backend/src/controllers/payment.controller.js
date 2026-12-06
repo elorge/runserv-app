@@ -4,6 +4,7 @@ const { debitWallet, creditWallet, creditOp } = require('../services/walletOps')
 const { validationResult } = require('express-validator');
 const { AppError } = require('../middleware/errorHandler');
 const paymentService = require('../services/payment.service');
+const fleetEarnings = require('../services/fleetEarnings');
 const orangeService = require('../services/orange.service');
 const notificationService = require('../services/notification.service');
 const emailService = require('../services/email.service');
@@ -629,7 +630,9 @@ exports.processWalletPayment = async (req, res) => {
   ];
 
   let earnerWallet = null;
-  if (earningsUserId) {
+  // A fleet driver's earnings are paid through the fleet settlement, not credited to their own wallet (see fleetEarnings.js).
+  const earnerIsFleet = earningsUserId ? (await fleetEarnings.routeEarnings(prisma, earningsUserId)).toFleet : false;
+  if (earningsUserId && !earnerIsFleet) {
     earnerWallet = await prisma.wallet.findUnique({ where: { userId: earningsUserId } });
     if (earnerWallet) {
       txns.push(

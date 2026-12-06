@@ -57,7 +57,7 @@ export interface FleetShift { id: string; vehicleId: string; driverUserId: strin
 export interface PortalAssignment {
   id: string; vehicleId: string; driverUserId: string; status: 'ACTIVE' | 'ENDED' | 'REVOKED'; startsAt: string; endsAt: string | null;
   vehicle: { id: string; registrationNumber: string; vehicleType: string; make: string; model: string };
-  driver: { id: string; firstName: string; lastName: string; phone?: string; email?: string };
+  driver: { id: string; firstName: string; lastName: string; role?: string; phone?: string; email?: string };
 }
 
 export type TripStatus = 'OFFERED' | 'ACCEPTED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED' | 'DISPUTED';
@@ -65,10 +65,12 @@ export interface PortalTrip {
   id: string; serviceType: string; status: TripStatus; currency: string; createdAt: string; completedAt: string | null; cancelledAt: string | null; cancellationReason: string | null;
   driver?: { id: string; firstName: string; lastName: string }; vehicle?: { id: string; registrationNumber: string; make: string; model: string };
   fareAmount?: Dec; platformFeeAmount?: Dec; fleetNetAmount?: Dec; // absent unless the role may see finance
+  /** The rider paid the driver in cash: the fleet holds the fare and owes Runserv only the fee (net is then negative). */
+  collectedInCash?: boolean;
 }
 
 export interface PortalSettlement {
-  id: string; periodStart: string; periodEnd: string; grossAmount: Dec; platformFeeAmount: Dec; adjustmentsAmount: Dec; netAmount: Dec;
+  id: string; periodStart: string; periodEnd: string; grossAmount: Dec; platformFeeAmount: Dec; /** Fares the fleet's drivers already collected in cash (subtracted in the net). */ cashCollectedAmount?: Dec; adjustmentsAmount: Dec; netAmount: Dec;
   currency: string; status: SettlementStatus; reference: string | null; paidAt: string | null; createdAt: string;
   paymentReference?: string | null; paymentMethod?: string | null; paidAmount?: Dec | null; paymentProofRef?: string | null; paymentNote?: string | null; payoutAccountMasked?: string | null;
 }
@@ -84,3 +86,6 @@ export const DOCUMENT_TYPES: { value: string; label: string; vehicleField?: 'ins
   { value: 'registration', label: 'Vehicle registration' },
   { value: 'other', label: 'Other' },
 ];
+
+/** What a fleet owner sees to confirm who a driver's fleet code belongs to (never the email, full phone or user id). */
+export interface PortalDriverPreview { kind: 'DRIVER' | 'COURIER'; firstName: string; lastName: string; photoUrl: string | null; phoneEnding: string | null; driverVehicleType: string | null; expiresAt: string; }

@@ -3,6 +3,8 @@
 const prisma = require('../lib/prisma');
 const { debitWallet } = require('../services/walletOps');
 const fleetService = require('../services/fleet.service');
+const fleetEarnings = require('../services/fleetEarnings');
+const fleetVehicle = require('../services/fleetVehicleDisplay');
 const { validationResult } = require('express-validator');
 const { AppError } = require('../middleware/errorHandler');
 const notificationService = require('../services/notification.service');
@@ -13,6 +15,7 @@ const { getCountryForUser } = require('../services/country.service');
 const countrySettingsService = require('../services/countrySettings.service');
 const orangeService = require('../services/orange.service');
 const tracking = require('../services/tracking.service');
+const { targetedDriverId } = require('../services/rideDispatch.service');
 
 console.log('[DRIVER-CTRL] Prisma driver controller loaded');
 
@@ -358,8 +361,13 @@ exports.getEarnings = async (req, res) => {
   let totalNetEarnings = 0;
   let totalPlatformFee = 0;
 
-  for (const r of rides) {
-    totalGross += r.actualFare ?? 0;
+  // Trips done on a fleet vehicle are paid to the FLEET through its settlement, not to this driver's wallet: list them, but do not count
+  // them as money the driver received (see services/fleetEarnings.js).
+  const fleetRideIds = await fleetEarnings.fleetTripIds(prisma, { rideIds: rides.map((r) => r.id) });
+  const ownRides = rides.filter((r) => !fleetRideIds.has(r.id));
+
+  for (const r of rides) totalGross += r.actualFare ?? 0;
+  for (const r of ownRides) {
     totalNetEarnings += r.payment?.driverEarnings ?? 0;
     totalPlatformFee += r.payment?.platformFee ?? 0;
   }
@@ -378,15 +386,17 @@ exports.getEarnings = async (req, res) => {
       walletBalance: wallet?.balance?.toFixed(2) || '0.00',
       totalRides: rides.length,
       averagePerRide:
-        rides.length > 0 ? (totalNetEarnings / rides.length).toFixed(2) : '0.00',
+        ownRides.length > 0 ? (totalNetEarnings / ownRides.length).toFixed(2) : '0.00',
+      fleetTrips: rides.length - ownRides.length,
       currency: wallet?.currency ?? 'NGN',
       period,
       rides: rides.map((r) => ({
         id: r.id,
         completedAt: r.completedAt,
         grossFare: r.actualFare,
-        driverEarnings: r.payment?.driverEarnings,
-        platformFee: r.payment?.platformFee,
+        paidToFleet: fleetRideIds.has(r.id),
+        driverEarnings: fleetRideIds.has(r.id) ? 0 : r.payment?.driverEarnings,
+        platformFee: fleetRideIds.has(r.id) ? 0 : r.payment?.platformFee,
         paymentMethod: r.payment?.method,
         pickupAddress: r.pickupAddress,
         dropoffAddress: r.dropoffAddress,
@@ -414,6 +424,10 @@ exports.getStats = async (req, res) => {
     where: { ride: { driverId: req.user.id } },
   });
 
+  // On a fleet vehicle the driver is shown the assigned fleet vehicle, not the car on their own profile.
+  const fleetCar = (await fleetVehicle.activeVehicleMap(prisma, [req.user.id])).get(req.user.id)?.vehicle ?? null;
+  const shown = fleetCar ? fleetVehicle.overlayProfile(profile, fleetCar) : profile;
+
   res.status(200).json({
     success: true,
     data: {
@@ -429,14 +443,15 @@ exports.getStats = async (req, res) => {
       isOnline: profile.isOnline,
       isApproved: profile.isApproved,
       vehicleInfo: {
-        type: profile.vehicleType,
-        make: profile.vehicleMake,
-        model: profile.vehicleModel,
-        year: profile.vehicleYear,
-        plate: profile.vehiclePlate,
-        color: profile.vehicleColor,
-        numberOfSeats: profile.numberOfSeats,
-        subType: profile.vehicleSubType,
+        type: shown.vehicleType,
+        make: shown.vehicleMake,
+        model: shown.vehicleModel,
+        year: shown.vehicleYear,
+        plate: shown.vehiclePlate,
+        color: shown.vehicleColor,
+        numberOfSeats: shown.numberOfSeats,
+        subType: shown.vehicleSubType,
+        isFleetVehicle: !!fleetCar,
       },
     },
   });
@@ -456,7 +471,16 @@ exports.getNearbyRequests = async (req, res) => {
     throw new AppError('Current location not set', 400);
 
   const requestedRides = await prisma.ride.findMany({
-    where: { status: 'REQUESTED', customerId: { not: req.user.id } },
+    where: {
+      status: 'REQUESTED',
+      customerId: { not: req.user.id },
+      // Rides sent to another driver are not shown here.
+      OR: [
+        { notes: null },
+        { NOT: { notes: { startsWith: 'TARGETED:' } } },
+        { notes: { startsWith: `TARGETED:${req.user.id}` } },
+      ],
+    },
     include: {
       customer: {
         select: {
@@ -474,7 +498,7 @@ exports.getNearbyRequests = async (req, res) => {
   res.status(200).json({
     success: true,
     data: {
-      requests: requestedRides,
+      requests: requestedRides.map((r) => ({ ...r, targeted: targetedDriverId(r.notes) === req.user.id })),
       driverLocation: { lat: profile.currentLat, lng: profile.currentLng },
     },
   });
@@ -775,3 +799,9 @@ exports.setFloorMultiplier = async (req, res) => {
 };
 
 module.exports = exports;
+
+/** POST /api/drivers/fleet-code — see services/fleetLinkCode.service.js. The code is shown once: only a hash is stored, so a lost code is replaced, not recovered. */
+exports.createFleetCode = async (req, res) => {
+  const { code, expiresAt } = await require('../services/fleetLinkCode.service').issue(req.user.id);
+  res.status(201).json({ success: true, data: { code, expiresAt } });
+};

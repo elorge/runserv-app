@@ -2,6 +2,7 @@
 const prisma = require('../lib/prisma');
 const { AppError } = require('../middleware/errorHandler');
 const { RtcTokenBuilder, RtcRole } = require('agora-token');
+const fleetVehicle = require('../services/fleetVehicleDisplay');
 
 const APP_ID        = process.env.AGORA_APP_ID;
 const APP_CERT      = process.env.AGORA_APP_CERTIFICATE;
@@ -123,7 +124,7 @@ exports.getNearestProviders = async (req, res) => {
       take: 20
     });
 
-    providers = drivers
+    providers = (await fleetVehicle.overlayProfileRows(prisma, drivers))   // a fleet driver shows the assigned fleet vehicle
       .map(d => ({
         userId: d.userId,
         name: `${d.user.firstName} ${d.user.lastName}`,
@@ -149,7 +150,7 @@ exports.getNearestProviders = async (req, res) => {
       take: 20
     });
 
-    providers = partners
+    providers = (await fleetVehicle.overlayProfileRows(prisma, partners))
       .map(p => ({
         userId: p.userId,
         name: `${p.user.firstName} ${p.user.lastName}`,

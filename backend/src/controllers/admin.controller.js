@@ -2,6 +2,7 @@
 'use strict';
 
 const prisma = require('../lib/prisma');
+const fleetAffiliation = require('../services/fleetAffiliation');
 const { AppError } = require('../middleware/errorHandler');
 const { debitWallet, creditWallet, creditOps, claim, newReference } = require('../services/walletOps');
 const notificationService = require('../services/notification.service');
@@ -346,7 +347,8 @@ exports.getUsers = async (req, res) => {
     prisma.user.count({ where }),
   ]);
   // Expose one derived field instead of the raw profile rows.
-  const users = rows.map(({ driverProfile, deliveryProfile, ...u }) => ({ ...u, applicationStatus: applicationStatusOf({ ...u, driverProfile, deliveryProfile }) }));
+  const labelled = await fleetAffiliation.attachFleet(prisma, rows, (r) => (['DRIVER', 'DELIVERY_PARTNER'].includes(r.role) ? r.id : null));   // staff see which fleet a driver works for
+  const users = labelled.map(({ driverProfile, deliveryProfile, ...u }) => ({ ...u, applicationStatus: applicationStatusOf({ ...u, driverProfile, deliveryProfile }) }));
   res.status(200).json({ success: true, data: { users, pagination: { total, page: parseInt(page), pages: Math.ceil(total / limit) } } });
 };
 
@@ -364,7 +366,8 @@ exports.getUserById = async (req, res) => {
     },
   });
   if (!user) throw new AppError('User not found', 404);
-  res.status(200).json({ success: true, data: { user: require('../lib/redactProfile').redactUserForRole(user, req.user.role) } });
+  const fleetAff = ['DRIVER', 'DELIVERY_PARTNER'].includes(user.role) ? (await fleetAffiliation.affiliationMap(prisma, [user.id])).get(user.id) ?? null : null;
+  res.status(200).json({ success: true, data: { user: { ...require('../lib/redactProfile').redactUserForRole(user, req.user.role), fleetAffiliation: fleetAff } } });
 };
 
 exports.suspendUser = async (req, res) => {
@@ -875,7 +878,7 @@ exports.getDrivers = async (req, res) => {
   res.status(200).json({
     success: true,
     data: {
-      drivers: drivers.map(d => ({ ...d, documentStatus: deriveDocumentStatus(d) })),
+      drivers: (await fleetAffiliation.attachFleet(prisma, drivers, (d) => d.userId)).map(d => ({ ...d, documentStatus: deriveDocumentStatus(d) })),
       pagination: { total, page: parseInt(page), pages: Math.ceil(total / parseInt(limit)) },
     },
   });
@@ -911,7 +914,7 @@ exports.getDriverById = async (req, res) => {
   res.status(200).json({
     success: true,
     data: {
-      driver: { ...driver, documentStatus: deriveDocumentStatus(driver) },
+      driver: { ...driver, documentStatus: deriveDocumentStatus(driver), fleetAffiliation: (await fleetAffiliation.affiliationMap(prisma, [driver.userId])).get(driver.userId) ?? null },
       recentRides,
     },
   });
@@ -1184,7 +1187,7 @@ exports.getPartners = async (req, res) => {
   res.status(200).json({
     success: true,
     data: {
-      partners: partners.map(p => ({ ...p, documentStatus: derivePartnerDocumentStatus(p) })),
+      partners: (await fleetAffiliation.attachFleet(prisma, partners, (p) => p.userId)).map(p => ({ ...p, documentStatus: derivePartnerDocumentStatus(p) })),
       pagination: { total, page: parseInt(page), pages: Math.ceil(total / parseInt(limit)) },
     },
   });
@@ -1223,7 +1226,7 @@ exports.getPartnerById = async (req, res) => {
   res.status(200).json({
     success: true,
     data: {
-      partner: { ...partner, documentStatus: derivePartnerDocumentStatus(partner) },
+      partner: { ...partner, documentStatus: derivePartnerDocumentStatus(partner), fleetAffiliation: (await fleetAffiliation.affiliationMap(prisma, [partner.userId])).get(partner.userId) ?? null },
       recentDeliveries,
     },
   });

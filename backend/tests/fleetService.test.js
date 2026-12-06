@@ -5,6 +5,9 @@ const mockDb = {
   fleetDriverAssignment: { findFirst: jest.fn(), create: jest.fn(), update: jest.fn() },
   fleetTrip: { findFirst: jest.fn(), findMany: jest.fn(), create: jest.fn() },
   fleetPartner: { findUnique: jest.fn() },
+  payment: { findFirst: jest.fn().mockResolvedValue(null) },                       // recordFleetTrip reads the payment method (cash netting)
+  ride: { findFirst: jest.fn().mockResolvedValue(null) },                          // assignDriver refuses a driver who is mid-trip
+  delivery: { findFirst: jest.fn().mockResolvedValue(null) },
   fleetSettlement: { findFirst: jest.fn(), findUnique: jest.fn(), create: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
   activityLog: { create: jest.fn().mockResolvedValue({}), findFirst: jest.fn() },
 };
@@ -20,6 +23,53 @@ const GOOD_VEHICLE = { id: 'veh1', fleetPartnerId: 'fleet-aaaaaa', vehicleType: 
 const GOOD_PROFILE = { isApproved: true, isRejected: false, vehicleType: 'CAR', licenseNumber: 'LIC-1', licenseImageUrl: 'https://x/lic.jpg' };
 const APPROVED_DRIVER = { id: 'drv1', isActive: true, driverProfile: GOOD_PROFILE };
 beforeEach(() => { jest.clearAllMocks(); mockDb.activityLog.create.mockResolvedValue({}); });
+
+describe('couriers (delivery partners) can be linked to a fleet vehicle too', () => {
+  const BIKE = { ...GOOD_VEHICLE, vehicleType: 'MOTORCYCLE' };   // same id/documents as the compliant fixture vehicle
+  const COURIER = (over = {}) => ({ id: 'cour1', role: 'DELIVERY_PARTNER', isActive: true, driverProfile: null, deliveryProfile: { isApproved: true, isRejected: false, vehicleType: 'BIKE', ...over } });
+  const go = (veh) => svc.assignDriver({ fleetPartner: FLEET, vehicleId: 'veh1', driverUserId: 'cour1', actor: 'u1' });
+  test('an approved courier is linked; no driving-licence rule is applied to them', async () => {
+    mockDb.fleetVehicle.findFirst.mockResolvedValue(BIKE); mockDb.user.findUnique.mockResolvedValue(COURIER());
+    mockDb.fleetDriverAssignment.findFirst.mockResolvedValue(null); mockDb.fleetDriverAssignment.create.mockResolvedValue({ id: 'a9' });
+    await expect(go(BIKE)).resolves.toEqual({ id: 'a9' });   // the courier profile has no licence fields; a driver without them would be refused
+  });
+  test('the vehicle-type matrix still applies (a bike courier cannot take a car)', async () => {
+    mockDb.fleetVehicle.findFirst.mockResolvedValue(GOOD_VEHICLE); mockDb.user.findUnique.mockResolvedValue(COURIER());
+    await expect(go(GOOD_VEHICLE)).rejects.toMatchObject({ statusCode: 409, code: 'DRIVER_VEHICLE_INCOMPATIBLE', message: expect.stringContaining('courier') });
+  });
+  test('an unapproved or rejected courier cannot be linked (a fleet cannot bypass Runserv approval)', async () => {
+    mockDb.fleetVehicle.findFirst.mockResolvedValue(BIKE);
+    mockDb.user.findUnique.mockResolvedValue(COURIER({ isApproved: false }));
+    await expect(go(BIKE)).rejects.toMatchObject({ statusCode: 403, message: expect.stringContaining('courier') });
+    mockDb.user.findUnique.mockResolvedValue(COURIER({ isRejected: true }));
+    await expect(go(BIKE)).rejects.toMatchObject({ statusCode: 403 });
+  });
+  test('a person with neither profile is refused', async () => {
+    mockDb.fleetVehicle.findFirst.mockResolvedValue(BIKE);
+    mockDb.user.findUnique.mockResolvedValue({ id: 'x', isActive: true, driverProfile: null, deliveryProfile: null });
+    await expect(go(BIKE)).rejects.toMatchObject({ statusCode: 400 });
+  });
+  test('a linked courier is dispatchable (the courier profile is used, not "no profile")', async () => {
+    mockDb.fleetDriverAssignment.findFirst.mockResolvedValue({ fleetPartnerId: 'fleet-aaaaaa', vehicleId: 'veh1', fleetPartner: FLEET, vehicle: BIKE, driver: COURIER() });
+    await expect(svc.assertDriverDispatchable('cour1')).resolves.toMatchObject({ fleet: true });
+    const st = await svc.getDispatchStatus('cour1', { profile: { isApproved: true, isRejected: false } });
+    expect(st).toMatchObject({ canTakeJobs: true, isFleetDriver: true });
+    expect(st.reasons.map((r) => r.code)).not.toContain('DRIVER_NO_PROFILE');
+  });
+  test('a linked courier who is later un-approved stops getting jobs', async () => {
+    mockDb.fleetDriverAssignment.findFirst.mockResolvedValue({ fleetPartnerId: 'fleet-aaaaaa', vehicleId: 'veh1', fleetPartner: FLEET, vehicle: BIKE, driver: COURIER({ isApproved: false }) });
+    await expect(svc.assertDriverDispatchable('cour1')).rejects.toMatchObject({ statusCode: 403 });
+  });
+});
+
+describe('assignDriver mid-trip guard', () => {
+  test('refuses a driver who is on a trip (their earnings routing must not change mid-trip)', async () => {
+    mockDb.fleetVehicle.findFirst.mockResolvedValue(GOOD_VEHICLE); mockDb.user.findUnique.mockResolvedValue(APPROVED_DRIVER);
+    mockDb.ride.findFirst.mockResolvedValueOnce({ id: 'r-open' });
+    await expect(svc.assignDriver({ fleetPartner: FLEET, vehicleId: 'veh1', driverUserId: 'drv1', actor: 'u1' })).rejects.toMatchObject({ statusCode: 409, code: 'DRIVER_ON_TRIP' });
+    expect(mockDb.fleetDriverAssignment.create).not.toHaveBeenCalled();
+  });
+});
 
 describe('assignDriver', () => {
   const go = (over = {}) => svc.assignDriver({ fleetPartner: FLEET, vehicleId: 'veh1', driverUserId: 'drv1', actor: 'u1', ...over });
@@ -121,6 +171,29 @@ describe('recordFleetTrip', () => {
     const t = await svc.recordFleetTrip({ serviceType: 'RIDE', rideId: 'r1', driverUserId: 'd', fare: 10000 });
     expect(t).toMatchObject({ fareAmount: 10000, platformFeeAmount: 1500, fleetNetAmount: 8500, status: 'COMPLETED', rideId: 'r1' });
   });
+  test('CASH trip: the fleet holds the fare, so the trip net is MINUS the fee and it is flagged', async () => {
+    mockDb.fleetTrip.findFirst.mockResolvedValue(null);
+    mockDb.fleetDriverAssignment.findFirst.mockResolvedValue({ fleetPartnerId: 'f', vehicleId: 'v', fleetPartner: FLEET });
+    mockDb.payment.findFirst.mockResolvedValueOnce({ method: 'CASH' });
+    mockDb.fleetTrip.create.mockImplementation(async ({ data }) => data);
+    const t = await svc.recordFleetTrip({ serviceType: 'RIDE', rideId: 'r1', driverUserId: 'd', fare: 10000 });
+    expect(t).toMatchObject({ fareAmount: 10000, platformFeeAmount: 1500, fleetNetAmount: -1500, collectedInCash: true });
+  });
+  test('non-cash trip is not flagged', async () => {
+    mockDb.fleetTrip.findFirst.mockResolvedValue(null);
+    mockDb.fleetDriverAssignment.findFirst.mockResolvedValue({ fleetPartnerId: 'f', vehicleId: 'v', fleetPartner: FLEET });
+    mockDb.payment.findFirst.mockResolvedValueOnce({ method: 'WALLET' });
+    mockDb.fleetTrip.create.mockImplementation(async ({ data }) => data);
+    expect(await svc.recordFleetTrip({ serviceType: 'RIDE', rideId: 'r2', driverUserId: 'd', fare: 10000 })).toMatchObject({ fleetNetAmount: 8500, collectedInCash: false });
+  });
+  test('uses the assignment the completion step decided on, even if it has since ended', async () => {
+    mockDb.fleetTrip.findFirst.mockResolvedValue(null);
+    mockDb.fleetDriverAssignment.findFirst.mockResolvedValue({ id: 'A9', fleetPartnerId: 'f', vehicleId: 'v9', status: 'ENDED', fleetPartner: FLEET });
+    mockDb.fleetTrip.create.mockImplementation(async ({ data }) => data);
+    const t = await svc.recordFleetTrip({ serviceType: 'RIDE', rideId: 'r3', driverUserId: 'd', fare: 10000, fleetAssignmentId: 'A9' });
+    expect(mockDb.fleetDriverAssignment.findFirst.mock.calls[0][0].where).toEqual({ id: 'A9', driverUserId: 'd' });
+    expect(t.vehicleId).toBe('v9');
+  });
   test('non-fleet driver records nothing', async () => {
     mockDb.fleetTrip.findFirst.mockResolvedValue(null); mockDb.fleetDriverAssignment.findFirst.mockResolvedValue(null);
     await expect(svc.recordFleetTrip({ serviceType: 'RIDE', rideId: 'r1', driverUserId: 'd', fare: 100 })).resolves.toBeNull();
@@ -159,7 +232,7 @@ describe('settlements', () => {
   });
   test('negative net is refused', async () => {
     mk();
-    await expect(svc.createSettlement({ fleetPartnerId: FLEET.id, periodStart: '2026-11-01', periodEnd: '2026-11-08', adjustments: -99999999, actor: 'u' })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(svc.createSettlement({ fleetPartnerId: FLEET.id, periodStart: '2026-11-01', periodEnd: '2026-11-08', adjustments: -99999999, actor: 'u' })).rejects.toMatchObject({ statusCode: 409, code: 'FLEET_OWES_RUNSERV' });
   });
   test('state machine: cannot jump PENDING → PAID', async () => {
     mockDb.fleetSettlement.findUnique.mockResolvedValue({ id: 's', status: 'PENDING' });
@@ -209,5 +282,35 @@ describe('settlements', () => {
       approved(); mockDb.fleetSettlement.updateMany.mockRejectedValue(Object.assign(new Error('u'), { code: 'P2002' }));
       await expect(pay(EV)).rejects.toMatchObject({ statusCode: 409, code: 'DUPLICATE_PAYMENT_REFERENCE' });
     });
+  });
+});
+
+describe('cash exposure cap and carry-forward', () => {
+  const OLD = process.env.FLEET_CASH_EXPOSURE_LIMIT;
+  afterEach(() => { if (OLD === undefined) delete process.env.FLEET_CASH_EXPOSURE_LIMIT; else process.env.FLEET_CASH_EXPOSURE_LIMIT = OLD; });
+  mockDb.fleetTrip.aggregate = jest.fn();
+  const driverOnFleet = () => mockDb.fleetDriverAssignment.findFirst.mockResolvedValue({ fleetPartnerId: 'f' });
+  test('exposure is what trips since the last live statement net to, when negative', async () => {
+    mockDb.fleetSettlement.findFirst.mockResolvedValue({ periodEnd: new Date('2026-11-30') });
+    mockDb.fleetTrip.aggregate.mockResolvedValue({ _sum: { fleetNetAmount: '-2500.00' } });
+    expect(await svc.cashExposureMinor(mockDb, 'f')).toBe(250000);
+    expect(mockDb.fleetTrip.aggregate.mock.calls.at(-1)[0].where.completedAt).toEqual({ gte: new Date('2026-11-30') });
+    mockDb.fleetTrip.aggregate.mockResolvedValue({ _sum: { fleetNetAmount: '4000.00' } });   // earns more than it owes: no exposure
+    expect(await svc.cashExposureMinor(mockDb, 'f')).toBe(0);
+  });
+  test('blocks a cash job at the limit with FLEET_CASH_LIMIT, allows below it, ignores non-fleet drivers', async () => {
+    process.env.FLEET_CASH_EXPOSURE_LIMIT = '1000';
+    driverOnFleet(); mockDb.fleetSettlement.findFirst.mockResolvedValue(null);
+    mockDb.fleetTrip.aggregate.mockResolvedValue({ _sum: { fleetNetAmount: '-1000.00' } });
+    await expect(svc.assertCashTripAllowed('d')).rejects.toMatchObject({ statusCode: 403, code: 'FLEET_CASH_LIMIT' });
+    mockDb.fleetTrip.aggregate.mockResolvedValue({ _sum: { fleetNetAmount: '-999.99' } });
+    await expect(svc.assertCashTripAllowed('d')).resolves.toBeUndefined();
+    mockDb.fleetDriverAssignment.findFirst.mockResolvedValue(null);
+    await expect(svc.assertCashTripAllowed('d')).resolves.toBeUndefined();
+  });
+  test('default limit is 100000 and a bad value falls back to it', () => {
+    delete process.env.FLEET_CASH_EXPOSURE_LIMIT; expect(svc.cashExposureLimitMinor()).toBe(10000000);
+    process.env.FLEET_CASH_EXPOSURE_LIMIT = 'abc'; expect(svc.cashExposureLimitMinor()).toBe(10000000);
+    process.env.FLEET_CASH_EXPOSURE_LIMIT = '0'; expect(svc.cashExposureLimitMinor()).toBe(0);
   });
 });

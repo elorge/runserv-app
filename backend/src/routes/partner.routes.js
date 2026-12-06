@@ -28,6 +28,11 @@ router.post(
  */
 router.get('/profile', authorize('DELIVERY_PARTNER'), partnerController.getProfile);
 
+/** POST /api/partners/fleet-code — a short single-use code (valid 48h) the courier gives to a fleet owner so the owner can link them to a vehicle. */
+const rateLimit = require('express-rate-limit');
+const fleetCodeLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => req.user?.id || req.ip, message: { success: false, message: 'Too many codes requested. Please try again later.' } });
+router.post('/fleet-code', authorize('DELIVERY_PARTNER'), fleetCodeLimiter, partnerController.createFleetCode);
+
 /** GET /api/partners/dispatch-status — structured reasons the courier cannot take deliveries. */
 router.get('/dispatch-status', authorize('DELIVERY_PARTNER'), partnerController.getDispatchStatus);
 

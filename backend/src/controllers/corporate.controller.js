@@ -12,6 +12,7 @@ const crypto = require('crypto');
 const { validationResult } = require('express-validator');
 const { AppError } = require('../middleware/errorHandler');
 const prisma = require('../lib/prisma');
+const fleetVehicle = require('../services/fleetVehicleDisplay');
 const corp = require('../services/corporate.service');
 const dir = require('../services/orgDirectory.service');
 const wallet = require('../services/orgWallet.service');
@@ -49,9 +50,27 @@ exports.need = (action) => (req, _res, next) => { access.assertCan(req.member, a
 // ── View models ──────────────────────────────────────────────────────────────
 const TRIP_INCLUDE = {
   employee: { select: { id: true, staffNumber: true, supervisorId: true, department: { select: { name: true } }, user: { select: { firstName: true, lastName: true, phone: true } } } },
-  ride: { select: { pickupAddress: true, dropoffAddress: true, driver: { select: { firstName: true, driverProfile: { select: { vehiclePlate: true } } } } } },
-  delivery: { select: { pickupAddress: true, dropoffAddress: true, partner: { select: { firstName: true, deliveryProfile: { select: { vehiclePlate: true } } } } } },
+  ride: { select: { id: true, driverId: true, acceptedAt: true, requestedAt: true, pickupAddress: true, dropoffAddress: true, driver: { select: { firstName: true, driverProfile: { select: { vehiclePlate: true } } } } } },
+  delivery: { select: { id: true, partnerId: true, assignedAt: true, requestedAt: true, pickupAddress: true, dropoffAddress: true, partner: { select: { firstName: true, deliveryProfile: { select: { vehiclePlate: true } } } } } },
   invoice: { select: { invoiceNumber: true, period: true, status: true } },
+};
+
+/** A fleet driver's plate is the fleet vehicle's, not the plate on their own profile. Mutates the loaded rows; a failure leaves the profile plate. */
+const withFleetPlates = async (rows) => {
+  try {
+    const items = [];
+    for (const t of rows) {
+      if (t.ride?.driverId) items.push({ driverUserId: t.ride.driverId, rideId: t.ride.id, tripAt: t.ride.acceptedAt || t.ride.requestedAt });
+      if (t.delivery?.partnerId) items.push({ driverUserId: t.delivery.partnerId, deliveryId: t.delivery.id, tripAt: t.delivery.assignedAt || t.delivery.requestedAt });
+    }
+    const vehicles = await fleetVehicle.vehiclesForTrips(prisma, items);
+    for (const t of rows) {
+      const rv = t.ride && vehicles.get(`ride:${t.ride.id}`); const dv = t.delivery && vehicles.get(`delivery:${t.delivery.id}`);
+      if (rv && t.ride.driver) t.ride.driver = { ...t.ride.driver, driverProfile: { vehiclePlate: rv.registrationNumber } };
+      if (dv && t.delivery.partner) t.delivery.partner = { ...t.delivery.partner, deliveryProfile: { vehiclePlate: dv.registrationNumber } };
+    }
+  } catch (e) { /* keep the profile plate */ }
+  return rows;
 };
 
 const tripDto = (t) => {
@@ -344,7 +363,7 @@ exports.getTrips = async (req, res) => {
     prisma.corporateTrip.aggregate({ where, _sum: { fare: true, distanceKm: true } }),
   ]);
   const spend = agg._sum.fare ?? 0; const km = agg._sum.distanceKm ?? 0;
-  res.json({ success: true, data: { trips: rows.map(tripDto), summary: { trips: total, spend: cal.round2(spend), distanceKm: cal.round2(km), avgCostPerKm: km > 0 ? cal.round2(spend / km) : null, currency: req.company.currency }, pagination: pagination(total, page, limit) } });
+  res.json({ success: true, data: { trips: (await withFleetPlates(rows)).map(tripDto), summary: { trips: total, spend: cal.round2(spend), distanceKm: cal.round2(km), avgCostPerKm: km > 0 ? cal.round2(spend / km) : null, currency: req.company.currency }, pagination: pagination(total, page, limit) } });
 };
 
 exports.getEmployeeHistory = async (req, res) => {
@@ -356,7 +375,7 @@ exports.getEmployeeHistory = async (req, res) => {
   const period = cal.isValidPeriod(req.query.period) ? req.query.period : cal.periodOf(new Date(), tz);
   const { start, end } = cal.periodBounds(period, tz);
   const rows = await prisma.corporateTrip.findMany({ where: { companyId: c.id, employeeId: emp.id, status: 'COMPLETED', tripAt: { gte: start, lt: end } }, include: TRIP_INCLUDE, orderBy: { tripAt: 'asc' } });
-  const trips = rows.map(tripDto);
+  const trips = (await withFleetPlates(rows)).map(tripDto);
   const spend = trips.reduce((s, t) => s + t.fare, 0); const km = trips.reduce((s, t) => s + (t.distanceKm ?? 0), 0);
   res.json({ success: true, data: {
     period, currency: c.currency,
@@ -395,7 +414,7 @@ exports.getInvoiceById = async (req, res) => {
   const inv = await prisma.companyInvoice.findUnique({ where: { id: req.params.id }, include: { payments: { orderBy: { receivedAt: 'asc' } } } });
   if (!inv || inv.companyId !== req.company.id) throw new AppError('Invoice not found', 404);
   const trips = await prisma.corporateTrip.findMany({ where: { invoiceId: inv.id }, include: TRIP_INCLUDE, orderBy: { tripAt: 'asc' } });
-  const dto = trips.map(tripDto);
+  const dto = (await withFleetPlates(trips)).map(tripDto);
   const byDept = new Map(); const byEmp = new Map();
   for (const t of dto) {
     const k = t.costCenter ?? '—'; const d = byDept.get(k) ?? { costCenter: k, trips: 0, total: 0 }; d.trips++; d.total += t.funding.credit; byDept.set(k, d);
@@ -454,7 +473,7 @@ exports.getMyTrips = async (req, res) => {
   const period = cal.isValidPeriod(req.query.period) ? req.query.period : cal.periodOf(new Date(), tz);
   const { start, end } = cal.periodBounds(period, tz);
   const rows = await prisma.corporateTrip.findMany({ where: { employeeId: m.id, status: 'COMPLETED', tripAt: { gte: start, lt: end } }, include: TRIP_INCLUDE, orderBy: { tripAt: 'desc' }, take: 200 });
-  const trips = rows.map(tripDto);
+  const trips = (await withFleetPlates(rows)).map(tripDto);
   res.json({ success: true, data: { period, currency: m.company.currency, trips, totals: { trips: trips.length, spend: cal.round2(trips.reduce((s, t) => s + t.fare, 0)), distanceKm: cal.round2(trips.reduce((s, t) => s + (t.distanceKm ?? 0), 0)) } } });
 };
 exports.createWeekendRequest = async (req, res) => { if (bad(req, res)) return; res.status(201).json({ success: true, message: 'Request sent', data: { request: await corp.createWeekendRequest({ userId: req.user.id, date: req.body.date, reason: req.body.reason }) } }); };

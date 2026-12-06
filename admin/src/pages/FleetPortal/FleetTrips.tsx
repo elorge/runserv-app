@@ -41,7 +41,7 @@ const FleetTrips: React.FC = () => {
                   <td className="py-3 pr-4">{personName(t.driver)}</td>
                   <td className="py-3 pr-4 font-mono text-xs">{t.vehicle?.registrationNumber ?? '—'}</td>
                   <td className="py-3 pr-4">{label(t.serviceType)}</td>
-                  <td className="py-3 pr-4"><StatusBadge status={t.status} />{t.cancellationReason && <p className="text-xs text-gray-400 mt-1">{t.cancellationReason}</p>}</td>
+                  <td className="py-3 pr-4"><StatusBadge status={t.status} />{t.collectedInCash && <span className="ml-2 text-xs font-medium text-amber-700" title="Paid to the driver in cash. You hold the fare; Runserv's fee is netted against your statement.">Cash</span>}{t.cancellationReason && <p className="text-xs text-gray-400 mt-1">{t.cancellationReason}</p>}</td>
                   {finance && <><td className="py-3 pr-4 text-right tabular-nums">{money(t.fareAmount, t.currency)}</td><td className="py-3 pr-4 text-right tabular-nums text-gray-500">{money(t.platformFeeAmount, t.currency)}</td><td className="py-3 pr-4 text-right tabular-nums font-medium">{money(t.fleetNetAmount, t.currency)}</td></>}
                 </tr>))}
             </tbody></table></div>))}

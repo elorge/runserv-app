@@ -74,6 +74,17 @@ export default function DispatchStatusScreen({ navigation }) {
             </View>
           )}
 
+          {(user?.role === 'DRIVER' || user?.role === 'DELIVERY_PARTNER') && !status.isFleetDriver && (
+            <TouchableOpacity onPress={() => navigation.navigate('FleetCode')} style={[s.panel, s.joinRow, { backgroundColor: theme.card, borderColor: theme.border }]} accessibilityRole="button">
+              <Ionicons name="people-outline" size={22} color={theme.foreground} />
+              <View style={{ flex: 1 }}>
+                <Text style={[s.value, { color: theme.foreground, marginTop: 0 }]}>{t('fleetCode.joinTitle', { defaultValue: 'Join a fleet' })}</Text>
+                <Text style={[s.fix, { color: theme.muted, marginTop: 2 }]}>{t('fleetCode.joinSub', { defaultValue: 'Working on a fleet vehicle? Get a code to give your fleet owner.' })}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={theme.hint} />
+            </TouchableOpacity>
+          )}
+
           {status.reasons.length > 0 && (
             <View style={{ gap: 10 }}>
               <Text style={[s.section, { color: theme.hint }]}>{t('dispatchStatus.whatToFix')}</Text>
@@ -123,6 +134,7 @@ const s = StyleSheet.create({
   heroTitle: { fontSize: 17, fontWeight: '900' },
   heroSub: { fontSize: 13, lineHeight: 18, marginTop: 2 },
   panel: { borderWidth: 1, borderRadius: 18, padding: 14 },
+  joinRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   label: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4 },
   value: { fontSize: 16, fontWeight: '800', marginTop: 2 },
   section: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4 },

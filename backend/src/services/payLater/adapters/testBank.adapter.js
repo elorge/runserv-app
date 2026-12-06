@@ -55,10 +55,12 @@ exports.checkEligibility = async ({ user, offer, bank, requestRef, now = new Dat
   if (!tagged(user, 'async')) return r;
   // A real bank POSTs a signed message to the response box. Here the verified inner step is called directly after a delay.
   const timer = setTimeout(() => {
-    require('../../payLater.service').applyBankEvent({ bankPartnerId: bank.id, body: {
+    // Promise.resolve().then(...) turns a synchronous failure (e.g. the service is not loaded, as when a test replaces it) into a caught
+    // rejection; a throw straight out of a timer callback would crash the whole process.
+    Promise.resolve().then(() => require('../../payLater.service').applyBankEvent({ bankPartnerId: bank.id, body: {
       event: 'eligibility.decided', eventId: `TB-${requestRef}`, requestRef, decision: r.eligible ? 'ELIGIBLE' : 'DECLINED',
       limit: r.limit, available: r.available, currency: 'NGN', customerRef: r.externalRef, expiresAt: r.expiresAt, reason: r.reason,
-    } }).catch(() => {});
+    } })).catch(() => {});
   }, 6000);
   if (timer.unref) timer.unref();
   return { pending: true, requestRef };

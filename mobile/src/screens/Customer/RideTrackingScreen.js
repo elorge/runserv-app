@@ -377,8 +377,23 @@ export default function RideTrackingScreen({ route, navigation }) {
     };
 
     socketService.on('ride:status:update',     handleStatus);
-    const handleCancelled = ({ rideId: id }) => {
+    const handleCancelled = ({ rideId: id, declined, vehicleType }) => {
       if (id !== rideId) return;
+      if (declined) {
+        // The driver said no or did not answer: reopen the driver list with the same trip and category.
+        const r = route?.params?.ride;
+        Alert.alert(t('rideTracking.driverDidNotAcceptTitle'), t('rideTracking.driverDidNotAcceptBody'), [{
+          text: t('rideTracking.ok'),
+          onPress: () => (r?.pickupLat != null
+            ? navigation.replace('NearbyDrivers', {
+                pickupAddress: r.pickupAddress,   pickupLat: r.pickupLat,   pickupLng: r.pickupLng,
+                dropoffAddress: r.dropoffAddress, dropoffLat: r.dropoffLat, dropoffLng: r.dropoffLng,
+                vehicleType,
+              })
+            : goHome(navigation)),
+        }]);
+        return;
+      }
       Alert.alert(t('rideTracking.rideCancelledTitle'), t('rideTracking.rideCancelledBody'), [{ text: t('rideTracking.ok'), onPress: () => goHome(navigation) }]);
     };
     socketService.on('ride:cancelled', handleCancelled);
