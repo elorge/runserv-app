@@ -91,6 +91,10 @@ router.get('/verify-email/:token', authController.verifyEmail);
 // ── Private ───────────────────────────────────────────────────────────────────
 
 router.post('/google', authLimiter, [body('idToken').isString().notEmpty()], authController.googleAuth);
+// Fingerprint / face sign-in: a device-bound credential that logout does not revoke (see auth.controller.js).
+router.post('/biometric/enroll',  authenticate, authLimiter, authController.biometricEnroll);
+router.post('/biometric/login',   authLimiter, [body('biometricToken').isString().notEmpty()], authController.biometricLogin);
+router.post('/biometric/disable', authLimiter, authController.biometricDisable);
 router.post('/phone/request', authenticate, otpLimiter, [body('phone').custom(registrationPhoneCheck), body('countryCode').optional().isString().isLength({ min: 2, max: 2 })], authController.requestPhoneVerification);
 router.post('/phone/verify', authenticate, otpLimiter, [body('code').isString().notEmpty(), body('tempToken').isString().notEmpty(), body('phoneToken').isString().notEmpty()], authController.verifyPhone);
 

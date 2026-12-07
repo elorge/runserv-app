@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>try{var t=localStorage.getItem("theme")}catch(e){}document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light")</script>
+<title>Get the Runserv app | Runserv</title><meta name="description" content="Download Runserv for your phone."><link rel="canonical" href="https://www.runserv.org/app/"><meta name="theme-color" content="#001a40">
+<link rel="icon" href="../assets/favicon.png"><link rel="apple-touch-icon" href="../assets/apple-touch-icon.png"><link rel="stylesheet" href="../assets/legal.css"><meta name="robots" content="noindex"><style>.sm{max-width:520px;margin:0 auto;padding:56px 22px 88px;text-align:center}.sm h1{font-size:clamp(32px,6vw,46px);letter-spacing:-.04em;line-height:1.05;margin:0 0 10px}.sm p{color:var(--mute);margin:0 0 22px}.sb{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:22px 0}.st{display:inline-flex;padding:13px 24px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:800;text-decoration:none}.st[aria-disabled=true]{background:var(--soft);color:var(--mute);border:1px solid var(--line);pointer-events:none}.qrb{display:none;margin:28px auto 8px;width:200px;padding:12px;background:#fff;border-radius:20px;box-shadow:0 18px 50px var(--glow)}.qrb svg{display:block;width:100%}.sw{font-size:14px;margin-top:26px}@media(hover:hover) and (pointer:fine){.qrb.on{display:block}}</style><script src="../assets/stores.js"></script><script src="../assets/qr.js"></script></head><body>
+<header><div class="wrap"><a class="logo" href="../index.html" aria-label="Runserv home"><img class="d" src="../assets/logo.webp" alt="Runserv" width="64" height="35"><img class="w" src="../assets/logo-white.webp" alt="" width="58" height="35"></a>
+<nav aria-label="Main"><a href="../index.html#who">Who it’s for</a><a href="../fleets.html">Fleet partners</a><a href="../index.html#contact">Contact</a><a class="btn" href="../index.html#download" style="padding:9px 18px">Get the app</a></nav><button class="ico" id="theme" aria-label="Switch light or dark theme"></button></div></header>
+<main class="sm"><div class="kick" style="color:var(--brand)" id="k">Runserv</div><h1 id="h">Get the app</h1><p id="p">We are opening the store for your phone…</p>
+<div class="sb"><a class="st" id="ios" href="#">App Store</a><a class="st" id="and" href="#">Google Play</a></div>
+<div class="qrb" id="qr" aria-label="Scan with your phone camera"></div><p id="qh" hidden style="font-size:14px">Scan with your phone’s camera to open the right store.</p>
+<p class="sw" id="sw"></p><p class="sw" id="wl" hidden>The app is not in the stores yet. <a href="../index.html#contact"><b>Join the waiting list →</b></a></p></main>
+<script>
+(function(){var S=window.RS_STORES||{},drv=/[?&]for=driver\b/.test(location.search),$=function(i){return document.getElementById(i)};
+var u={ios:drv?S.iosDriver:S.iosCustomer,and:drv?S.androidDriver:S.androidCustomer},ua=navigator.userAgent;
+var os=/android/i.test(ua)?"and":(/iphone|ipad|ipod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1))?"ios":"";
+$("h").textContent=drv?"Get Runserv Driver":"Get Runserv";$("k").textContent=drv?"For drivers and couriers":"For riders and company staff";document.title=$("h").textContent+" | Runserv";
+["ios","and"].forEach(function(k){var a=$(k);if(u[k]){a.href=u[k];a.rel="noopener"}else{a.setAttribute("aria-disabled","true");a.removeAttribute("href")}});
+$("sw").innerHTML=drv?'Not a driver? <a href="./">Get the rider app</a>':'Driving or delivering? <a href="./?for=driver">Get the driver app</a>';
+if(os&&u[os]){$("p").textContent="Opening your store…";location.replace(u[os]);return}
+if(!u.ios&&!u.and){$("p").textContent="Runserv is getting ready to launch.";$("wl").hidden=false}
+else $("p").textContent=os?"Choose your store.":"Choose your phone’s store, or scan the code.";
+if(!os){var q=$("qr");q.innerHTML=rsQR(location.href.split("#")[0]);q.classList.add("on");$("qh").hidden=false}})();
+</script><footer><div class="wrap"><span>© <span id="y"></span> Runserv. All rights reserved.</span><span><a href="../index.html">Home</a><a href="../privacy.html">Privacy</a><a href="../terms.html">Terms</a><a href="mailto:support@runserv.org">support@runserv.org</a></span></div></footer>
+<script>document.getElementById("y").textContent=new Date().getFullYear();var rt=document.documentElement;document.getElementById("theme").onclick=function(){var t=rt.dataset.theme==="dark"?"light":"dark";rt.dataset.theme=t;try{localStorage.setItem("theme",t)}catch(e){}};</script></body></html>

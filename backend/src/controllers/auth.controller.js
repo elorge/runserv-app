@@ -1038,3 +1038,68 @@ exports.mfaEnable = async (req, res) => { const out = await mfa.enable({ user: r
 exports.mfaVerify = async (req, res) => { const out = await mfa.verify({ user: req.user, code: req.body.code, backupCode: req.body.backupCode, req }); mfaReply(res, req.user, out); };
 exports.mfaDisable = async (req, res) => { await mfa.disable({ user: req.user, code: req.body.code, req }); res.json({ success: true, message: 'Two-step sign-in is off.' }); };
 exports.mfaReset  = async (req, res) => { await mfa.reset({ targetId: req.params.id, actor: req.user.id, req }); res.json({ success: true, message: 'Reset. They will set it up again at their next sign-in.' }); };
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Biometric sign-in
+//
+// WHY A SEPARATE CREDENTIAL: the app used to store the user's SESSION token for "sign in with fingerprint". Logging out revokes that very token
+// (WP-03), and the Login screen, where the fingerprint button lives, is only reachable after a logout, so biometric sign-in could never
+// work ("session ended") and switched itself off. The credential below is not a session:
+//   - signed with a DIFFERENT secret and typed 'bio', so it can never authenticate an API request on its own;
+//   - bound to this device (X-Device-ID) and kept by the phone in secure storage, released only after the OS fingerprint/face check;
+//   - NOT revoked by logout; refused after "log out everywhere", a password change/reset, suspension, or when the user switches biometrics off;
+//   - exchanged at /auth/biometric/login for a normal session token plus a fresh credential (valid 90 days from last use).
+// Staff accounts (they must use the authenticator step) are never eligible.
+// ─────────────────────────────────────────────────────────────────────────────
+const bioSecret = () => crypto.createHmac('sha256', String(process.env.JWT_SECRET)).update('runserv-biometric-credential-v1').digest('hex');
+const bioDays   = () => { const n = Number(process.env.BIOMETRIC_TOKEN_DAYS); return Number.isFinite(n) && n > 0 ? n : 90; };
+const issueBiometricToken = (userId, deviceId) => jwt.sign(
+  { typ: 'bio', userId, did: deviceId, iatMs: Date.now() }, bioSecret(),
+  { algorithm: 'HS256', jwtid: crypto.randomUUID(), expiresIn: `${bioDays()}d` },
+);
+const deviceIdOf = (req) => String((req.get && req.get('x-device-id')) || req.headers?.['x-device-id'] || '').slice(0, 128);
+
+/** POST /auth/biometric/enroll (signed in): hand this phone its biometric credential. */
+exports.biometricEnroll = async (req, res) => {
+  if (ADMIN_TIER_ROLES.includes(req.user.role)) throw new AppError('Biometric sign-in is not available for staff accounts.', 403);
+  const did = deviceIdOf(req);
+  if (!did) throw new AppError('This device could not be identified. Update the app and try again.', 400);
+  logActivity({ userId: req.user.id, action: 'biometric_enrolled', entityType: 'User', entityId: req.user.id, details: {}, req });
+  res.status(201).json({ success: true, data: { biometricToken: issueBiometricToken(req.user.id, did), expiresInDays: bioDays() } });
+};
+
+/** POST /auth/biometric/login (no session): exchange the credential for a session. 401 = the credential is no longer good; the app then switches biometrics off. */
+exports.biometricLogin = async (req, res) => {
+  const { biometricToken } = req.body || {};
+  const did = deviceIdOf(req);
+  const reject = () => new AppError('Your fingerprint sign-in is no longer valid. Please sign in with your password.', 401);
+  if (!biometricToken || !did) throw reject();
+  let claims;
+  try { claims = jwt.verify(String(biometricToken), bioSecret(), { algorithms: ['HS256'] }); } catch { throw reject(); }
+  if (claims.typ !== 'bio' || claims.did !== did) throw reject();                       // another phone's credential is useless here
+  const revocation = require('../services/tokenRevocation.service');
+  if (await revocation.isRevoked(String(biometricToken), claims)) throw reject();      // the user switched biometrics off
+
+  const user = await prisma.user.findUnique({ where: { id: claims.userId } });
+  if (!user || user.authProvider === 'GUEST' || ADMIN_TIER_ROLES.includes(user.role)) throw reject();
+  if (!user.isActive || user.isDeleted) throw new AppError('This account is no longer available.', 403);
+  if (user.isSuspended) throw new AppError(`Account suspended: ${user.suspensionReason || 'Contact support'}`, 403);
+  if (revocation.issuedBeforeRevocation(claims, user.sessionsRevokedAt)) throw reject();   // "log out everywhere"
+  if (user.passwordChangedAt && Number(claims.iatMs ?? claims.iat * 1000) <= new Date(user.passwordChangedAt).getTime()) throw reject();   // password changed or reset since
+
+  const { password: _p, emailVerifyToken: _e, passwordResetToken: _r, ...safeUser } = user;
+  logActivity({ userId: user.id, action: 'biometric_login', entityType: 'User', entityId: user.id, details: {}, req });
+  res.status(200).json({ success: true, message: 'Login successful', data: { user: safeUser, token: generateToken(user.id), biometricToken: issueBiometricToken(user.id, did) } });
+};
+
+/** POST /auth/biometric/disable (works signed out too): stop this credential working anywhere. Always answers OK, so it reveals nothing. */
+exports.biometricDisable = async (req, res) => {
+  try {
+    const claims = jwt.verify(String(req.body?.biometricToken || ''), bioSecret(), { algorithms: ['HS256'], ignoreExpiration: true });
+    if (claims.typ === 'bio' && claims.jti && prisma.revokedToken) {
+      const expiresAt = claims.exp ? new Date(claims.exp * 1000) : new Date(Date.now() + bioDays() * 86400000);
+      await prisma.revokedToken.upsert({ where: { id: String(claims.jti) }, create: { id: String(claims.jti), userId: claims.userId, reason: 'BIOMETRIC_DISABLED', expiresAt }, update: {} });
+    }
+  } catch { /* an unreadable credential is already useless */ }
+  res.status(200).json({ success: true });
+};

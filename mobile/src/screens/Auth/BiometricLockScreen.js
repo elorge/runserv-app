@@ -17,7 +17,7 @@ export default function BiometricLockScreen() {
   const { theme, mode }                = useTheme();
   const { t }                          = useTranslation();
   const { biometricUnlock, logout }    = useAuth();               // ✅ fixed
-  const { authenticate, biometricType, getSecureToken, disable: disableBiometric } = useBiometric(); // ✅ fixed
+  const { authenticate, biometricType } = useBiometric();
   const darkMode = mode === 'dark';
 
   const pulseAnim = useRef(new Animated.Value(1)).current;
@@ -39,18 +39,8 @@ export default function BiometricLockScreen() {
 
   const triggerBiometric = async () => {
     const success = await authenticate();
-    if (!success) return;
-
-    const storedToken = await getSecureToken();
-    if (storedToken) {
-      // ✅ Use biometricUnlock instead of non-existent biometricLogin
-      const ok = await biometricUnlock(storedToken);
-      if (ok) return;   // session restored, biometricLocked becomes false automatically
-      // token invalid → clean up
-      await disableBiometric();
-    }
-    // No valid token → force logout to login screen
-    await logout();
+    if (!success) return;      // cancelled or failed: stay locked, the button and the password link remain
+    await biometricUnlock();   // the session is still signed in underneath; the lock only hides it
   };
 
   const iconName = biometricType === 'faceid' ? 'scan-outline' : 'finger-print-outline';

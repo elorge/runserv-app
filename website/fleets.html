@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fleet partners | Runserv</title>
+<meta name="description" content="Put your vehicles to work on Runserv. Register your fleet, link approved drivers and couriers with a code, and see exactly what you are owed on a clear statement.">
+<link rel="canonical" href="https://www.runserv.org/fleets.html">
+<meta name="theme-color" content="#001a40"><link rel="icon" href="assets/favicon.png"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png"><meta property="og:image" content="https://www.runserv.org/assets/hero-driver.webp">
+<style>
+:root{--bg:#fff;--soft:#f2f7ff;--ink:#041229;--mute:#526079;--line:#e1e9f6;--brand:#0070e0;--accent:#00a6f0;--ok:#0e8f5b;--card:#fff;--on:#fff;--glow:rgba(0,112,224,.16)}
+@media(prefers-color-scheme:dark){:root{--bg:#030b1b;--soft:#07142b;--ink:#eef4ff;--mute:#9bacc9;--line:#14274a;--brand:#4da3ff;--accent:#2cc0ff;--ok:#3ecf8e;--card:#081a36;--on:#030b1b;--glow:rgba(44,192,255,.16)}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:28px;height:64px}
+.logo{display:flex;align-items:center}.logo img{height:36px;width:auto}.logo .w{display:none}@media(prefers-color-scheme:dark){.logo .w{display:block}.logo .d{display:none}}
+nav{display:flex;gap:26px;align-items:center;margin-left:auto;font-size:15px}nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:14px 26px;border-radius:999px;background:var(--brand);color:var(--on);font-weight:650;text-decoration:none;border:1px solid var(--brand);transition:transform .2s,box-shadow .2s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 10px 30px var(--glow)}.btn.sm{padding:9px 18px;font-size:15px;color:var(--on)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}.btn.gold{background:linear-gradient(135deg,var(--accent),var(--brand));border-color:transparent;color:#fff}
+.hero{position:relative;overflow:hidden;padding:96px 0 72px;text-align:center}
+.hero:before{content:"";position:absolute;inset:-20% -10% auto;height:640px;background:radial-gradient(ellipse at 50% 0,var(--glow),transparent 62%);pointer-events:none}
+.eyebrow{display:inline-block;padding:6px 14px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--mute);letter-spacing:.04em;text-transform:uppercase}
+h1{font-size:clamp(40px,7vw,76px);line-height:1.03;letter-spacing:-.035em;margin:22px auto 20px;max-width:15ch;font-weight:800}
+h1 em{font-style:normal;background:linear-gradient(90deg,var(--brand),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:clamp(18px,2.2vw,22px);color:var(--mute);max-width:46ch;margin:0 auto 34px}
+.cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}.note{margin-top:16px;font-size:14px;color:var(--mute)}
+.panel{margin:64px auto 0;max-width:880px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:0 30px 80px var(--glow);overflow:hidden}
+.bar{display:flex;gap:7px;padding:14px 18px;border-bottom:1px solid var(--line)}.bar i{width:11px;height:11px;border-radius:50%;background:var(--line)}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line)}.pgrid>div{background:var(--card);padding:22px}
+.pgrid small{color:var(--mute);font-size:13px}.pgrid strong{display:block;font-size:30px;letter-spacing:-.02em;margin-top:2px}
+.rows{padding:8px 22px 18px}.row{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);font-size:15px}.row:last-child{border:0}
+.pill{padding:2px 12px;border-radius:999px;font-size:13px;background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok);font-weight:600}.pill.w{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--ink)}
+.cap{padding:0 22px 16px;font-size:12px;color:var(--mute)}
+section{padding:92px 0}section.alt{background:var(--soft)}
+h2{font-size:clamp(30px,4.6vw,48px);line-height:1.1;letter-spacing:-.03em;margin:0 0 14px;font-weight:800}.sub{color:var(--mute);max-width:52ch;margin:0 0 48px;font-size:19px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;counter-reset:s}
+.step{position:relative;padding:26px;border:1px solid var(--line);border-radius:20px;background:var(--card)}
+.step:before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--brand);color:var(--on);font-weight:700;margin-bottom:16px}
+.step h3,.bento h3{margin:0 0 8px;font-size:19px;letter-spacing:-.01em}.step p,.bento p{margin:0;color:var(--mute);font-size:15.5px}
+.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:18px}
+.bento>div{padding:30px;border:1px solid var(--line);border-radius:24px;background:var(--card);transition:transform .25s,box-shadow .25s}
+.bento>div:hover{transform:translateY(-4px);box-shadow:0 20px 50px var(--glow)}
+.b2{grid-column:span 2}.b3{grid-column:span 3}.b4{grid-column:span 4}
+.big{font-size:44px;font-weight:800;letter-spacing:-.03em;color:var(--brand);line-height:1;margin-bottom:12px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+ul.chk{list-style:none;padding:0;margin:0}ul.chk li{padding:12px 0 12px 34px;position:relative;border-bottom:1px solid var(--line)}
+ul.chk li:before{content:"✓";position:absolute;left:0;top:11px;width:24px;height:24px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;font-size:13px}
+details{border-bottom:1px solid var(--line);padding:20px 0}summary{cursor:pointer;font-weight:650;font-size:18px;list-style:none;display:flex;justify-content:space-between}summary:after{content:"+";color:var(--mute)}details[open] summary:after{content:"–"}details p{color:var(--mute);margin:12px 0 0;max-width:62ch}
+.final{text-align:center;background:linear-gradient(135deg,#000d22,#0070e0);color:#fff;border-radius:32px;padding:72px 24px}.final h2{color:#fff}.final p{color:#c9d5f2;max-width:44ch;margin:0 auto 30px;font-size:19px}
+footer{padding:34px 0;color:var(--mute);font-size:14px;border-top:1px solid var(--line)}footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.rv{opacity:0;transform:translateY(22px);transition:opacity .7s,transform .7s}.rv.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}.btn,.bento>div{transition:none}}
+@media(max-width:900px){.steps{grid-template-columns:1fr 1fr}.bento{grid-template-columns:1fr 1fr}.b2,.b3,.b4{grid-column:span 2}.split{grid-template-columns:1fr;gap:32px}nav a:not(.btn){display:none}.pgrid{grid-template-columns:1fr}}
+@media(max-width:560px){.steps{grid-template-columns:1fr}.hero{padding-top:64px}section{padding:64px 0}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="logo" href="index.html" aria-label="Runserv home"><img class="d" src="assets/logo.webp" alt="Runserv" width="64" height="35"><img class="w" src="assets/logo-white.webp" alt="" width="58" height="35"></a>
+<nav aria-label="Main"><a href="#how">How it works</a><a href="#features">Portal</a><a href="#pay">Payouts</a><a href="#faq">FAQ</a><a href="index.html#download">Get the app</a><a class="btn sm" href="https://admin.runserv.org/fleet/apply">Apply</a></nav></div></header>
+<main>
+<section class="hero"><div class="wrap">
+<span class="eyebrow">Fleet partners</span>
+<h1>Put your fleet to work on <em>Runserv</em></h1>
+<p class="lead">Register your vehicles, link approved drivers and couriers, and see exactly what you are owed on a clear statement.</p>
+<div class="cta"><a class="btn gold" href="https://admin.runserv.org/fleet/apply">Apply as a fleet partner →</a><a class="btn ghost" href="https://admin.runserv.org/login">Sign in to the portal</a></div>
+<p class="note">You need a Runserv account to apply. Create one free in the Runserv app, then apply.</p>
+<div class="panel rv" aria-label="Sample fleet portal with made-up data"><div class="bar"><i></i><i></i><i></i></div>
+<div class="pgrid"><div><small>Vehicles</small><strong>12</strong></div><div><small>Drivers linked</small><strong>11</strong></div><div><small>Ready to pay out</small><strong>₦ 1,284,500</strong></div></div>
+<div class="rows"><div class="row"><span>ABC-123XY · Toyota Corolla</span><span class="pill">Documents valid</span></div><div class="row"><span>KJA-456ZZ · Honda Accord</span><span class="pill w">Insurance expires in 12 days</span></div><div class="row"><span>Statement · 1–15 Dec</span><span class="pill">Paid · bank reference recorded</span></div></div>
+<div class="cap">Sample screen with made-up data.</div></div>
+<img class="rv" src="assets/hero-driver.webp" alt="Runserv drivers, couriers and a delivery van against the Lagos skyline" width="1100" height="530" style="width:100%;max-width:880px;border-radius:24px;margin:40px auto 0;display:block;box-shadow:0 30px 80px var(--glow)" loading="lazy">
+</div></section>
+
+<section id="how"><div class="wrap rv"><h2>From application to first trip</h2><p class="sub">Four steps. Runserv reviews your business and every driver, so riders can trust each vehicle on the road.</p>
+<div class="steps">
+<div class="step"><h3>Create a Runserv account</h3><p>Sign up free in the Runserv app. This becomes your owner login.</p></div>
+<div class="step"><h3>Apply as a fleet</h3><p>Enter your registered business details. Runserv reviews and verifies your fleet.</p></div>
+<div class="step"><h3>Add vehicles</h3><p>Upload insurance and roadworthiness documents. Approved vehicles can go on the road.</p></div>
+<div class="step"><h3>Link your drivers</h3><p>Each driver or courier is approved by Runserv, then gives you a one-time fleet code. You confirm their name and photo, and link them to a vehicle.</p></div>
+</div></div></section>
+
+<section id="features" class="alt"><div class="wrap rv"><h2>Your fleet, in one portal</h2><p class="sub">Everything you need to run vehicles and people, scoped to your fleet only.</p>
+<div class="bento">
+<div class="b4"><div class="big">Vehicles</div><h3>Documents that never lapse unnoticed</h3><p>Track insurance and roadworthiness expiry per vehicle. A vehicle with an expired document stops taking jobs, and you see why.</p></div>
+<div class="b2"><div class="big">Codes</div><h3>Link by code, not guesswork</h3><p>Drivers share a one-time code that expires in 48 hours.</p></div>
+<div class="b2"><div class="big">Team</div><h3>The right access for each person</h3><p>Owner, admin, fleet manager, operations, finance and viewer roles.</p></div>
+<div class="b2"><div class="big">Trips</div><h3>Every trip, every vehicle</h3><p>See completed trips and which vehicle and driver did them.</p></div>
+<div class="b2"><div class="big">Shifts</div><h3>Plan who drives what</h3><p>Schedule drivers across your vehicles.</p></div>
+</div></div></section>
+
+<section id="pay"><div class="wrap split rv"><div><h2>Paid once, with a clear statement</h2><p class="sub" style="margin-bottom:24px">Trip earnings for your vehicles are paid to your fleet, not split with a driver wallet. Runserv builds a settlement statement for each period and pays you by bank transfer.</p>
+<ul class="chk"><li>Statement shows fares, Runserv's fee and any cash already collected</li><li>Cash trips: you keep the cash, and the fee is netted off your statement</li><li>Every payout is recorded with a bank reference and approved by a second person</li></ul></div>
+<div class="panel" style="margin:0"><div class="rows"><div class="row"><span>Fares</span><strong>₦ 1,540,000</strong></div><div class="row"><span>Runserv fee</span><strong>− ₦ 154,000</strong></div><div class="row"><span>Cash already collected</span><strong>− ₦ 101,500</strong></div><div class="row"><span><b>Net payable to you</b></span><strong>₦ 1,284,500</strong></div></div><div class="cap">Sample statement with made-up figures. Your fee rate is agreed with Runserv.</div></div></div></section>
+
+<section class="alt"><div class="wrap split rv"><div><h2>What you need to apply</h2><p class="sub" style="margin:0">Have these ready and the application takes a few minutes.</p></div>
+<ul class="chk"><li>A Runserv customer account (free, in the app)</li><li>Your registered business name; RC number and tax ID help review</li><li>A business email and phone number</li><li>Insurance and roadworthiness documents for each vehicle</li><li>Drivers who are approved on Runserv</li></ul></div></section>
+
+<section id="faq"><div class="wrap rv"><h2>Questions</h2><p class="sub">Straight answers before you apply.</p>
+<details><summary>Can my drivers skip Runserv's approval?</summary><p>No. Every driver and courier registers in the Runserv app and is approved by Runserv first. Linking to a fleet does not replace that.</p></details>
+<details><summary>How do I find and link a driver?</summary><p>The driver opens the Runserv app, taps Join a fleet and gets a one-time code. You enter it in the portal, check the name and photo, and choose a vehicle.</p></details>
+<details><summary>Who sees the money for a trip?</summary><p>Your fleet. Earnings for trips on your vehicles are paid to the fleet through the settlement statement. How you pay your drivers is between you and them.</p></details>
+<details><summary>Can my team use the portal?</summary><p>Yes. Invite colleagues with roles such as finance or operations, each seeing only what their role allows.</p></details>
+<details><summary>I have no Runserv account yet.</summary><p>Create one in the Runserv app first, then come back and apply. It takes a minute.</p></details></div></section>
+
+<section style="padding-top:0"><div class="wrap"><div class="final rv"><h2>Ready to grow your fleet?</h2><p>Apply today. Runserv reviews every application.</p><a class="btn gold" href="https://admin.runserv.org/fleet/apply">Apply as a fleet partner →</a></div></div></section>
+</main>
+<footer><div class="wrap"><span>© <span id="y"></span> Runserv. All rights reserved.</span><span><a href="index.html">Home</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="mailto:support@runserv.org">support@runserv.org</a></span></div></footer>
+<script>
+document.getElementById('y').textContent=new Date().getFullYear();
+var els=document.querySelectorAll('.rv');
+if('IntersectionObserver' in window){var io=new IntersectionObserver(function(e){e.forEach(function(x){if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}})},{threshold:.12});els.forEach(function(el){io.observe(el)})}else{els.forEach(function(el){el.classList.add('in')})}
+</script>
+</body>
+</html>

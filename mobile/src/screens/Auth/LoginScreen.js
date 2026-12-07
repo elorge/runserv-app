@@ -212,14 +212,13 @@ export default function LoginScreen({ navigation }) {
         return;
       }
 
-      if (res.token) await updateSecureToken(res.token);
       if (bioAvailable && !bioEnabled && res.token) {
         Alert.alert(
           `Enable ${bioLabel} Login?`,
           'Sign in faster next time without typing your password.',
           [
             { text: 'Not Now', style: 'cancel' },
-            { text: 'Enable', onPress: () => enableBiometric(res.token) },
+            { text: 'Enable', onPress: async () => { const ok = await enableBiometric(); if (!ok) Alert.alert(t('login.biometricEnableFailedTitle', { defaultValue: 'Could not turn it on' }), t('login.biometricEnableFailedBody', { defaultValue: 'Please try again from Profile, under security.' })); } },
           ]
         );
       }
@@ -254,17 +253,22 @@ export default function LoginScreen({ navigation }) {
     const verified = await authenticate();
     if (!verified) return;
     setBioLoading(true);
-    const storedToken = await getSecureToken();
-    if (!storedToken) {
+    const credential = await getSecureToken();
+    if (!credential) {
       setBioLoading(false);
       Alert.alert(t('login.setupRequiredTitle'), t('login.setupRequiredBody'));
       return;
     }
-    const res = await biometricLogin(storedToken);
+    const res = await biometricLogin(credential);
     setBioLoading(false);
-    if (!res.success) {
+    if (res.success) { await updateSecureToken(res.biometricToken); return; }   // keep the renewed credential
+    if (res.invalid) {
+      // The server no longer accepts it (password changed, signed out everywhere, switched off elsewhere): back to the password.
       await disableBiometric();
       Alert.alert(t('login.sessionExpiredTitle'), res.message || t('login.sessionExpiredBody'));
+    } else {
+      // No network or a server hiccup: say so and leave fingerprint sign-in switched on.
+      Alert.alert(t('login.biometricFailedTitle', { defaultValue: 'Could not sign in' }), res.message);
     }
   };
 

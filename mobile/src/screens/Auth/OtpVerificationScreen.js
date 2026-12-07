@@ -156,7 +156,7 @@ export default function OtpVerificationScreen({ navigation, route }) {
           t('otp.enableBiometricBody'),
           [
             { text: t('otp.notNow'), style: 'cancel' },
-            { text: t('otp.enable'), onPress: () => enable(res.token) },
+            { text: t('otp.enable'), onPress: () => enable() },
           ]
         );
       }

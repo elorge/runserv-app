@@ -614,22 +614,9 @@ exports.getPendingDrivers = async (req, res) => {
   res.status(200).json({ success: true, data: { drivers: enriched, byCountry } });
 };
 
-// Helper — does NOT block approval, it's purely informational for the admin UI.
-function getRequiredDriverDocs(vehicleType) {
-  const base = [
-    'licenseImageUrl', 'vehicleRegUrl', 'insuranceUrl',
-    'roadWorthinessUrl', 'vehiclePhotoExteriorUrl', 'vehiclePhotoInteriorUrl',
-    'applicantPhotoUrl', 'govtIdUrl', 'proofOfAddressUrl',
-  ];
-  const byType = {
-    CAR:        [...base, 'vehicleInspectionUrl', 'hackneyCertUrl'],
-    VAN:        [...base, 'vehicleInspectionUrl', 'hackneyCertUrl'],
-    MOTORCYCLE: [...base, 'riderCardUrl', 'helmetPhotoUrl', 'guarantorLetterUrl', 'guarantorIdUrl'],
-    BIKE:       [...base, 'dispatchPermitUrl', 'guarantorLetterUrl', 'guarantorIdUrl'],
-    TRICYCLE:   [...base, 'operatorPermitUrl', 'guarantorLetterUrl', 'guarantorIdUrl'],
-  };
-  return byType[vehicleType?.toUpperCase()] ?? base;
-}
+// Helper — does NOT block approval, it's purely informational for the admin UI. The per-type list lives in services/driverDocRequirements.js
+// so it stays in step with what the Driver app asks for.
+const getRequiredDriverDocs = require('../services/driverDocRequirements').requiredDriverDocs;
 
 function deriveDocumentStatus(profile) {
   const required = getRequiredDriverDocs(profile.vehicleType);

@@ -79,39 +79,26 @@ export const AuthProvider = ({ children }) => {
   // ─────────────────────────────────────────────────────────────────────────
   // biometricLogin
   // ─────────────────────────────────────────────────────────────────────────
-  const biometricLogin = async (secureToken) => {
-    suppressForceLogout(true);
+  // Exchanges the device's biometric credential for a fresh session. `invalid` is true only when the SERVER says the credential is no
+  // longer good (revoked, expired, password changed...). A network failure is not "invalid": the caller must keep fingerprint sign-in on.
+  const biometricLogin = async (credential) => {
     try {
-      await AsyncStorage.setItem('authToken', secureToken);
-      const response = await authAPI.getCurrentUser();
-
-      const u = response?.data?.user ?? response?.user ?? null;
-
-      if (!u) {
-        return { success: false, message: 'Could not retrieve your profile. Please sign in with your password.' };
-      }
-
-      await _persistSession(u, secureToken);
-      return { success: true };
+      const response = await authAPI.biometricLogin(credential);
+      const { user: u, token: t, biometricToken } = response?.data ?? {};
+      if (!u || !t) return { success: false, invalid: false, message: 'Could not sign you in. Please try again.' };
+      await _persistSession(u, t);
+      return { success: true, biometricToken };
     } catch (error) {
-      await AsyncStorage.multiRemove(['authToken', 'user']).catch(() => {});
-      const message =
-        error.response?.status === 401
-          ? 'Your session has expired. Please sign in with your password.'
-          : error.message || 'Biometric login failed.';
-      return { success: false, message };
-    } finally {
-      suppressForceLogout(false);
+      const status = error?.status ?? error?.response?.status;
+      return { success: false, invalid: status === 401 || status === 403, message: error?.message || 'Could not sign you in. Please try again.' };
     }
   };
 
   // ─────────────────────────────────────────────────────────────────────────
-  // biometricUnlock — alias for biometricLogin (returns boolean for simplicity)
+  // biometricUnlock: the in-app lock only hides a session that is still signed in, so a successful
+  // fingerprint/face check is all it needs. (If the session has expired meanwhile, the next API call signs the user out.)
   // ─────────────────────────────────────────────────────────────────────────
-  const biometricUnlock = async (secureToken) => {
-    const result = await biometricLogin(secureToken);
-    return result.success;
-  };
+  const biometricUnlock = async () => { setBiometricLocked(false); return true; };
 
   // ─────────────────────────────────────────────────────────────────────────
   // login

@@ -93,7 +93,9 @@ export const getDocSlots = (vehicleType, t) => {
       hint: t('driverDocs.roadWorthinessHint'),
       icon: 'checkmark-circle-outline',
       uploadKey: 'road_worthiness',
-      required: true,
+      // MVAA road-worthiness applies to cars, vans and motorcycles; dispatch bikes and keke are licensed by permit instead (see
+      // backend/src/services/driverDocRequirements.js, which must list the same documents).
+      required: !['BIKE', 'TRICYCLE'].includes(vehicleType),
     },
     {
       key: 'vehiclePhotoExteriorUrl',

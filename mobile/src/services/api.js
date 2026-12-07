@@ -107,6 +107,11 @@ export const authAPI = {
   disable2FA: (data) => api.post('/auth/2fa/disable', data),
 
   resendVerification: (email) => api.post('/auth/resend-verification-email', { email }),
+
+  // ── Fingerprint / face sign-in: a device-bound credential that logout does not revoke ──
+  biometricEnroll:  ()           => api.post('/auth/biometric/enroll'),
+  biometricLogin:   (credential) => api.post('/auth/biometric/login',   { biometricToken: credential }),
+  biometricDisable: (credential) => api.post('/auth/biometric/disable', { biometricToken: credential }),
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
