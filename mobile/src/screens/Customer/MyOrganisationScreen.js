@@ -179,14 +179,17 @@ export default function MyOrganisationScreen({ navigation }) {
                     <Text style={{ color: theme.foreground, fontWeight: '700', flex: 1 }}>{found.name}</Text>
                   </View>)}
 
-                {found && (
-                  <View style={{ marginTop: 14 }}>
-                    <Label theme={theme}>YOUR STAFF ID</Label>
-                    <Field theme={theme} value={staffNumber} onChangeText={setStaffNumber} placeholder="e.g. EMP-0042" autoCapitalize="characters" maxLength={40} />
-                    <View style={{ height: 14 }} />
-                    <Btn theme={theme} title="Send request" busy={busy} disabled={!staffNumber.trim()} onPress={submit} />
-                    <Text style={[st.p, { color: theme.hint, marginTop: 8 }]}>HR checks your staff ID and name against the company’s staff records, then assigns your department and supervisor.</Text>
-                  </View>)}
+                {/* The staff ID is always on screen, so nobody has to guess it exists. Sending needs the company found first. */}
+                <View style={{ marginTop: 14 }}>
+                  <Label theme={theme}>YOUR STAFF ID</Label>
+                  <Field theme={theme} value={staffNumber} onChangeText={setStaffNumber} placeholder="e.g. EMP-0042" autoCapitalize="characters" maxLength={40} />
+                  <Text style={[st.p, { color: theme.hint, marginTop: 6 }]}>The ID your company gave you, so HR can match you to their staff records.</Text>
+                  <View style={{ height: 14 }} />
+                  <Btn theme={theme} title="Send request" busy={busy} disabled={!found || !staffNumber.trim()} onPress={submit} />
+                  <Text style={[st.p, { color: theme.hint, marginTop: 8 }]}>
+                    {found ? 'HR checks your staff ID and name against the company’s staff records, then assigns your department and supervisor.' : 'Enter your company code above and tap Find first.'}
+                  </Text>
+                </View>
               </Card>
             </>
           )}
