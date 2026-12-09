@@ -1611,7 +1611,8 @@
     "profile": "Perfil",
     "dashboard": "Panel",
     "earnings": "Ganancias",
-    "deliveries": "Entregas"
+    "deliveries": "Entregas",
+    "requests": "Solicitudes"
   },
   "txStatus": {
     "approved": "Aprobado",
@@ -1978,5 +1979,60 @@
     "afterLinking": "Una vez vinculado, los viajes y entregas en el vehículo de la flota se pagan a tu flota, no a tu monedero de Runserv. Tu flota te paga según el acuerdo que tengas con ella.",
     "onlyOnce": "Da este código solo al propietario de tu propia flota. Quien lo tenga puede vincularte a su flota hasta que caduque, así que no lo publiques.",
     "errorTitle": "No se pudo crear un código"
+  },
+  "earnerHome": {
+    "greeting_morning": "Buenos días,",
+    "greeting_afternoon": "Buenas tardes,",
+    "greeting_evening": "Buenas noches,",
+    "online": "En línea",
+    "offline": "Sin conexión",
+    "status": "Estado",
+    "onlineSince": "En línea desde",
+    "todaysEarnings": "Ganancias de hoy",
+    "paidToFleet": "Pagado a tu flota",
+    "fleetNote": "{{count}} viajes de flota pagados a tu flota",
+    "trips": "Viajes",
+    "deliveriesLabel": "Entregas",
+    "viewEarnings": "Ver ganancias",
+    "incomingRequests": "Solicitudes entrantes",
+    "seeAll": "Ver todo",
+    "rideRequest": "Solicitud de viaje",
+    "deliveryRequest": "Solicitud de entrega",
+    "accept": "Aceptar",
+    "decline": "Rechazar",
+    "noRequests": "No hay solicitudes ahora. Sigue en línea y te avisaremos.",
+    "goOnlineForRequests": "Conéctate para recibir solicitudes.",
+    "modeRide": "Viaje",
+    "modeDeliveries": "Entregas",
+    "rating": "Valoración",
+    "completed": "Completados",
+    "acceptance": "Aceptación",
+    "completion": "Finalización",
+    "walletBalance": "Saldo de la billetera",
+    "topUp": "Recargar",
+    "withdraw": "Retirar",
+    "km": "{{km}} km",
+    "notifications": "Notificaciones",
+    "profile": "Perfil",
+    "expandMap": "Ampliar mapa",
+    "collapseMap": "Reducir mapa",
+    "recenter": "Centrar en mi ubicación",
+    "requestsTitle": "Solicitudes"
+  },
+  "earnerSignup": {
+    "eyebrow": "Casi listo",
+    "settingUpTitle": "Configurando tu cuenta de {{role}}",
+    "settingUpBody": "Un momento mientras iniciamos tu solicitud.",
+    "failedTitle": "No pudimos terminar la configuración",
+    "failedBody": "Algo salió mal. Inténtalo de nuevo.",
+    "tryAgain": "Intentar de nuevo",
+    "chooseAgain": "Elegir otra opción",
+    "signOut": "Cerrar sesión",
+    "driver": "conductor",
+    "courier": "mensajero"
+  },
+  "google": {
+    "or": "o",
+    "continue": "Continuar con Google"
   }
 }

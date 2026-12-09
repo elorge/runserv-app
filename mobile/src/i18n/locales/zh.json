@@ -1610,7 +1610,8 @@
     "profile": "个人资料",
     "dashboard": "仪表盘",
     "earnings": "收入",
-    "deliveries": "配送"
+    "deliveries": "配送",
+    "requests": "请求"
   },
   "txStatus": {
     "approved": "已批准",
@@ -1646,5 +1647,60 @@
     "afterLinking": "关联后，使用车队车辆完成的行程和配送将支付给您的车队，而不是您的 Runserv 钱包。您的车队将按您与其达成的协议向您付款。",
     "onlyOnce": "只把此代码交给您自己的车队所有者。任何持有该代码的人都可在其过期前将您关联到其车队，因此请勿公开发布。",
     "errorTitle": "无法创建代码"
+  },
+  "earnerHome": {
+    "greeting_morning": "早上好，",
+    "greeting_afternoon": "下午好，",
+    "greeting_evening": "晚上好，",
+    "online": "在线",
+    "offline": "离线",
+    "status": "状态",
+    "onlineSince": "上线时间",
+    "todaysEarnings": "今日收入",
+    "paidToFleet": "已支付给您的车队",
+    "fleetNote": "{{count}} 笔车队行程已支付给您的车队",
+    "trips": "行程",
+    "deliveriesLabel": "配送",
+    "viewEarnings": "查看收入",
+    "incomingRequests": "新请求",
+    "seeAll": "查看全部",
+    "rideRequest": "行程请求",
+    "deliveryRequest": "配送请求",
+    "accept": "接受",
+    "decline": "拒绝",
+    "noRequests": "暂时没有请求。请保持在线，我们会通知您。",
+    "goOnlineForRequests": "上线后即可接收请求。",
+    "modeRide": "行程",
+    "modeDeliveries": "配送",
+    "rating": "评分",
+    "completed": "已完成",
+    "acceptance": "接单率",
+    "completion": "完成率",
+    "walletBalance": "钱包余额",
+    "topUp": "充值",
+    "withdraw": "提现",
+    "km": "{{km}} 公里",
+    "notifications": "通知",
+    "profile": "个人资料",
+    "expandMap": "展开地图",
+    "collapseMap": "收起地图",
+    "recenter": "定位到我的位置",
+    "requestsTitle": "请求"
+  },
+  "earnerSignup": {
+    "eyebrow": "即将完成",
+    "settingUpTitle": "正在设置您的{{role}}账户",
+    "settingUpBody": "正在提交您的申请，请稍候。",
+    "failedTitle": "无法完成设置",
+    "failedBody": "出了点问题，请重试。",
+    "tryAgain": "重试",
+    "chooseAgain": "重新选择",
+    "signOut": "退出登录",
+    "driver": "司机",
+    "courier": "配送员"
+  },
+  "google": {
+    "or": "或",
+    "continue": "使用 Google 继续"
   }
 }

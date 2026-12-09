@@ -944,28 +944,45 @@ exports.resendVerificationByEmail = async (req, res) => {
 module.exports = exports;
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Sign in / sign up with Google (customers). The Google ID token is verified server-side against
-// our own client IDs (web + iOS + Android); only Google-verified emails are accepted.
+// Sign in / sign up with Google. The Google ID token is verified server-side against our own client IDs (web + iOS +
+// Android, for BOTH store apps); only Google-verified emails are accepted.
+//   * Riders, drivers and couriers can sign in with Google. A NEW Google sign-up is always a CUSTOMER; someone who wants to
+//     drive or deliver then adds a phone number and applies through POST /users/apply-to-earn (same account, no second sign-up).
+//   * Staff accounts and anyone with two-step sign-in switched on are always sent back to the password route.
 // ─────────────────────────────────────────────────────────────────────────────
 const googleClient = new OAuth2Client();
-const googleAudiences = () => String(process.env.GOOGLE_CLIENT_IDS || process.env.GOOGLE_CLIENT_ID || '').split(',').map((x) => x.trim()).filter(Boolean);
+const { googleAudiences, describeGoogleFailure } = require('../utils/googleConfig');
+const GOOGLE_ROLES = ['CUSTOMER', 'DRIVER', 'DELIVERY_PARTNER'];
 
 exports.googleAuth = async (req, res) => {
   const { idToken } = req.body;
   const audience = googleAudiences();
-  if (!audience.length) throw new AppError('Google sign-in is not configured on the server.', 503);
+  if (!audience.length) {
+    console.error('[auth/google] refused: no Google client IDs are configured (set GOOGLE_CLIENT_IDS).');
+    throw new AppError('Google sign-in is not configured on the server.', 503);
+  }
 
   let payload;
   try { payload = (await googleClient.verifyIdToken({ idToken, audience })).getPayload(); }
-  catch { throw new AppError('Google sign-in failed. Please try again.', 401); }
-  if (!payload?.email || !payload.email_verified) throw new AppError('Your Google email is not verified.', 400);
+  catch (err) {
+    // The real reason goes to the server log (never the token itself) so a misconfigured client ID is findable.
+    console.warn('[auth/google] token verification failed:', describeGoogleFailure(err, idToken, audience));
+    throw new AppError('Google sign-in failed. Please try again.', 401);
+  }
+  if (!payload?.email || !payload.email_verified) {
+    console.warn('[auth/google] refused: the Google email is missing or not verified.');
+    throw new AppError('Your Google email is not verified.', 400);
+  }
 
   const email = payload.email.toLowerCase();
   let user = await prisma.user.findFirst({ where: { OR: [{ googleId: payload.sub }, { email }] } });
   let isNew = false;
 
   if (user) {
-    if (user.role !== 'CUSTOMER' || user.twoFactorEnabled) throw new AppError('Please sign in with your email and password.', 403);
+    if (!GOOGLE_ROLES.includes(user.role) || user.twoFactorEnabled || user.mfaEnabled) {
+      console.warn(`[auth/google] refused: ${user.role} account${user.twoFactorEnabled || user.mfaEnabled ? ' with two-step sign-in' : ''} must use a password.`);
+      throw new AppError('Please sign in with your email and password.', 403);
+    }
     if (!user.isActive || user.isSuspended) throw new AppError('Account is deactivated.', 403);
     const data = {};
     if (!user.googleId) {

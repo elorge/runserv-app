@@ -27,7 +27,7 @@ nav{margin-left:auto;display:flex;align-items:center;gap:4px}nav a{padding:8px 1
 .btn{display:inline-block;background:var(--brand);color:var(--on);border:0;border-radius:10px;padding:12px 22px;font-family:inherit;font-weight:700;font-size:15px;cursor:pointer;text-decoration:none}
 .btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}.btn.sm{padding:8px 16px;font-size:14px}
 .ico{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:10px;width:40px;height:40px;cursor:pointer;font-size:17px}
-#menu{display:none}
+#menu{display:none}@media(max-width:760px){#theme{margin-left:auto}}
 @media(max-width:760px){#menu{display:block}nav{position:absolute;top:62px;left:0;right:0;background:var(--bg);border-bottom:1px solid var(--line);flex-direction:column;align-items:stretch;padding:10px 20px;display:none}nav.open{display:flex}nav a{padding:12px 4px}}
 .hero{padding:64px 0 40px;background:radial-gradient(900px 400px at 85% -10%,color-mix(in srgb,var(--accent) 22%,transparent),transparent),var(--bg)}
 .hero .wrap{display:grid;gap:36px;grid-template-columns:1.15fr .85fr;align-items:center}@media(max-width:860px){.hero .wrap{grid-template-columns:1fr}}
@@ -117,7 +117,7 @@ footer{padding:48px 0 36px;background:var(--soft);border-top:1px solid var(--lin
 <body>
 <a class="skip" href="#contact">Skip to contact</a>
 <header><div class="wrap"><a class="logo" href="#top" aria-label="Runserv home"><img class="d" src="assets/logo.webp" alt="Runserv" width="64" height="35"><img class="w" src="assets/logo-white.webp" alt="" width="58" height="35"></a>
-<nav id="nav" aria-label="Main"><a href="#who">Who it’s for</a><a href="#how">How it works</a><a href="fleets.html">Fleet partners</a><a href="#faq">FAQ</a><a href="#contact">Contact</a><a class="btn sm" href="#download">Get the app</a></nav>
+<nav id="nav" aria-label="Main"><a href="#who">Who it’s for</a><a href="#how">How it works</a><a href="companies.html">Companies</a><a href="fleets.html">Fleet partners</a><a href="banks.html">Banks</a><a href="#faq">FAQ</a><a href="#contact">Contact</a><a class="btn sm" href="#download">Get the app</a></nav>
 <button class="ico" id="theme" aria-label="Switch light or dark theme" title="Theme">◐</button><button class="ico" id="menu" aria-label="Menu" aria-expanded="false">☰</button></div></header>
 
 <main id="top">
@@ -148,11 +148,11 @@ footer{padding:48px 0 36px;background:var(--soft);border-top:1px solid var(--lin
 
 <section id="who"><div class="wrap"><h2>Built for each side of the market</h2><p class="lead">Everyone signs in to the same Runserv and sees only what their role allows.</p>
 <div class="grid">
-<div class="card"><span class="tag">Companies</span><h3>Staff rides and deliveries</h3><p>Departments, budgets, approval rules and a prepaid wallet or monthly invoice. Every trip has a purpose and a cost centre.</p></div>
+<div class="card"><span class="tag">Companies</span><h3>Staff rides and deliveries</h3><p>Departments, budgets, approval rules and a prepaid wallet or monthly invoice. Every trip has a purpose and a cost centre.</p><p><a href="companies.html"><b>Register your company →</b></a></p></div>
 <div class="card"><span class="tag">Fleet owners</span><h3>Fleet portal</h3><p>Register vehicles and drivers, track document expiry, and see exactly what is owed to you.</p><p><a href="fleets.html"><b>Become a fleet partner →</b></a></p></div>
 <div class="card"><span class="tag">Drivers &amp; couriers</span><h3>The driver app</h3><p>Accept jobs, see earnings clearly and get paid out to a bank or mobile-money account.</p></div>
 <div class="card"><span class="tag">Riders</span><h3>The Runserv app</h3><p>Book a ride or send a parcel, pay from a wallet, and let your employer cover work trips.</p></div>
-<div class="card"><span class="tag">Banks</span><h3>Partner offers</h3><p>Run reviewed campaigns for your customers, with every payment matched to a clear trail.</p></div>
+<div class="card"><span class="tag">Banks</span><h3>Partner offers</h3><p>Run reviewed campaigns for your customers, with every payment matched to a clear trail.</p><p><a href="banks.html"><b>Partner with Runserv →</b></a></p></div>
 </div></div></section>
 
 <section id="download" class="rv"><div class="dl"><div><div class="eyebrow" style="color:#7fd4ff">Get the app</div><h2>Download Runserv from here.</h2><p class="lead">Book rides and parcels, or drive and deliver. Pick your app and we will point you to your phone’s store.</p>
@@ -205,8 +205,8 @@ footer{padding:48px 0 36px;background:var(--soft);border-top:1px solid var(--lin
 
 
 
-<footer><div class="wrap"><div class="fg"><div><a class="logo" href="#top" aria-label="Runserv home" style="margin:0 0 12px"><img class="d" src="assets/logo.webp" alt="Runserv" width="80" height="44"><img class="w" src="assets/logo-white.webp" alt="" width="72" height="44"></a><p style="color:var(--mute);max-width:30ch;margin:0">Rides, deliveries and business mobility, starting in Lagos.</p></div>
-<div><h4>Runserv</h4><a href="#download">Get the app</a><a href="fleets.html">Fleet partners</a><a href="#who">Who it’s for</a><a href="#faq">FAQ</a></div><div><h4>Contact</h4><a href="#contact">Request a demo</a><a href="mailto:support@runserv.org">support@runserv.org</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div></div>
+<footer><div class="wrap"><div class="fg"><div><a class="logo" href="#top" aria-label="Runserv home" style="margin:0 0 12px"><img class="d" src="assets/logo.webp" alt="Runserv" width="80" height="44"><img class="w" src="assets/logo-white.webp" alt="" width="72" height="44"></a><p style="color:var(--mute);max-width:30ch;margin:0">Rides, deliveries and business mobility, starting in Lagos.</p><div class="social" data-social style="margin-top:16px"></div></div>
+<div><h4>Runserv</h4><a href="#download">Get the app</a><a href="companies.html">Companies</a><a href="fleets.html">Fleet partners</a><a href="banks.html">Banks</a><a href="#who">Who it’s for</a><a href="#faq">FAQ</a></div><div><h4>Contact</h4><a href="#contact">Request a demo</a><a href="mailto:support@runserv.org">support@runserv.org</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div></div>
 <span>© <span id="y"></span> Runserv. All rights reserved.</span></div></footer>
 
 <script src="assets/stores.js"></script><script src="assets/qr.js"></script>
@@ -222,6 +222,7 @@ bk:{h:"Reach customers. Settle with a clean trail.",s:"Run reviewed campaigns an
 function role(k){var r=ROLES[k];$("#h").textContent=r.h;$("#sub").textContent=r.s;$("#cta").textContent=r.c;$("#cta").dataset.i=r.i;
  $$(".roles button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.r===k)})}
 $$(".roles button").forEach(function(b){b.onclick=function(){role(b.dataset.r)}});
+(function(){var m=/[?&]interest=([A-Z_]+)/.exec(location.search);if(m){var e=document.querySelector("input[name=interest][value="+m[1]+"]");if(e)e.checked=true}})();
 $("#cta").onclick=function(){var v=this.dataset.i,e=document.querySelector('input[name=interest][value='+v+']');if(e)e.checked=true};
 role("co");
 var DATA={
@@ -274,4 +275,4 @@ $$(".qr").forEach(function(e){e.innerHTML=rsQR("https://www.runserv.org/app/"+(e
 var t=$$("section h2,.card,.steps>div,.dash,details,.band,.app");t.forEach(function(e){e.classList.add("rv")});
 if("IntersectionObserver"in window){var io=new IntersectionObserver(function(r){r.forEach(function(x){if(x.isIntersecting){x.target.classList.add("in");io.unobserve(x.target)}})},{threshold:.1});$$(".rv").forEach(function(e){io.observe(e)})}else{$$(".rv").forEach(function(e){e.classList.add("in")})}})();
 </script>
-</body></html>
+<script src="assets/social.js" defer></script></body></html>

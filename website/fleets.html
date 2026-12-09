@@ -66,7 +66,7 @@ footer{padding:34px 0;color:var(--mute);font-size:14px;border-top:1px solid var(
 <h1>Put your fleet to work on <em>Runserv</em></h1>
 <p class="lead">Register your vehicles, link approved drivers and couriers, and see exactly what you are owed on a clear statement.</p>
 <div class="cta"><a class="btn gold" href="https://admin.runserv.org/fleet/apply">Apply as a fleet partner →</a><a class="btn ghost" href="https://admin.runserv.org/login">Sign in to the portal</a></div>
-<p class="note">You need a Runserv account to apply. Create one free in the Runserv app, then apply.</p>
+<p class="note">Sign in with your Runserv account, or continue with Google. You can also create one free in the Runserv app first.</p>
 <div class="panel rv" aria-label="Sample fleet portal with made-up data"><div class="bar"><i></i><i></i><i></i></div>
 <div class="pgrid"><div><small>Vehicles</small><strong>12</strong></div><div><small>Drivers linked</small><strong>11</strong></div><div><small>Ready to pay out</small><strong>₦ 1,284,500</strong></div></div>
 <div class="rows"><div class="row"><span>ABC-123XY · Toyota Corolla</span><span class="pill">Documents valid</span></div><div class="row"><span>KJA-456ZZ · Honda Accord</span><span class="pill w">Insurance expires in 12 days</span></div><div class="row"><span>Statement · 1–15 Dec</span><span class="pill">Paid · bank reference recorded</span></div></div>
@@ -96,22 +96,22 @@ footer{padding:34px 0;color:var(--mute);font-size:14px;border-top:1px solid var(
 <div class="panel" style="margin:0"><div class="rows"><div class="row"><span>Fares</span><strong>₦ 1,540,000</strong></div><div class="row"><span>Runserv fee</span><strong>− ₦ 154,000</strong></div><div class="row"><span>Cash already collected</span><strong>− ₦ 101,500</strong></div><div class="row"><span><b>Net payable to you</b></span><strong>₦ 1,284,500</strong></div></div><div class="cap">Sample statement with made-up figures. Your fee rate is agreed with Runserv.</div></div></div></section>
 
 <section class="alt"><div class="wrap split rv"><div><h2>What you need to apply</h2><p class="sub" style="margin:0">Have these ready and the application takes a few minutes.</p></div>
-<ul class="chk"><li>A Runserv customer account (free, in the app)</li><li>Your registered business name; RC number and tax ID help review</li><li>A business email and phone number</li><li>Insurance and roadworthiness documents for each vehicle</li><li>Drivers who are approved on Runserv</li></ul></div></section>
+<ul class="chk"><li>A Runserv customer account (free; sign in with email or Google)</li><li>Your registered business name; RC number and tax ID help review</li><li>A business email and phone number</li><li>Insurance and roadworthiness documents for each vehicle</li><li>Drivers who are approved on Runserv</li></ul></div></section>
 
 <section id="faq"><div class="wrap rv"><h2>Questions</h2><p class="sub">Straight answers before you apply.</p>
 <details><summary>Can my drivers skip Runserv's approval?</summary><p>No. Every driver and courier registers in the Runserv app and is approved by Runserv first. Linking to a fleet does not replace that.</p></details>
 <details><summary>How do I find and link a driver?</summary><p>The driver opens the Runserv app, taps Join a fleet and gets a one-time code. You enter it in the portal, check the name and photo, and choose a vehicle.</p></details>
 <details><summary>Who sees the money for a trip?</summary><p>Your fleet. Earnings for trips on your vehicles are paid to the fleet through the settlement statement. How you pay your drivers is between you and them.</p></details>
 <details><summary>Can my team use the portal?</summary><p>Yes. Invite colleagues with roles such as finance or operations, each seeing only what their role allows.</p></details>
-<details><summary>I have no Runserv account yet.</summary><p>Create one in the Runserv app first, then come back and apply. It takes a minute.</p></details></div></section>
+<details><summary>I have no Runserv account yet.</summary><p>Create one free in the Runserv app, or continue with Google on the application page. It takes a minute. An email that has applied to drive cannot also open a fleet account, so use a different email.</p></details></div></section>
 
 <section style="padding-top:0"><div class="wrap"><div class="final rv"><h2>Ready to grow your fleet?</h2><p>Apply today. Runserv reviews every application.</p><a class="btn gold" href="https://admin.runserv.org/fleet/apply">Apply as a fleet partner →</a></div></div></section>
 </main>
-<footer><div class="wrap"><span>© <span id="y"></span> Runserv. All rights reserved.</span><span><a href="index.html">Home</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="mailto:support@runserv.org">support@runserv.org</a></span></div></footer>
+<footer><div class="wrap"><span>© <span id="y"></span> Runserv. All rights reserved.</span><span><a href="index.html">Home</a> · <a href="companies.html">Companies</a> · <a href="banks.html">Banks</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="mailto:support@runserv.org">support@runserv.org</a></span><div class="social" data-social></div></div></footer>
 <script>
 document.getElementById('y').textContent=new Date().getFullYear();
 var els=document.querySelectorAll('.rv');
 if('IntersectionObserver' in window){var io=new IntersectionObserver(function(e){e.forEach(function(x){if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}})},{threshold:.12});els.forEach(function(el){io.observe(el)})}else{els.forEach(function(el){el.classList.add('in')})}
 </script>
-</body>
+<script src="assets/social.js" defer></script></body>
 </html>

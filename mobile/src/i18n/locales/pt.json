@@ -1611,7 +1611,8 @@
     "profile": "Perfil",
     "dashboard": "Painel",
     "earnings": "Ganhos",
-    "deliveries": "Entregas"
+    "deliveries": "Entregas",
+    "requests": "Pedidos"
   },
   "txStatus": {
     "approved": "Aprovado",
@@ -1978,5 +1979,60 @@
     "afterLinking": "Depois de vinculado, as corridas e entregas no veículo da frota são pagas à sua frota, e não à sua carteira Runserv. Sua frota paga você conforme o acordo que você tem com ela.",
     "onlyOnce": "Entregue este código apenas ao proprietário da sua própria frota. Quem o tiver pode vincular você à frota dele até o código expirar, então não o publique.",
     "errorTitle": "Não foi possível criar um código"
+  },
+  "earnerHome": {
+    "greeting_morning": "Bom dia,",
+    "greeting_afternoon": "Boa tarde,",
+    "greeting_evening": "Boa noite,",
+    "online": "Online",
+    "offline": "Offline",
+    "status": "Estado",
+    "onlineSince": "Online desde",
+    "todaysEarnings": "Ganhos de hoje",
+    "paidToFleet": "Pago à sua frota",
+    "fleetNote": "{{count}} corridas de frota pagas à sua frota",
+    "trips": "Corridas",
+    "deliveriesLabel": "Entregas",
+    "viewEarnings": "Ver ganhos",
+    "incomingRequests": "Pedidos recebidos",
+    "seeAll": "Ver tudo",
+    "rideRequest": "Pedido de corrida",
+    "deliveryRequest": "Pedido de entrega",
+    "accept": "Aceitar",
+    "decline": "Recusar",
+    "noRequests": "Nenhum pedido agora. Fique online e avisaremos você.",
+    "goOnlineForRequests": "Fique online para receber pedidos.",
+    "modeRide": "Corrida",
+    "modeDeliveries": "Entregas",
+    "rating": "Avaliação",
+    "completed": "Concluídas",
+    "acceptance": "Aceitação",
+    "completion": "Taxa de conclusão",
+    "walletBalance": "Saldo da carteira",
+    "topUp": "Carregar",
+    "withdraw": "Levantar",
+    "km": "{{km}} km",
+    "notifications": "Notificações",
+    "profile": "Perfil",
+    "expandMap": "Expandir mapa",
+    "collapseMap": "Recolher mapa",
+    "recenter": "Centrar na minha localização",
+    "requestsTitle": "Pedidos"
+  },
+  "earnerSignup": {
+    "eyebrow": "Quase lá",
+    "settingUpTitle": "A configurar a sua conta de {{role}}",
+    "settingUpBody": "Um momento enquanto iniciamos a sua candidatura.",
+    "failedTitle": "Não foi possível concluir a configuração",
+    "failedBody": "Algo correu mal. Tente novamente.",
+    "tryAgain": "Tentar novamente",
+    "chooseAgain": "Escolher outra opção",
+    "signOut": "Terminar sessão",
+    "driver": "motorista",
+    "courier": "estafeta"
+  },
+  "google": {
+    "or": "ou",
+    "continue": "Continuar com o Google"
   }
 }

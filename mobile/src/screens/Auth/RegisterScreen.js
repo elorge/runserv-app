@@ -14,6 +14,8 @@ import { useAuth }           from '../../context/AuthContext';
 import { useTheme }          from '../../context/ThemeContext';
 import { useTranslation }    from 'react-i18next';
 import { BrandMark, HeroCard } from '../../components/auth/AuthKit';
+import GoogleSignInButton from '../../components/GoogleSignInButton';
+import { setPendingEarnRole, clearPendingEarnRole } from '../../services/earnerSignup';
 import { countryAPI } from '../../services/api';
 import * as Localization from 'expo-localization';
 import { applyCountryLanguage } from '../../i18n';
@@ -389,7 +391,7 @@ const fi = StyleSheet.create({
 // ─────────────────────────────────────────────────────────────────────────────
 export default function RegisterScreen({ navigation, route }) {
   const { theme, mode } = useTheme();
-  const { register }    = useAuth();
+  const { register, loginWithGoogle } = useAuth();
   const { t }            = useTranslation();
   const insets          = useSafeAreaInsets();
   const darkMode        = mode === 'dark';
@@ -575,6 +577,22 @@ export default function RegisterScreen({ navigation, route }) {
     } finally {
       setLoading(false);
     }
+  };
+
+  // ── Sign up with Google ───────────────────────────────────────────────────
+  // Google always creates a rider account first. In the Driver app the person has already picked Driver or Courier, so we
+  // remember it: after they add a phone number the app applies them for that role and opens the documents screen.
+  // (An existing driver or courier who taps this simply signs in; an existing rider is applied for the role they picked.)
+  const prepareGoogle = () => {
+    if (!roleId) { Alert.alert(t('register.selectRoleTitle'), t('register.selectRoleBody')); return false; }
+    if (roleId === 'CUSTOMER') clearPendingEarnRole(); else setPendingEarnRole(roleId);
+    return true;
+  };
+  const handleGoogleSignUp = async (idToken) => {
+    setLoading(true);
+    const res = await loginWithGoogle(idToken);
+    setLoading(false);
+    if (!res.success) { clearPendingEarnRole(); Alert.alert(t('register.registrationFailedTitle'), res.message || t('register.pleaseTryAgain')); }
   };
 
   // ── Responsive sizing ─────────────────────────────────────────────────────
@@ -977,6 +995,9 @@ export default function RegisterScreen({ navigation, route }) {
                       </>
                   }
                 </TouchableOpacity>
+
+                {/* Google: the role is already chosen above. Hidden until this build has Google client IDs. */}
+                <GoogleSignInButton onToken={handleGoogleSignUp} onPress={prepareGoogle} disabled={loading} theme={theme} mode={mode} />
               </>
             )}
           </Animated.View>

@@ -218,6 +218,24 @@ describe('HTTP: who can do what', () => {
     expect((await request(app).post('/api/ads/not-a-uuid/click').set(as('CUSTOMER'))).status).toBe(400);
     expect(mockDb.advert.findUnique).not.toHaveBeenCalled();
   });
+  test('drivers and couriers use the same ads endpoints as riders (the driver and courier home show the same ads)', async () => {
+    mockDb.advert.findMany.mockResolvedValue([ad()]); mockDb.advert.findUnique.mockResolvedValue(ad());
+    for (const role of ['DRIVER', 'DELIVERY_PARTNER']) {
+      const list = await request(app).get('/api/ads').set(as(role));
+      expect(list.status).toBe(200); expect(list.body.data.ads).toHaveLength(1);
+      const imp = await request(app).post('/api/ads/impressions').set(as(role)).send({ adIds: [ID] });
+      expect(imp.status).toBe(200);
+      const click = await request(app).post(`/api/ads/${ID}/click`).set(as(role));
+      expect(click.status).toBe(200); expect(click.body.data.url).toMatch(/^https:\/\/bakery\.example\.com/);
+    }
+  });
+  test('one person using both apps is one viewer: the same ad is counted once per hour, not once per app', async () => {
+    mockDb.advert.findUnique.mockResolvedValue(ad());
+    const t = NOW.getTime() + 3 * 3600 * 1000;       // a fresh hour, so earlier tests do not interfere
+    const a = await svc.recordImpressions([ID], { userId: 'both-apps', countryCode: 'NG', now: new Date(t) });   // seen in the customer app
+    const b = await svc.recordImpressions([ID], { userId: 'both-apps', countryCode: 'NG', now: new Date(t + 60 * 1000) }); // then in the driver app
+    expect(a).toBe(1); expect(b).toBe(0);
+  });
   test('impressions need 1–8 UUIDs', async () => {
     expect((await request(app).post('/api/ads/impressions').set(as('CUSTOMER')).send({ adIds: [] })).status).toBe(400);
     expect((await request(app).post('/api/ads/impressions').set(as('CUSTOMER')).send({ adIds: ['x'] })).status).toBe(400);

@@ -1611,7 +1611,8 @@
     "profile": "Profil",
     "dashboard": "Tableau de bord",
     "earnings": "Revenus",
-    "deliveries": "Livraisons"
+    "deliveries": "Livraisons",
+    "requests": "Demandes"
   },
   "txStatus": {
     "approved": "Approuvé",
@@ -1978,5 +1979,60 @@
     "afterLinking": "Une fois associé, les courses et livraisons effectuées avec le véhicule de la flotte sont payées à votre flotte, et non à votre portefeuille Runserv. Votre flotte vous rémunère selon l'accord que vous avez avec elle.",
     "onlyOnce": "Ne donnez ce code qu'au propriétaire de votre propre flotte. Quiconque le possède peut vous associer à sa flotte jusqu'à son expiration ; ne le publiez donc pas.",
     "errorTitle": "Impossible de créer un code"
+  },
+  "earnerHome": {
+    "greeting_morning": "Bonjour,",
+    "greeting_afternoon": "Bon après-midi,",
+    "greeting_evening": "Bonsoir,",
+    "online": "En ligne",
+    "offline": "Hors ligne",
+    "status": "Statut",
+    "onlineSince": "En ligne depuis",
+    "todaysEarnings": "Gains du jour",
+    "paidToFleet": "Payé à votre flotte",
+    "fleetNote": "{{count}} courses de flotte payées à votre flotte",
+    "trips": "Courses",
+    "deliveriesLabel": "Livraisons",
+    "viewEarnings": "Voir les gains",
+    "incomingRequests": "Demandes entrantes",
+    "seeAll": "Tout voir",
+    "rideRequest": "Demande de course",
+    "deliveryRequest": "Demande de livraison",
+    "accept": "Accepter",
+    "decline": "Refuser",
+    "noRequests": "Aucune demande pour le moment. Restez en ligne, nous vous alerterons.",
+    "goOnlineForRequests": "Passez en ligne pour recevoir des demandes.",
+    "modeRide": "Course",
+    "modeDeliveries": "Livraisons",
+    "rating": "Note",
+    "completed": "Terminées",
+    "acceptance": "Acceptation",
+    "completion": "Taux de réussite",
+    "walletBalance": "Solde du portefeuille",
+    "topUp": "Recharger",
+    "withdraw": "Retirer",
+    "km": "{{km}} km",
+    "notifications": "Notifications",
+    "profile": "Profil",
+    "expandMap": "Agrandir la carte",
+    "collapseMap": "Réduire la carte",
+    "recenter": "Me localiser",
+    "requestsTitle": "Demandes"
+  },
+  "earnerSignup": {
+    "eyebrow": "Presque terminé",
+    "settingUpTitle": "Création de votre compte {{role}}",
+    "settingUpBody": "Un instant, nous lançons votre candidature.",
+    "failedTitle": "Impossible de terminer la configuration",
+    "failedBody": "Un problème est survenu. Veuillez réessayer.",
+    "tryAgain": "Réessayer",
+    "chooseAgain": "Choisir autre chose",
+    "signOut": "Se déconnecter",
+    "driver": "chauffeur",
+    "courier": "livreur"
+  },
+  "google": {
+    "or": "ou",
+    "continue": "Continuer avec Google"
   }
 }

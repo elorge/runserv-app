@@ -370,6 +370,27 @@ exports.getUserById = async (req, res) => {
   res.status(200).json({ success: true, data: { user: { ...require('../lib/redactProfile').redactUserForRole(user, req.user.role), fleetAffiliation: fleetAff } } });
 };
 
+// ── Return a never-approved driver/courier application to a customer account ─────────────────────────────────────────────
+exports.returnToCustomerCheck = async (req, res) => {
+  const rtc = require('../services/returnToCustomer');
+  const f = await rtc.loadFacts(req.params.id);
+  if (!f.user) throw new AppError('User not found.', 404);
+  if (!canActInMarket(req.user, f.user.countryCode)) throw new AppError('This account is outside your assigned countries.', 403);
+  const reasons = rtc.blockers(f);
+  res.status(200).json({ success: true, data: { allowed: reasons.length === 0, reasons } });
+};
+
+exports.returnToCustomer = async (req, res) => {
+  const reason = String(req.body.reason || '').trim();
+  if (reason.length < 5) throw new AppError('Please give a reason (at least a few words).', 400);
+  const rtc = require('../services/returnToCustomer');
+  const target = await prisma.user.findUnique({ where: { id: req.params.id }, select: { countryCode: true } });
+  if (!target) throw new AppError('User not found.', 404);
+  if (!canActInMarket(req.user, target.countryCode)) throw new AppError('This account is outside your assigned countries.', 403);
+  const out = await rtc.returnToCustomer({ userId: req.params.id, actor: req.user, reason, req });
+  res.status(200).json({ success: true, message: 'The application was closed and the account is a customer account again.', data: out });
+};
+
 exports.suspendUser = async (req, res) => {
   const { id } = req.params;
   const { reason } = req.body;

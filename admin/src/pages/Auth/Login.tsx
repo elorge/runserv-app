@@ -58,6 +58,7 @@ const Login: React.FC = () => {
     try {
       const response = await authAPI.login(formData.email, formData.password);
 
+      if ((response as any).requiresOtp || !response.data?.user) { setError('This account uses a verification code. Sign in with Google, or use an account without one.'); return; }
       if (response.mfaRequired) { setMfa({ user: response.data.user, token: response.data.token, enrolled: !!response.mfaEnrolled }); return; }
       // finish() shows the welcome toast and navigates only when sign-in is allowed; a refusal keeps the error on screen.
       await finish(response.data.user, response.data.token);
@@ -184,12 +185,18 @@ const Login: React.FC = () => {
 
             <GoogleSignIn onCredential={async (idToken) => {
               setError(''); setLoading(true);
-              try { const r: any = await authAPI.google(idToken); if (r.mfaRequired) { setMfa({ user: r.data.user, token: r.data.token, enrolled: !!r.mfaEnrolled }); return; } await finish(r.data.user, r.data.token); }
+              try { const r: any = await authAPI.google(idToken); if (!r.data?.user) { setError('Google sign-in did not complete. Please try again.'); return; } if (r.mfaRequired) { setMfa({ user: r.data.user, token: r.data.token, enrolled: !!r.mfaEnrolled }); return; } await finish(r.data.user, r.data.token); }
               catch (e: any) { setError(e?.response?.data?.message || 'Google sign-in failed'); }
               finally { setLoading(false); }
             }} />
 
             </>)}
+
+            {/* Not on a company's own white-label portal: that screen belongs to the company, not to Runserv's sign-up. */}
+            {!brand.whiteLabel && (
+              <p className="mt-6 text-center text-sm text-gray-500">Run a company that needs rides for staff?{' '}
+                <button type="button" onClick={() => navigate('/company/apply')} className="text-primary-600 hover:text-primary-700 font-medium">Register your company</button></p>
+            )}
 
             {ENABLE_FLEET && (
               <p className="mt-6 text-center text-sm text-gray-500">Own a fleet of cars, motorcycles or vans?{' '}

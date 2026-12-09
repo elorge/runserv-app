@@ -9,6 +9,7 @@ import {
 import { partnersAPI } from '@/services/api/partners';
 import { getPartnerDocDefs } from './PartnerApproval';
 import { DeliveryPartner } from '@/types';
+import ReturnToCustomer from '@/components/ReturnToCustomer';
 import { Card, Button, Badge, FleetBadge, Spinner, Alert } from '@/components/common';
 import { formatDate, formatDateTime } from '@/utils/helpers';
 import { formatMoney } from '@/utils/money';
@@ -200,6 +201,8 @@ const PartnerDetails: React.FC = () => {
               </div>
             </Alert>
           )}
+
+          <ReturnToCustomer userId={user.id} isApproved={!!partner.isApproved} onDone={() => navigate('/partners')} />
 
           {/* Recent deliveries */}
           {recentDeliveries.length > 0 ? (

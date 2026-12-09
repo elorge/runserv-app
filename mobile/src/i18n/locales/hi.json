@@ -1610,7 +1610,8 @@
     "profile": "प्रोफ़ाइल",
     "dashboard": "डैशबोर्ड",
     "earnings": "कमाई",
-    "deliveries": "डिलीवरी"
+    "deliveries": "डिलीवरी",
+    "requests": "अनुरोध"
   },
   "txStatus": {
     "approved": "स्वीकृत",
@@ -1646,5 +1647,60 @@
     "afterLinking": "जुड़ने के बाद, फ़्लीट के वाहन पर की गई यात्राओं और डिलीवरी का भुगतान आपके फ़्लीट को होता है, आपके Runserv वॉलेट में नहीं। आपका फ़्लीट आपको उसके साथ आपके अपने समझौते के अनुसार भुगतान करता है।",
     "onlyOnce": "यह कोड केवल अपने फ़्लीट मालिक को दें। जिसके पास भी यह है, वह इसकी अवधि समाप्त होने तक आपको अपने फ़्लीट से जोड़ सकता है, इसलिए इसे सार्वजनिक रूप से साझा न करें।",
     "errorTitle": "कोड नहीं बनाया जा सका"
+  },
+  "earnerHome": {
+    "greeting_morning": "सुप्रभात,",
+    "greeting_afternoon": "नमस्कार,",
+    "greeting_evening": "शुभ संध्या,",
+    "online": "ऑनलाइन",
+    "offline": "ऑफ़लाइन",
+    "status": "स्थिति",
+    "onlineSince": "ऑनलाइन होने का समय",
+    "todaysEarnings": "आज की कमाई",
+    "paidToFleet": "आपके फ़्लीट को भुगतान किया गया",
+    "fleetNote": "{{count}} फ़्लीट ट्रिप का भुगतान आपके फ़्लीट को हुआ",
+    "trips": "ट्रिप",
+    "deliveriesLabel": "डिलीवरी",
+    "viewEarnings": "कमाई देखें",
+    "incomingRequests": "आने वाले अनुरोध",
+    "seeAll": "सभी देखें",
+    "rideRequest": "राइड अनुरोध",
+    "deliveryRequest": "डिलीवरी अनुरोध",
+    "accept": "स्वीकार करें",
+    "decline": "अस्वीकार करें",
+    "noRequests": "अभी कोई अनुरोध नहीं है। ऑनलाइन रहें, हम आपको सूचित करेंगे।",
+    "goOnlineForRequests": "अनुरोध पाने के लिए ऑनलाइन हों।",
+    "modeRide": "राइड",
+    "modeDeliveries": "डिलीवरी",
+    "rating": "रेटिंग",
+    "completed": "पूर्ण",
+    "acceptance": "स्वीकृति",
+    "completion": "पूर्णता दर",
+    "walletBalance": "वॉलेट बैलेंस",
+    "topUp": "टॉप अप",
+    "withdraw": "निकासी",
+    "km": "{{km}} किमी",
+    "notifications": "सूचनाएँ",
+    "profile": "प्रोफ़ाइल",
+    "expandMap": "मानचित्र बड़ा करें",
+    "collapseMap": "मानचित्र छोटा करें",
+    "recenter": "मेरी लोकेशन पर केंद्रित करें",
+    "requestsTitle": "अनुरोध"
+  },
+  "earnerSignup": {
+    "eyebrow": "बस थोड़ा और",
+    "settingUpTitle": "आपका {{role}} खाता सेट किया जा रहा है",
+    "settingUpBody": "कृपया प्रतीक्षा करें, हम आपका आवेदन शुरू कर रहे हैं।",
+    "failedTitle": "सेटअप पूरा नहीं हो सका",
+    "failedBody": "कुछ गड़बड़ हो गई। कृपया फिर से प्रयास करें।",
+    "tryAgain": "फिर से प्रयास करें",
+    "chooseAgain": "अलग विकल्प चुनें",
+    "signOut": "साइन आउट",
+    "driver": "ड्राइवर",
+    "courier": "कूरियर"
+  },
+  "google": {
+    "or": "या",
+    "continue": "Google के साथ जारी रखें"
   }
 }

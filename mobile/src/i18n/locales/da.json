@@ -1611,7 +1611,8 @@
     "profile": "Profil",
     "dashboard": "Oversigt",
     "earnings": "Indtjening",
-    "deliveries": "Leverancer"
+    "deliveries": "Leverancer",
+    "requests": "Anmodninger"
   },
   "txStatus": {
     "approved": "Godkendt",
@@ -1978,5 +1979,60 @@
     "afterLinking": "Når du er knyttet til flåden, udbetales ture og leverancer i flådens køretøj til din flåde og ikke til din Runserv-tegnebog. Din flåde betaler dig efter din egen aftale med dem.",
     "onlyOnce": "Giv kun koden til din egen flådeejer. Alle, der har den, kan knytte dig til deres flåde, indtil den udløber, så del den ikke offentligt.",
     "errorTitle": "Kunne ikke oprette en kode"
+  },
+  "earnerHome": {
+    "greeting_morning": "Godmorgen,",
+    "greeting_afternoon": "God eftermiddag,",
+    "greeting_evening": "God aften,",
+    "online": "Online",
+    "offline": "Offline",
+    "status": "Status",
+    "onlineSince": "Online siden",
+    "todaysEarnings": "Dagens indtjening",
+    "paidToFleet": "Betalt til din flåde",
+    "fleetNote": "{{count}} flådeture betalt til din flåde",
+    "trips": "Ture",
+    "deliveriesLabel": "Leveringer",
+    "viewEarnings": "Se indtjening",
+    "incomingRequests": "Indkommende anmodninger",
+    "seeAll": "Se alle",
+    "rideRequest": "Turanmodning",
+    "deliveryRequest": "Leveringsanmodning",
+    "accept": "Accepter",
+    "decline": "Afvis",
+    "noRequests": "Ingen anmodninger lige nu. Forbliv online, så giver vi besked.",
+    "goOnlineForRequests": "Gå online for at modtage anmodninger.",
+    "modeRide": "Tur",
+    "modeDeliveries": "Leveringer",
+    "rating": "Vurdering",
+    "completed": "Gennemført",
+    "acceptance": "Accept",
+    "completion": "Gennemførelse",
+    "walletBalance": "Tegnebogssaldo",
+    "topUp": "Fyld op",
+    "withdraw": "Hæv",
+    "km": "{{km}} km",
+    "notifications": "Notifikationer",
+    "profile": "Profil",
+    "expandMap": "Udvid kort",
+    "collapseMap": "Skjul kort",
+    "recenter": "Centrer på min placering",
+    "requestsTitle": "Anmodninger"
+  },
+  "earnerSignup": {
+    "eyebrow": "Næsten færdig",
+    "settingUpTitle": "Opretter din {{role}}-konto",
+    "settingUpBody": "Et øjeblik, mens vi starter din ansøgning.",
+    "failedTitle": "Vi kunne ikke gøre opsætningen færdig",
+    "failedBody": "Noget gik galt. Prøv igen.",
+    "tryAgain": "Prøv igen",
+    "chooseAgain": "Vælg anderledes",
+    "signOut": "Log ud",
+    "driver": "chauffør",
+    "courier": "kurer"
+  },
+  "google": {
+    "or": "eller",
+    "continue": "Fortsæt med Google"
   }
 }

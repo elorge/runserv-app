@@ -1610,7 +1610,8 @@
     "profile": "الملف الشخصي",
     "dashboard": "لوحة التحكم",
     "earnings": "الأرباح",
-    "deliveries": "التوصيلات"
+    "deliveries": "التوصيلات",
+    "requests": "الطلبات"
   },
   "txStatus": {
     "approved": "معتمد",
@@ -1646,5 +1647,60 @@
     "afterLinking": "بعد الربط، تُدفع أجور الرحلات والتوصيلات على مركبة الأسطول إلى أسطولك، وليس إلى محفظتك في Runserv. يدفع لك أسطولك وفق اتفاقك الخاص معه.",
     "onlyOnce": "سلّم هذا الرمز لمالك أسطولك فقط. يمكن لأي شخص يملكه ربطك بأسطوله حتى انتهاء صلاحيته، لذا لا تنشره علنًا.",
     "errorTitle": "تعذّر إنشاء الرمز"
+  },
+  "earnerHome": {
+    "greeting_morning": "صباح الخير،",
+    "greeting_afternoon": "مساء الخير،",
+    "greeting_evening": "مساء الخير،",
+    "online": "متصل",
+    "offline": "غير متصل",
+    "status": "الحالة",
+    "onlineSince": "متصل منذ",
+    "todaysEarnings": "أرباح اليوم",
+    "paidToFleet": "مدفوع لأسطولك",
+    "fleetNote": "{{count}} رحلات أسطول مدفوعة لأسطولك",
+    "trips": "الرحلات",
+    "deliveriesLabel": "التوصيلات",
+    "viewEarnings": "عرض الأرباح",
+    "incomingRequests": "الطلبات الواردة",
+    "seeAll": "عرض الكل",
+    "rideRequest": "طلب رحلة",
+    "deliveryRequest": "طلب توصيل",
+    "accept": "قبول",
+    "decline": "رفض",
+    "noRequests": "لا توجد طلبات حاليًا. ابقَ متصلًا وسنُنبّهك.",
+    "goOnlineForRequests": "اتصل بالإنترنت لتلقي الطلبات.",
+    "modeRide": "رحلة",
+    "modeDeliveries": "توصيلات",
+    "rating": "التقييم",
+    "completed": "المكتملة",
+    "acceptance": "نسبة القبول",
+    "completion": "نسبة الإنجاز",
+    "walletBalance": "رصيد المحفظة",
+    "topUp": "شحن",
+    "withdraw": "سحب",
+    "km": "{{km}} كم",
+    "notifications": "الإشعارات",
+    "profile": "الملف الشخصي",
+    "expandMap": "تكبير الخريطة",
+    "collapseMap": "تصغير الخريطة",
+    "recenter": "التمركز على موقعي",
+    "requestsTitle": "الطلبات"
+  },
+  "earnerSignup": {
+    "eyebrow": "اقتربت من الانتهاء",
+    "settingUpTitle": "جارٍ إعداد حساب {{role}} الخاص بك",
+    "settingUpBody": "لحظة من فضلك بينما نبدأ طلبك.",
+    "failedTitle": "تعذّر إكمال الإعداد",
+    "failedBody": "حدث خطأ ما. يُرجى المحاولة مرة أخرى.",
+    "tryAgain": "حاول مرة أخرى",
+    "chooseAgain": "اختيار مختلف",
+    "signOut": "تسجيل الخروج",
+    "driver": "سائق",
+    "courier": "مندوب توصيل"
+  },
+  "google": {
+    "or": "أو",
+    "continue": "المتابعة باستخدام Google"
   }
 }

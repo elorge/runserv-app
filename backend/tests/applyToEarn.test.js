@@ -13,7 +13,7 @@ jest.mock('../src/services/country.service', () => ({
   getRegistrationCountries: jest.fn(async () => [{ code: 'NG' }, { code: 'GH' }]),
 }));
 
-const { applyToEarn } = require('../src/controllers/user.controller');
+const { applyToEarn, withdrawEarnerApplication } = require('../src/controllers/user.controller');
 
 const call = async (user, role = 'DRIVER') => {
   const req = { body: { role }, headers: { 'x-app-variant': 'customer' }, user: { id: 'u1', phone: '+2348000000000', countryCode: 'NG', ...user } };
@@ -70,5 +70,35 @@ describe('apply to earn with the same account', () => {
     mockDb.user.updateMany.mockResolvedValue({ count: 0 });
     const { error } = await call({ role: 'CUSTOMER' });
     expect(error.code).toBe('CONFLICT');
+  });
+});
+
+describe('withdrawing an application that has not gone anywhere', () => {
+  const withdraw = async (user) => {
+    const req = { headers: {}, user: { id: 'u1', ...user } };
+    const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
+    try { await withdrawEarnerApplication(req, res); return { res }; } catch (error) { return { error }; }
+  };
+  test('a driver with no profile goes back to customer (conditional on the stored role)', async () => {
+    const { res } = await withdraw({ role: 'CUSTOMER', accountRole: 'DRIVER' });
+    expect(mockDb.user.updateMany).toHaveBeenCalledWith({ where: { id: 'u1', role: 'DRIVER' }, data: { role: 'CUSTOMER' } });
+    expect(res.json.mock.calls[0][0].data.role).toBe('CUSTOMER');
+  });
+  test('a courier with no profile can withdraw too', async () => {
+    await withdraw({ role: 'DELIVERY_PARTNER' });
+    expect(mockDb.user.updateMany).toHaveBeenCalledWith({ where: { id: 'u1', role: 'DELIVERY_PARTNER' }, data: { role: 'CUSTOMER' } });
+  });
+  test('once a profile is on file, support must change it', async () => {
+    mockDb.driverProfile.findUnique.mockResolvedValue({ id: 'p1' });
+    const { error } = await withdraw({ accountRole: 'DRIVER' });
+    expect(error.code).toBe('EARN_WITHDRAW_LOCKED');
+    expect(mockDb.user.updateMany).not.toHaveBeenCalled();
+  });
+  test('a customer is left alone; staff cannot use it', async () => {
+    const a = await withdraw({ accountRole: 'CUSTOMER' });
+    expect(a.res.json.mock.calls[0][0].data.alreadyCustomer).toBe(true);
+    const b = await withdraw({ accountRole: 'ADMIN' });
+    expect(b.error.statusCode).toBe(403);
+    expect(mockDb.user.updateMany).not.toHaveBeenCalled();
   });
 });

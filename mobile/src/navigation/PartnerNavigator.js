@@ -38,6 +38,8 @@ import DispatchStatusScreen from '../screens/Shared/DispatchStatusScreen';
 import FleetCodeScreen from '../screens/Driver/FleetCodeScreen';
 import LocationSharingScreen from '../screens/Shared/LocationSharingScreen';
 
+import PartnerRequestsScreen from '../screens/Partner/PartnerRequestsScreen';
+
 const Tab   = createBottomTabNavigator();
 const Stack = createStackNavigator();
 
@@ -127,6 +129,7 @@ const PartnerNavigator = () => {
           tabBarIcon: ({ focused, color, size }) => {
             const icons = {
               DashboardTab: focused ? 'cube'   : 'cube-outline',
+              RequestsTab:  focused ? 'flash'     : 'flash-outline',
               EarningsTab:  focused ? 'wallet' : 'wallet-outline',
               ProfileTab:   focused ? 'person' : 'person-outline',
             };
@@ -147,6 +150,7 @@ const PartnerNavigator = () => {
         })}
       >
         <Tab.Screen name="DashboardTab" component={DashboardStack} options={{ title: t('tabs.deliveries') }} />
+        <Tab.Screen name="RequestsTab"  component={PartnerRequestsScreen} options={{ title: t('tabs.requests') }} />
         <Tab.Screen name="EarningsTab"  component={EarningsStack}  options={{ title: t('tabs.earnings')   }} />
         <Tab.Screen name="ProfileTab"   component={ProfileStack}   options={{ title: t('tabs.profile')    }} />
       </Tab.Navigator>

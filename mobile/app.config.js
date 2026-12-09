@@ -23,11 +23,20 @@ const diagnose = (v, allowed) => {
 };
 const ANDROID_KEY = clean(process.env.GOOGLE_MAPS_API_KEY_ANDROID);
 const IOS_KEY     = clean(process.env.GOOGLE_MAPS_API_KEY_IOS);
+// Google sign-in needs a SEPARATE Android and iOS OAuth client for each store app, because the customer app
+// (org.runserv.app) and the driver app (org.runserv.driver) have different package names / bundle IDs and signing keys.
+// The web client is shared. The driver app reads GOOGLE_ANDROID_CLIENT_ID_DRIVER / GOOGLE_IOS_CLIENT_ID_DRIVER and never
+// falls back to the customer app's IDs (Google would answer "Error 400: invalid_request" for the wrong package).
+// The server's GOOGLE_CLIENT_IDS must list every one of these clients.
+const IS_DRIVER_BUILD = String(process.env.APP_VARIANT || 'customer').toLowerCase() === 'driver';
 const GOOGLE = {
-  webClientId:     clean(process.env.GOOGLE_WEB_CLIENT_ID)     || undefined,
-  iosClientId:     clean(process.env.GOOGLE_IOS_CLIENT_ID)     || undefined,
-  androidClientId: clean(process.env.GOOGLE_ANDROID_CLIENT_ID) || undefined,
+  webClientId:     clean(process.env.GOOGLE_WEB_CLIENT_ID) || undefined,
+  iosClientId:     clean(IS_DRIVER_BUILD ? process.env.GOOGLE_IOS_CLIENT_ID_DRIVER     : process.env.GOOGLE_IOS_CLIENT_ID)     || undefined,
+  androidClientId: clean(IS_DRIVER_BUILD ? process.env.GOOGLE_ANDROID_CLIENT_ID_DRIVER : process.env.GOOGLE_ANDROID_CLIENT_ID) || undefined,
 };
+// iOS returns to the app through the "reversed" client ID scheme (com.googleusercontent.apps.<id>), which must be registered.
+const IOS_REVERSED_SCHEME = GOOGLE.iosClientId && /^(\d+-[a-z0-9]+)\.apps\.googleusercontent\.com$/.test(GOOGLE.iosClientId)
+  ? `com.googleusercontent.apps.${GOOGLE.iosClientId.split('.apps.')[0]}` : null;
 const CLIENT_ID_RE = /^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/;
 const MAPS_KEY_RE  = /^AIza[0-9A-Za-z_-]{35}$/;
 const API_URL     = process.env.API_URL ?? 'https://api.runserv.org/api';
@@ -67,7 +76,7 @@ module.exports = {
     name:        V.name,
     slug:        V.slug,
     owner:       'dgeemedia',   // Expo account that owns both projects (runserv and runserv-driver)
-    scheme:      V.scheme,
+    scheme:      IOS_REVERSED_SCHEME ? [V.scheme, IOS_REVERSED_SCHEME] : V.scheme,
     version:     '1.1.0',
     orientation: 'portrait',
     icon:        './assets/icon.png',

@@ -136,6 +136,13 @@ router.put('/users/:id/suspend',
   adminController.suspendUser
 );
 
+// Closes a never-approved driver/courier application (see services/returnToCustomer). Admins only; country limits via marketGuard.
+router.get('/users/:id/return-to-customer',
+  param('id').isUUID(), authorize('ADMIN', 'SUPER_ADMIN'), validate, adminController.returnToCustomerCheck);
+router.post('/users/:id/return-to-customer',
+  param('id').isUUID(), body('reason').isString().trim().isLength({ min: 5, max: 500 }),
+  authorize('ADMIN', 'SUPER_ADMIN'), validate, adminController.returnToCustomer);
+
 router.put('/users/:id/activate',
   param('id').isUUID(),
   authorize('ADMIN', 'SUPER_ADMIN'),

@@ -29,7 +29,17 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
 (error) => {
-    if (error.response?.status === 401) {
+    // A 401 from a sign-in call, or from a call made with a token the caller passed in (sign-up flows that hold a token
+    // outside the store), means "wrong credentials / bad token", not "your session expired". Leave it to the screen to show.
+    const cfg = error.config || {};
+    const url: string = cfg.url || '';
+    const sent: string | undefined = cfg.headers?.Authorization || cfg.headers?.authorization;
+    const storeToken = useAuthStore.getState().token;
+    const isAuthCall = /^\/?auth\/(login|google|register|forgot|reset|mfa|verify)/.test(url);
+    const explicitToken = !!sent && sent !== `Bearer ${storeToken}`;
+    if (error.response?.status === 401 && (isAuthCall || explicitToken)) {
+      error._handled = false;
+    } else if (error.response?.status === 401) {
       useAuthStore.getState().logout();
       window.location.href = '/login';
       toast.error('Session expired. Please login again.');

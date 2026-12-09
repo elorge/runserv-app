@@ -7,6 +7,7 @@ import { authAPI } from '../services/api';
 import { onForceLogout, suppressForceLogout } from '../services/authEvents';
 import socketService from '../services/socket';
 import { APP_VARIANT, userForApp } from '../config/variant';
+import { clearEarnerSignup } from '../services/earnerSignup';
 import { loadGuestSession, saveGuestSession, clearAllGuestState, clearCredential } from '../services/guestSession';
 import { validateGuestSession, isRegisteredPayload } from '../utils/guestAuth';
 
@@ -244,6 +245,7 @@ export const AuthProvider = ({ children }) => {
     setBiometricLocked(false);
     try { socketService.disconnect(); } catch {}
     try { await AsyncStorage.multiRemove(['authToken', 'user']); } catch {}
+    try { await clearEarnerSignup(); } catch {}   // a half-finished Google sign-up as a driver must not leak into the next account
   };
 
   logoutRef.current = logout;

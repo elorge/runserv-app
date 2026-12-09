@@ -7,6 +7,9 @@ const d = <T>(p: Promise<any>): Promise<T> => p.then((r) => r.data.data as T);
 export interface TripQuery { period?: string; employeeId?: string; departmentId?: string; costCenter?: string; type?: string; status?: string; auditStatus?: string; weekend?: string; page?: number; limit?: number }
 
 export const companyAPI = {
+  /** A signed-in customer applies for a company account. The token is passed in because no portal session exists yet. */
+  apply: (body: { name: string; rcNumber?: string; email: string; phone: string; address?: string; billingEmail?: string }, token: string) =>
+    d<{ company: { id: string; name: string; status: string } }>(api.post('/corporate/apply', body, { headers: { Authorization: `Bearer ${token}` } })),
   profile: () => d<PortalProfile>(api.get('/corporate/profile')),
   updateSettings: (body: Record<string, unknown>) => d<{ company: CompanyProfile }>(api.put('/corporate/settings', body)),
   updateBranding: (body: Record<string, unknown>) => d<{ company: CompanyProfile }>(api.put('/corporate/branding', body)),

@@ -14,7 +14,9 @@ import BiometricLockScreen      from '../screens/Auth/BiometricLockScreen';
 import LocationPermissionScreen from '../screens/Auth/LocationPermissionScreen';
 import AddPhoneScreen           from '../screens/Auth/AddPhoneScreen';
 import WrongAppScreen           from '../screens/Auth/WrongAppScreen';
+import FinishEarnerSignupScreen from '../screens/Auth/FinishEarnerSignupScreen';
 import { APP_VARIANT, roleAllowed } from '../config/variant';
+import { gateFor, getPendingEarnRole } from '../services/earnerSignup';
 
 const Stack = createStackNavigator();
 
@@ -33,6 +35,15 @@ const RootScreen = () => {
   const { user, loading, biometricLocked } = useAuth();
   const { loaded: themeLoaded }            = useTheme();
   const [locationGranted, setLocationGranted] = useState(null); // null = loading
+  // Driver app only: the role a rider picked on Register before "Sign up with Google" (undefined = not read yet, null = none).
+  const [pendingRole, setPendingRole] = useState(undefined);
+  const needsPendingRole = APP_VARIANT.id === 'driver' && user?.role === 'CUSTOMER';
+  useEffect(() => {
+    if (!needsPendingRole) { setPendingRole(undefined); return undefined; }
+    let alive = true;
+    getPendingEarnRole().then((r) => { if (alive) setPendingRole(r); });
+    return () => { alive = false; };
+  }, [needsPendingRole, user?.id]);
 
   useEffect(() => {
     checkLocationPermission();
@@ -63,11 +74,16 @@ const RootScreen = () => {
   // 3. Not logged in → auth flow
   if (!user) return <AuthNavigator />;
 
-  // 3a. Signed in to the wrong one of the two apps (rider in the Driver app, or the reverse): explain, offer sign-out.
-  if (!roleAllowed(APP_VARIANT, user.role)) return <WrongAppScreen />;
-
-  // 3b. Signed up with Google → add and verify a phone number first (drivers call riders)
-  if (user.role === 'CUSTOMER' && !user.phone) return <AddPhoneScreen />;
+  // 3a. Which first screen does this person need? (see gateFor for the order and the reasons)
+  //   * Signed up with Google, no phone yet → add and verify a phone number first (drivers call riders). This comes BEFORE the
+  //     wrong-app check so a new Google sign-up in the Driver app can apply to drive.
+  //   * Driver app, a rider who picked Driver/Courier on Register → apply for that role now.
+  //   * Signed in to the wrong one of the two apps (rider in the Driver app, or the reverse) → explain, offer sign-out.
+  const gate = gateFor({ user, isDriverApp: APP_VARIANT.id === 'driver', roleAllowedHere: roleAllowed(APP_VARIANT, user.role), pendingRole });
+  if (gate === 'phone')  return <AddPhoneScreen />;
+  if (gate === 'wait')   return <LoadingScreen />;
+  if (gate === 'finish') return <FinishEarnerSignupScreen role={pendingRole} onDone={() => setPendingRole(null)} />;
+  if (gate === 'wrong')  return <WrongAppScreen />;
 
   // 4. Still checking location permission
   if (locationGranted === null) return <LoadingScreen />;

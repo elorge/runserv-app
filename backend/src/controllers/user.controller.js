@@ -245,6 +245,36 @@ exports.applyToEarn = async (req, res) => {
 };
 
 /**
+ * @desc    Take back a driver/courier application that has not gone anywhere yet, so the account is a customer again
+ *          (for example to open a fleet partner account with the same email).
+ * @route   POST /api/users/withdraw-earner-application
+ * @access  Private
+ * Only while NO driver or courier profile exists: once a profile (vehicle, licence, documents) is on file, or the
+ * person has ever been approved, staff must make the change. The write is conditional on the stored role.
+ */
+exports.withdrawEarnerApplication = async (req, res) => {
+  const current = req.user.accountRole || req.user.role;
+  if (current === 'CUSTOMER') {
+    return res.status(200).json({ success: true, message: 'Your account is already a customer account.', data: { role: 'CUSTOMER', alreadyCustomer: true } });
+  }
+  if (!['DRIVER', 'DELIVERY_PARTNER'].includes(current)) throw new AppError('This account type cannot be changed here.', 403);
+
+  const [dp, pp] = await Promise.all([
+    prisma.driverProfile.findUnique({ where: { userId: req.user.id }, select: { id: true } }),
+    prisma.deliveryPartnerProfile.findUnique({ where: { userId: req.user.id }, select: { id: true } }),
+  ]);
+  if (dp || pp) {
+    throw Object.assign(new AppError('Your application already has vehicle or document details on file. Please contact support to change it.', 409), { code: 'EARN_WITHDRAW_LOCKED' });
+  }
+
+  const changed = await prisma.user.updateMany({ where: { id: req.user.id, role: current }, data: { role: 'CUSTOMER' } });
+  if (changed.count !== 1) throw Object.assign(new AppError('Your account changed just now. Please try again.', 409), { code: 'CONFLICT' });
+
+  logActivity({ userId: req.user.id, action: 'withdrew_earner_application', entityType: 'User', entityId: req.user.id, details: { from: current, to: 'CUSTOMER' }, req });
+  res.status(200).json({ success: true, message: 'Your application was withdrawn. This is a customer account again.', data: { role: 'CUSTOMER' } });
+};
+
+/**
  * @desc    Upload profile image URL
  * @route   POST /api/users/profile-image
  * @access  Private

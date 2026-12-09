@@ -122,6 +122,8 @@ server.listen(PORT, HOST, () => {
   require('./services/emailOutbox.service').startWorker(); // M16.1: guest email OTP (Brevo -> Resend quota routing) with retry / dead-letter
   require('./services/opsAlert.service').startWorker(); // WP-08: durable ops-alert retry + escalation
   require('./services/outbox.service').startWorker(); // M13: trip-completed events -> fleet records, with retry / dead-letter
+  const googleWarn = require('./utils/googleConfig').googleStartupWarning();
+  if (googleWarn) logger.warn(googleWarn);
   const { networkInterfaces } = require('os');
   const nets = networkInterfaces();
 

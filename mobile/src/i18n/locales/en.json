@@ -1639,7 +1639,8 @@
     "profile": "Profile",
     "dashboard": "Dashboard",
     "earnings": "Earnings",
-    "deliveries": "Deliveries"
+    "deliveries": "Deliveries",
+    "requests": "Requests"
   },
   "txStatus": {
     "approved": "Approved",
@@ -1979,5 +1980,60 @@
     "afterLinking": "Once you are linked, trips and deliveries on the fleet's vehicle are paid to your fleet, not to your Runserv wallet. Your fleet pays you under your own agreement with them.",
     "onlyOnce": "Only give this code to your own fleet owner. Anyone who has it can link you to their fleet until it expires, so do not post it publicly.",
     "errorTitle": "Couldn't create a code"
+  },
+  "earnerHome": {
+    "greeting_morning": "Good morning,",
+    "greeting_afternoon": "Good afternoon,",
+    "greeting_evening": "Good evening,",
+    "online": "Online",
+    "offline": "Offline",
+    "status": "Status",
+    "onlineSince": "Online since",
+    "todaysEarnings": "Today's earnings",
+    "paidToFleet": "Paid to your fleet",
+    "fleetNote": "{{count}} fleet trips paid to your fleet",
+    "trips": "Trips",
+    "deliveriesLabel": "Deliveries",
+    "viewEarnings": "View earnings",
+    "incomingRequests": "Incoming requests",
+    "seeAll": "See all",
+    "rideRequest": "Ride request",
+    "deliveryRequest": "Delivery request",
+    "accept": "Accept",
+    "decline": "Decline",
+    "noRequests": "No requests right now. Stay online and we'll alert you.",
+    "goOnlineForRequests": "Go online to receive requests.",
+    "modeRide": "Ride",
+    "modeDeliveries": "Deliveries",
+    "rating": "Rating",
+    "completed": "Completed",
+    "acceptance": "Acceptance",
+    "completion": "Completion",
+    "walletBalance": "Wallet balance",
+    "topUp": "Top up",
+    "withdraw": "Withdraw",
+    "km": "{{km}} km",
+    "notifications": "Notifications",
+    "profile": "Profile",
+    "expandMap": "Expand map",
+    "collapseMap": "Collapse map",
+    "recenter": "Centre on my location",
+    "requestsTitle": "Requests"
+  },
+  "earnerSignup": {
+    "eyebrow": "Almost there",
+    "settingUpTitle": "Setting up your {{role}} account",
+    "settingUpBody": "One moment while we start your application.",
+    "failedTitle": "We couldn't finish setting up",
+    "failedBody": "Something went wrong. Please try again.",
+    "tryAgain": "Try again",
+    "chooseAgain": "Choose differently",
+    "signOut": "Sign out",
+    "driver": "driver",
+    "courier": "courier"
+  },
+  "google": {
+    "or": "or",
+    "continue": "Continue with Google"
   }
 }

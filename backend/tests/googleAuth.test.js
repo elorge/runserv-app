@@ -50,12 +50,37 @@ describe('Google sign-in', () => {
     const data = db.user.update.mock.calls[0][0].data;
     expect(data).toMatchObject({ googleId: 'g-123', isVerified: true }); expect(typeof data.password).toBe('string');
   });
-  test('drivers, admins, 2FA users and suspended accounts cannot use Google sign-in', async () => {
+  test('an existing driver or courier CAN sign in with Google (verified email, same account, role untouched)', async () => {
     mockVerify.mockResolvedValue(claims());
-    for (const u of [{ role: 'DRIVER' }, { role: 'SUPER_ADMIN' }, { role: 'CUSTOMER', twoFactorEnabled: true }, { role: 'CUSTOMER', isSuspended: true, isActive: true }]) {
+    for (const role of ['DRIVER', 'DELIVERY_PARTNER']) {
+      db.user.findFirst.mockResolvedValue({ id: 'u1', role, isActive: true, isSuspended: false, isVerified: true, googleId: 'g-123', profileImage: 'x' });
+      db.user.findUnique.mockResolvedValue({ id: 'u1', email: 'ada@gmail.com', phone: '+2348012345678', role });
+      const r = res(); await auth.googleAuth({ body: { idToken: 'tok' } }, r);
+      expect(r.json.mock.calls[0][0].data).toMatchObject({ isNew: false, needsPhone: false, token: expect.any(String), user: { role } });
+      expect(db.user.update).not.toHaveBeenCalled();           // nothing about the account is rewritten, least of all the role
+    }
+  });
+  test('an unverified Google email is refused for an earner too', async () => {
+    mockVerify.mockResolvedValue(claims({ email_verified: false })); db.user.findFirst.mockResolvedValue({ id: 'u1', role: 'DRIVER', isActive: true, isSuspended: false });
+    await expect(auth.googleAuth({ body: { idToken: 'tok' } }, res())).rejects.toMatchObject({ statusCode: 400 });
+  });
+  test('staff, 2FA users and suspended accounts still cannot use Google sign-in', async () => {
+    mockVerify.mockResolvedValue(claims());
+    for (const u of [{ role: 'SUPER_ADMIN' }, { role: 'ADMIN' }, { role: 'SUPPORT' }, { role: 'MODERATOR' }, { role: 'CUSTOMER', twoFactorEnabled: true }, { role: 'DRIVER', twoFactorEnabled: true }, { role: 'DRIVER', mfaEnabled: true }, { role: 'CUSTOMER', isSuspended: true, isActive: true }, { role: 'DRIVER', isSuspended: true, isActive: true }, { role: 'DELIVERY_PARTNER', isActive: false }]) {
       db.user.findFirst.mockResolvedValue({ id: 'u1', isActive: true, isSuspended: false, ...u });
       await expect(auth.googleAuth({ body: { idToken: 'tok' } }, res())).rejects.toMatchObject({ statusCode: 403 });
     }
+  });
+  test('a failed verification is logged with the real reason — and never with the token', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const jwt = require('jsonwebtoken');
+    const token = jwt.sign({ aud: '999-driver.apps.googleusercontent.com', sub: 'x' }, 'k');
+    mockVerify.mockRejectedValue(new Error('Wrong recipient, payload audience != requiredAudience'));
+    await expect(auth.googleAuth({ body: { idToken: token } }, res())).rejects.toMatchObject({ statusCode: 401 });
+    const line = warn.mock.calls.map((c) => c.join(' ')).join('\n');
+    expect(line).toMatch(/Wrong recipient/); expect(line).toMatch(/999-driver/); expect(line).toMatch(/NOT in GOOGLE_CLIENT_IDS/);
+    expect(line).not.toContain(token);
+    warn.mockRestore();
   });
   test('without configured client IDs the endpoint is unavailable (never accepts any audience)', async () => {
     const saved = process.env.GOOGLE_CLIENT_IDS; delete process.env.GOOGLE_CLIENT_IDS; delete process.env.GOOGLE_CLIENT_ID;
@@ -86,5 +111,21 @@ describe('adding a phone number after Google sign-up', () => {
     const phoneToken = jwt.sign({ userId: 'u1', phone: '+2348012345678' }, 'test-secret');
     otp.verifyOtp.mockResolvedValue({ valid: true, userId: 'u1' }); db.user.findFirst.mockResolvedValue({ id: 'other' });
     await expect(auth.verifyPhone({ user: { id: 'u1' }, body: { code: '1', tempToken: 't', phoneToken } }, res())).rejects.toMatchObject({ statusCode: 400 });
+  });
+});
+
+describe('Google settings helpers', () => {
+  const cfg = require('../src/utils/googleConfig');
+  test('client IDs are read from the list, then the single-ID fallback, and trimmed', () => {
+    expect(cfg.googleAudiences({ GOOGLE_CLIENT_IDS: ' a , b ,, c ' })).toEqual(['a', 'b', 'c']);
+    expect(cfg.googleAudiences({ GOOGLE_CLIENT_ID: 'solo' })).toEqual(['solo']);
+    expect(cfg.googleAudiences({})).toEqual([]);
+  });
+  test('start-up warns when Google is not configured, and is silent when it is', () => {
+    expect(cfg.googleStartupWarning({})).toMatch(/NOT configured/);
+    expect(cfg.googleStartupWarning({ GOOGLE_CLIENT_IDS: 'a' })).toBeNull();
+  });
+  test('the failure line copes with a value that is not a token at all', () => {
+    expect(cfg.describeGoogleFailure(new Error('bad'), 'not-a-jwt', ['a'])).toMatch(/not a readable Google ID token/);
   });
 });

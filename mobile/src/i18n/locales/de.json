@@ -1611,7 +1611,8 @@
     "profile": "Profil",
     "dashboard": "Übersicht",
     "earnings": "Einnahmen",
-    "deliveries": "Lieferungen"
+    "deliveries": "Lieferungen",
+    "requests": "Anfragen"
   },
   "txStatus": {
     "approved": "Genehmigt",
@@ -1978,5 +1979,60 @@
     "afterLinking": "Sobald Sie zugewiesen sind, werden Fahrten und Lieferungen mit dem Flottenfahrzeug an Ihre Flotte ausgezahlt, nicht an Ihr Runserv-Wallet. Ihre Flotte bezahlt Sie gemäß Ihrer Vereinbarung mit ihr.",
     "onlyOnce": "Geben Sie diesen Code nur an Ihren eigenen Flottenbetreiber weiter. Wer ihn besitzt, kann Sie bis zum Ablauf seiner Flotte zuordnen – veröffentlichen Sie ihn daher nicht.",
     "errorTitle": "Code konnte nicht erstellt werden"
+  },
+  "earnerHome": {
+    "greeting_morning": "Guten Morgen,",
+    "greeting_afternoon": "Guten Tag,",
+    "greeting_evening": "Guten Abend,",
+    "online": "Online",
+    "offline": "Offline",
+    "status": "Status",
+    "onlineSince": "Online seit",
+    "todaysEarnings": "Heutige Einnahmen",
+    "paidToFleet": "An Ihre Flotte gezahlt",
+    "fleetNote": "{{count}} Flottenfahrten an Ihre Flotte gezahlt",
+    "trips": "Fahrten",
+    "deliveriesLabel": "Lieferungen",
+    "viewEarnings": "Einnahmen ansehen",
+    "incomingRequests": "Eingehende Anfragen",
+    "seeAll": "Alle ansehen",
+    "rideRequest": "Fahrtanfrage",
+    "deliveryRequest": "Lieferanfrage",
+    "accept": "Annehmen",
+    "decline": "Ablehnen",
+    "noRequests": "Derzeit keine Anfragen. Bleiben Sie online, wir benachrichtigen Sie.",
+    "goOnlineForRequests": "Gehen Sie online, um Anfragen zu erhalten.",
+    "modeRide": "Fahrt",
+    "modeDeliveries": "Lieferungen",
+    "rating": "Bewertung",
+    "completed": "Abgeschlossen",
+    "acceptance": "Annahmequote",
+    "completion": "Abschlussquote",
+    "walletBalance": "Guthaben",
+    "topUp": "Aufladen",
+    "withdraw": "Auszahlen",
+    "km": "{{km}} km",
+    "notifications": "Benachrichtigungen",
+    "profile": "Profil",
+    "expandMap": "Karte vergrößern",
+    "collapseMap": "Karte verkleinern",
+    "recenter": "Auf meinen Standort zentrieren",
+    "requestsTitle": "Anfragen"
+  },
+  "earnerSignup": {
+    "eyebrow": "Fast geschafft",
+    "settingUpTitle": "Ihr {{role}}-Konto wird eingerichtet",
+    "settingUpBody": "Einen Moment, wir starten Ihre Bewerbung.",
+    "failedTitle": "Einrichtung konnte nicht abgeschlossen werden",
+    "failedBody": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+    "tryAgain": "Erneut versuchen",
+    "chooseAgain": "Anders wählen",
+    "signOut": "Abmelden",
+    "driver": "Fahrer",
+    "courier": "Kurier"
+  },
+  "google": {
+    "or": "oder",
+    "continue": "Weiter mit Google"
   }
 }

@@ -88,6 +88,7 @@ import FleetTeam          from '@/pages/FleetPortal/FleetTeam';
 import FleetShifts        from '@/pages/FleetPortal/FleetShifts';
 import AcceptInvite       from '@/pages/FleetPortal/AcceptInvite';
 import FleetSettings      from '@/pages/FleetPortal/FleetSettings';
+import CompanyApply       from '@/pages/Company/CompanyApply';
 import FleetApply         from '@/pages/FleetPortal/FleetApply';
 import PrivacyPolicy      from '@/pages/Legal/PrivacyPolicy';
 import AccountDeletion    from '@/pages/Legal/AccountDeletion'; 
@@ -164,6 +165,7 @@ function App() {
           <Route path="/" element={<HomeRoute />} />
 
           {/* Company portal (company representatives) */}
+          <Route path="/company/apply" element={!isAuthenticated ? <CompanyApply /> : <Navigate to="/" replace />} />
           <Route path="/company/staff"        element={<CompanyRoute><CompanyStaff /></CompanyRoute>} />
           <Route path="/company/staff/:id"    element={<CompanyRoute><CompanyStaffAudit /></CompanyRoute>} />
           <Route path="/company/trips"         element={<CompanyRoute><CompanyTrips /></CompanyRoute>} />

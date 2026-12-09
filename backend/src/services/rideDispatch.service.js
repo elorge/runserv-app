@@ -75,4 +75,27 @@ const releaseUnansweredRide = async ({ rideId, reason, io, log = console }) => {
   return { released: true, driverId, customerId: ride.customerId };
 };
 
-module.exports = { targetedDriverId, isTargetedAtOther, releaseUnansweredRide, REASONS };
+const ACCEPTANCE_WINDOW_DAYS = 90;
+
+/** Pure: share of answered requests the driver took, as a percentage with two decimals; null until there is at least one. */
+const acceptancePercent = ({ accepted = 0, declined = 0, timedOut = 0 }) => {
+  const answered = accepted + declined + timedOut;
+  return answered > 0 ? ((accepted / answered) * 100).toFixed(2) : null;
+};
+
+/**
+ * Requests that were sent to this driver in the last 90 days and how each ended.
+ * Only requests sent to one named driver count: open requests have no "offered to" record, so they are left out.
+ * A request the rider cancelled before the driver answered is not counted either way.
+ */
+const acceptanceFor = async (driverId, db = prisma, now = new Date()) => {
+  const where = { notes: { startsWith: `TARGETED:${driverId}` }, createdAt: { gte: new Date(now.getTime() - ACCEPTANCE_WINDOW_DAYS * 86400000) } };
+  const [accepted, declined, timedOut] = await Promise.all([
+    db.ride.count({ where: { ...where, driverId } }),
+    db.ride.count({ where: { ...where, driverId: null, status: 'CANCELLED', cancellationReason: REASONS.DRIVER_DECLINED } }),
+    db.ride.count({ where: { ...where, driverId: null, status: 'CANCELLED', cancellationReason: REASONS.DRIVER_TIMEOUT } }),
+  ]);
+  return { accepted, declined, timedOut, windowDays: ACCEPTANCE_WINDOW_DAYS, rate: acceptancePercent({ accepted, declined, timedOut }) };
+};
+
+module.exports = { acceptancePercent, acceptanceFor, ACCEPTANCE_WINDOW_DAYS, targetedDriverId, isTargetedAtOther, releaseUnansweredRide, REASONS };

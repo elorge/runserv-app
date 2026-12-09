@@ -17,6 +17,7 @@ import { useBiometric }    from '../../hooks/useBiometric';
 import { BrandMark, Glow, AuthHead, HeroCard, PrimaryButton } from '../../components/auth/AuthKit';
 import { authAPI }         from '../../services/api';
 import GoogleSignInButton  from '../../components/GoogleSignInButton';
+import { clearPendingEarnRole } from '../../services/earnerSignup';
 
 const { width, height } = Dimensions.get('window');
 const LOGO = require('../../../assets/runserv_dark.png');
@@ -167,6 +168,8 @@ export default function LoginScreen({ navigation }) {
 // ── Login handler — UPDATED to catch verification block + prevent double-submit ──
   const handleGoogle = async (idToken) => {
     setLoading(true);
+    await clearPendingEarnRole();   // signing in here is not the "register as a driver" flow
+
     const res = await loginWithGoogle(idToken);
     setLoading(false);
     if (!res.success) Alert.alert(t('login.loginFailedTitle'), res.message);
@@ -182,6 +185,7 @@ export default function LoginScreen({ navigation }) {
       return;
     }
 
+    clearPendingEarnRole();   // a password sign-in is never the "register as a driver with Google" flow
     // Reset banner on every fresh attempt
     setVerificationBlocked(false);
     setLoading(true);

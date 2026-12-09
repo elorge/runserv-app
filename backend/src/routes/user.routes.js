@@ -16,6 +16,8 @@ router.post('/apply-to-earn', [
   body('role').isIn(['DRIVER', 'DELIVERY_PARTNER']).withMessage('Choose driver or courier'),
 ], userController.applyToEarn);
 
+router.post('/withdraw-earner-application', userController.withdrawEarnerApplication);
+
 router.put('/profile', [
   body('firstName')
     .optional({ checkFalsy: true }).trim()

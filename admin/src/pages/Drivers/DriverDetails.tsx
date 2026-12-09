@@ -9,6 +9,7 @@ import { driversAPI } from '@/services/api/drivers';
 import { getDriverDocDefs } from './DriverApproval';
 import { Driver } from '@/types';
 import { Card, Button, Badge, FleetBadge, Spinner, Alert } from '@/components/common';
+import ReturnToCustomer from '@/components/ReturnToCustomer';
 import { formatDate, formatDateTime } from '@/utils/helpers';
 import { formatMoney } from '@/utils/money';
 import toast from 'react-hot-toast';
@@ -176,6 +177,8 @@ const DriverDetails: React.FC = () => {
               </div>
             </Alert>
           )}
+
+          <ReturnToCustomer userId={user.id} isApproved={!!driver.isApproved} onDone={() => navigate('/drivers')} />
 
           {/* Recent rides */}
           {recentRides.length > 0 && (

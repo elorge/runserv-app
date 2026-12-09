@@ -1610,7 +1610,8 @@
     "profile": "Profil",
     "dashboard": "Panel",
     "earnings": "Kazançlar",
-    "deliveries": "Teslimatlar"
+    "deliveries": "Teslimatlar",
+    "requests": "Talepler"
   },
   "txStatus": {
     "approved": "Onaylandı",
@@ -1646,5 +1647,60 @@
     "afterLinking": "Eşleştirildikten sonra filo aracındaki yolculuk ve teslimatların ödemesi Runserv cüzdanınıza değil filonuza yapılır. Filonuz size, onunla yaptığınız anlaşmaya göre ödeme yapar.",
     "onlyOnce": "Bu kodu yalnızca kendi filo sahibinize verin. Kodu bilen herkes süresi dolana kadar sizi kendi filosuna bağlayabilir; bu yüzden herkese açık paylaşmayın.",
     "errorTitle": "Kod oluşturulamadı"
+  },
+  "earnerHome": {
+    "greeting_morning": "Günaydın,",
+    "greeting_afternoon": "Tünaydın,",
+    "greeting_evening": "İyi akşamlar,",
+    "online": "Çevrimiçi",
+    "offline": "Çevrimdışı",
+    "status": "Durum",
+    "onlineSince": "Çevrimiçi olduğunuz saat",
+    "todaysEarnings": "Bugünkü kazanç",
+    "paidToFleet": "Filonuza ödendi",
+    "fleetNote": "Filonuza ödenen {{count}} filo yolculuğu",
+    "trips": "Yolculuk",
+    "deliveriesLabel": "Teslimat",
+    "viewEarnings": "Kazançları gör",
+    "incomingRequests": "Gelen talepler",
+    "seeAll": "Tümünü gör",
+    "rideRequest": "Yolculuk talebi",
+    "deliveryRequest": "Teslimat talebi",
+    "accept": "Kabul et",
+    "decline": "Reddet",
+    "noRequests": "Şu anda talep yok. Çevrimiçi kalın, size haber vereceğiz.",
+    "goOnlineForRequests": "Talep almak için çevrimiçi olun.",
+    "modeRide": "Yolculuk",
+    "modeDeliveries": "Teslimatlar",
+    "rating": "Puan",
+    "completed": "Tamamlanan",
+    "acceptance": "Kabul oranı",
+    "completion": "Tamamlama oranı",
+    "walletBalance": "Cüzdan bakiyesi",
+    "topUp": "Yükle",
+    "withdraw": "Çek",
+    "km": "{{km}} km",
+    "notifications": "Bildirimler",
+    "profile": "Profil",
+    "expandMap": "Haritayı genişlet",
+    "collapseMap": "Haritayı daralt",
+    "recenter": "Konumuma git",
+    "requestsTitle": "Talepler"
+  },
+  "earnerSignup": {
+    "eyebrow": "Neredeyse bitti",
+    "settingUpTitle": "{{role}} hesabınız hazırlanıyor",
+    "settingUpBody": "Başvurunuzu başlatırken lütfen bekleyin.",
+    "failedTitle": "Kurulum tamamlanamadı",
+    "failedBody": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
+    "tryAgain": "Tekrar dene",
+    "chooseAgain": "Başka seçim yap",
+    "signOut": "Çıkış yap",
+    "driver": "sürücü",
+    "courier": "kurye"
+  },
+  "google": {
+    "or": "veya",
+    "continue": "Google ile devam et"
   }
 }

@@ -11,6 +11,7 @@ const notificationService = require('../services/notification.service');
 const paymentService = require('../services/payment.service');
 const { logActivity } = require('../utils/auditLog');
 const { formatMoney } = require('../utils/currency');
+const dispatch = require('../services/rideDispatch.service');
 const { getCountryForUser } = require('../services/country.service');
 const countrySettingsService = require('../services/countrySettings.service');
 const orangeService = require('../services/orange.service');
@@ -420,6 +421,8 @@ exports.getStats = async (req, res) => {
     prisma.ride.count({ where: { driverId: req.user.id } }),
   ]);
 
+  const offers = await dispatch.acceptanceFor(req.user.id);
+
   const ratings = await prisma.rating.findMany({
     where: { ride: { driverId: req.user.id } },
   });
@@ -436,7 +439,11 @@ exports.getStats = async (req, res) => {
       cancelledRides,
       rating: profile.rating.toFixed(2),
       totalRatings: ratings.length,
-      acceptanceRate:
+      // Real acceptance: of the requests sent to this driver in the last 90 days, the share they took. null = none answered yet.
+      acceptanceRate: offers.rate,
+      acceptanceOffers: { accepted: offers.accepted, declined: offers.declined, timedOut: offers.timedOut, windowDays: offers.windowDays },
+      // The old figure (rides completed out of rides taken) is kept under its honest name.
+      completionRate:
         totalRides > 0 ? ((completedRides / totalRides) * 100).toFixed(2) : '0.00',
       cancellationRate:
         totalRides > 0 ? ((cancelledRides / totalRides) * 100).toFixed(2) : '0.00',
