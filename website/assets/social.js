@@ -1,6 +1,6 @@
 // Social icons. ONE place to edit: paste each profile address below (leave "" to hide that icon).
 // Every page shows the icons that have an address, in the footer, wherever <div data-social> appears.
-window.RS_SOCIAL = Object.assign({ instagram: "", x: "", facebook: "", linkedin: "", youtube: "", tiktok: "" }, window.RS_SOCIAL || {});
+window.RS_SOCIAL = Object.assign({ instagram: "https://www.instagram.com/runserv", x: "https://x.com/runserv", facebook: "https://www.facebook.com/runserv", linkedin: "https://www.linkedin.com/company/runserv", youtube: "https://www.youtube.com/@runserv", tiktok: "https://www.tiktok.com/@runserv" }, window.RS_SOCIAL || {});
 (function () {
   var S = window.RS_SOCIAL, NS = "http://www.w3.org/2000/svg";
   var ICONS = {
