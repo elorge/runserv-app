@@ -801,7 +801,7 @@ const cancelPendingRide = async () => {
               </View>
               <View style={[s.confirmCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
                 {selectedDriver.vehiclePhotoUrl ? (
-                  <Image source={{ uri: selectedDriver.vehiclePhotoUrl }} style={s.confirmCarPhoto} resizeMode="cover" accessibilityLabel="Car photo" />
+                  <Image source={{ uri: selectedDriver.vehiclePhotoUrl }} style={s.confirmCarPhoto} resizeMode="cover" accessibilityLabel={t('ui.RequestRideScreen.carPhoto')} />
                 ) : null}
                 <View style={s.confirmDriver}>
                   {selectedDriver.profileImage ? (

@@ -2035,5 +2035,408 @@
   "google": {
     "or": "or",
     "continue": "Continue with Google"
+  },
+  "ui": {
+    "ErrorBoundary": {
+      "somethingWentWrong": "Something went wrong",
+      "tryAgain": "Try again"
+    },
+    "HandoverCodeCard": {
+      "handOverCodeEmailedNotice": "Hand-over code emailed notice",
+      "handOverCodeCard": "Hand-over code card",
+      "theRecipientGivesThisCode": "The recipient gives this code to the courier when the parcel arrives. Only tell the recipient."
+    },
+    "LocationPickerSheet": {
+      "search": "Search",
+      "map": "Map",
+      "placePinOnMap": "Place pin on map",
+      "dragTheMapToSet": "Drag the map to set your exact location",
+      "searchForALocation": "Search for a location",
+      "typeAnAddressLandmarkOr": "Type an address, landmark, or area",
+      "keepTypingToSeeResults": "Keep typing to see results…",
+      "tryADifferentSearchOr": "Try a different search or use the map pin"
+    },
+    "MomoPayModal": {
+      "enterAValidMtnNumber": "Enter a valid MTN number.",
+      "weHaveNotSeenYour": "We have not seen your approval yet. Approve the prompt on your phone, then tap “Check again”.",
+      "stillWaitingForYourApproval": "Still waiting for your approval.",
+      "payWithMtnMomo": "Pay with MTN MoMo",
+      "mtnPhoneNumber": "MTN phone number",
+      "approveThePaymentPromptOn": "Approve the payment prompt on your phone…"
+    },
+    "OrgBilledStrip": {
+      "noWalletBalanceNeededDon": "No wallet balance needed. Don’t collect cash — you’re paid with the company’s monthly settlement."
+    },
+    "OrgEarningsCard": {
+      "companyRides": "Company rides",
+      "paidMonthlyAfterEachCompany": "Paid monthly, after each company settles its invoice",
+      "comingToYourWallet": "COMING TO YOUR WALLET",
+      "alreadyPaid": "ALREADY PAID",
+      "monthlyPayouts": "MONTHLY PAYOUTS"
+    },
+    "PayLaterBanner": {
+      "bestRate": "Best rate",
+      "rideNowPayLater": "Ride now, pay later"
+    },
+    "PayerSelector": {
+      "myself": "Myself",
+      "requestWeekendAccess": "Request weekend access →"
+    },
+    "PaymentSelector": {
+      "paymentMethod": "PAYMENT METHOD",
+      "payNow": "PAY NOW",
+      "afterYouBookWeLl": "After you book, we'll ask for your MTN number and send a prompt to approve on your phone.",
+      "completePayment": "Complete Payment",
+      "completePayment2": "Complete Payment 💳",
+      "verifyConfirm": "Verify & Confirm",
+      "iVePaidConfirm": "I've Paid — Confirm"
+    },
+    "ProofOfDeliveryPanel": {
+      "cameraPermissionIsOffAllow": "Camera permission is off. Allow it in Settings to take the proof photo.",
+      "reportFailedDelivery": "Report failed delivery?",
+      "theParcelGoesBackTo": "The parcel goes back to the sender. This cannot be undone.",
+      "goBack": "Go back",
+      "report": "Report",
+      "proofPhotoPreview": "Proof photo preview",
+      "youCanNowMarkThe": "You can now mark the parcel as delivered.",
+      "deliveryFailedReturnToSender": "Delivery failed: return to sender",
+      "parcelReturnedToSender": "Parcel returned to sender",
+      "deliveryLocked": "Delivery locked",
+      "tooManyWrongCodesContact": "Too many wrong codes. Contact Runserv support to continue or report a failed delivery.",
+      "askTheRecipientForTheir": "Ask the recipient for their 6-digit code, then take a photo of the hand-over.",
+      "recipientCode": "Recipient code",
+      "reviewHandOver": "Review hand-over",
+      "confirmHandOver": "Confirm hand-over",
+      "couldNotDeliverTheParcel": "Could not deliver the parcel?",
+      "noteForSupportOptional": "Note for support (optional)",
+      "note": "Note",
+      "reportFailedDelivery2": "Report failed delivery",
+      "backToCodeEntry": "Back to code entry"
+    },
+    "RideDeliveryShared": {
+      "placePinOnMap": "Place pin on map",
+      "dragTheMapToSet": "Drag the map to set your exact location",
+      "searchForALocation": "Search for a location",
+      "typeAnAddressLandmarkOr": "Type an address, landmark, or area",
+      "keepTypingToSeeResults": "Keep typing to see results…",
+      "noResultsFound": "No results found",
+      "tryADifferentSearchOr": "Try a different search or use the map pin"
+    },
+    "ApplyToEarn": {
+      "application": "Application",
+      "thereIsOneLastStep": "There is one last step, in the Runserv Driver app. Sign in there with the same email or phone and password, then add your vehicle and documents. We review them and tell you when you are approved.",
+      "getRunservDriver": "Get Runserv Driver",
+      "youCanKeepBookingRides": "You can keep booking rides and sending packages in this app as usual.",
+      "sameAccountSameSignIn": "Same account, same sign-in. You will add your vehicle and documents next, and you can only take jobs once we approve you.",
+      "startMyApplication": "Start my application"
+    },
+    "AuthContext": {
+      "signedOut": "Signed Out",
+      "couldNotSignYouIn": "Could not sign you in. Please try again.",
+      "weCouldNotSaveYour": "We could not save your verification securely on this device. Nothing was lost: please try again.",
+      "yourAccountWasCreatedBut": "Your account was created but we could not sign you in. Please sign in with your email and password."
+    },
+    "AppNavigator": {
+      "loading": "Loading…"
+    },
+    "AddPhoneScreen": {
+      "couldNotSendTheCode": "Could not send the code",
+      "wrongCode": "Wrong code",
+      "useADifferentNumber": "Use a different number",
+      "signOut": "Sign out"
+    },
+    "LoginScreen": {
+      "signInFasterNextTime": "Sign in faster next time without typing your password.",
+      "notNow": "Not Now",
+      "enable": "Enable",
+      "emailSent": "Email Sent ✉️",
+      "couldNotSend": "Could not send",
+      "email": "Email",
+      "password": "Password"
+    },
+    "RegisterScreen": {
+      "iHaveReadAndAgree": "I have read and agree",
+      "closeWithoutAgreeing": "Close without agreeing",
+      "youAlreadyHaveAnAccount": "You already have an account",
+      "signIn": "Sign in",
+      "checkYourEmail": "Check Your Email 📧",
+      "read": "Read"
+    },
+    "TripPlannerScreen": {
+      "pickupMapOrMyLocation": "Pickup: map or my location",
+      "destinationMap": "Destination: map",
+      "weightInKg": "Weight in kg",
+      "parcelWeightInKilograms": "Parcel weight in kilograms",
+      "bookWithoutAnAccount": "Book without an account"
+    },
+    "WrongAppScreen": {
+      "wantToDriveOrDeliver": "Want to drive or deliver?",
+      "signOut": "Sign out"
+    },
+    "ApplyToEarnScreen": {
+      "back": "Back",
+      "earnWithRunserv": "EARN WITH RUNSERV",
+      "ownACarBikeOr": "Own a car, bike or van?",
+      "applyToBeARunserv": "Apply to be a Runserv driver and earn on your own schedule. You use the account you already have."
+    },
+    "HistoryScreen": {
+      "completed": "Completed",
+      "total": "Total",
+      "spent": "Spent",
+      "delivered": "Delivered"
+    },
+    "HomeScreen": {
+      "signOut": "Sign Out"
+    },
+    "MyOrganisationScreen": {
+      "organisationNotFound": "Organisation not found",
+      "couldNotSendRequest": "Could not send request",
+      "cancelRequest": "Cancel request?",
+      "youCanSendANew": "You can send a new one any time.",
+      "keepIt": "Keep it",
+      "cancelRequest2": "Cancel request",
+      "leaveOrganisation": "Leave organisation?",
+      "youWillNoLongerBe": "You will no longer be able to ride on the company account.",
+      "stay": "Stay",
+      "leave": "Leave",
+      "cannotLeave": "Cannot leave",
+      "requestSent": "Request sent",
+      "yourCompanyAdminWillApprove": "Your company admin will approve or decline it. You’ll get a notification.",
+      "myOrganisation": "My organisation",
+      "rideOnYourCompany": "Ride on your company",
+      "askYourCompanyToList": "Ask your company to list you on Runserv with your staff ID. Once your HR approves, you can book rides and deliveries and your company pays — no cash, no expense claims. You stay a normal Runserv customer.",
+      "companyRidesAreSwitchedOff": "Company rides are switched off for you. Your Runserv account works as normal — pay for rides yourself, or join another organisation below.",
+      "checkYourDetailsWithYour": "Check your details with your company admin and send a new request below.",
+      "organisationCode": "ORGANISATION CODE",
+      "find": "Find",
+      "askYourCompanyAdminFor": "Ask your company admin for the code.",
+      "yourStaffId": "YOUR STAFF ID",
+      "theIdYourCompanyGave": "The ID your company gave you, so HR can match you to their staff records.",
+      "sendRequest": "Send request",
+      "waitingForApproval": "Waiting for approval",
+      "ridingOn": "RIDING ON",
+      "signInToYourOrganisation": "Sign in to your organisation’s web dashboard with this email to manage staff, approvals and costs.",
+      "tripsWaitingForYourManager": "TRIPS WAITING FOR YOUR MANAGER",
+      "thisMonth": "THIS MONTH",
+      "whenYouCanRideOn": "WHEN YOU CAN RIDE ON THE COMPANY",
+      "mondayFriday": "Monday – Friday",
+      "saturdaySunday": "Saturday / Sunday",
+      "requestAWeekendDay": "REQUEST A WEEKEND DAY",
+      "whyDoYouNeedTo": "Why do you need to ride? (e.g. Client event, Lekki)",
+      "yourWeekendRequests": "YOUR WEEKEND REQUESTS",
+      "yourCompanyTripsThisMonth": "YOUR COMPANY TRIPS THIS MONTH",
+      "leaveOrganisation2": "Leave organisation"
+    },
+    "NearbyDriversScreen": {
+      "carPhoto": "Car photo",
+      "reviewConfirm": "Review & Confirm",
+      "findingDriversNearYou": "Finding drivers near you…",
+      "someDriversHaveFloorRates": "Some drivers have floor rates"
+    },
+    "NearbyPartnersScreen": {
+      "reviewConfirm": "Review & Confirm",
+      "weEmailThemTheHand": "We email them the hand-over code",
+      "estTime": "Est. time",
+      "finalFeeMayVaryBased": "Final fee may vary based on actual distance and time. Payment is cash on delivery unless otherwise agreed.",
+      "findingCouriersNearYou": "Finding couriers near you…"
+    },
+    "PayLaterOfferScreen": {
+      "enterYour10DigitAccount": "Enter your 10-digit account number. Check it for typing mistakes.",
+      "back": "Back",
+      "rideNowPayLater": "Ride now, pay later",
+      "youAreEligible": "You are eligible",
+      "theBankIsReviewingYour": "The bank is reviewing your request. This can take a few minutes. We will notify you, and you can leave this screen.",
+      "notEligibleRightNow": "Not eligible right now",
+      "s10DigitAccountNumber": "10-digit account number",
+      "accountNumber": "Account number",
+      "code": "Code",
+      "oneTimeCode": "One-time code",
+      "bookARide": "Book a ride",
+      "verify": "Verify",
+      "useADifferentAccount": "Use a different account"
+    },
+    "RequestDeliveryScreen": {
+      "contactPackage": "CONTACT & PACKAGE",
+      "weEmailThemTheHand": "We email them the hand-over code"
+    },
+    "RequestRideScreen": {
+      "carPhoto": "Car photo"
+    },
+    "RideTrackingScreen": {
+      "shareRideDetailsWithA": "Share ride details with a trusted contact for safety"
+    },
+    "WalletScreen": {
+      "viewFullHistoryWithDate": "View full history with date filter & export"
+    },
+    "ActiveRideScreen": {
+      "iVeArrivedAtPickup": "I've Arrived at Pickup"
+    },
+    "DriverDocumentsScreen": {
+      "uploadClearUnobstructedPhotosO": "Upload clear, unobstructed photos of each document to speed up approval.",
+      "couldNotOpen": "Could not open",
+      "pleaseTryAgain": "Please try again.",
+      "documentsAreStoredSecurelyAnd": "Documents are stored securely and only reviewed by our admin team. You will receive a notification once your application is approved."
+    },
+    "EarningsScreen": {
+      "export": "& Export",
+      "fullHistoryDateFilterPdf": "Full history · date filter · PDF export"
+    },
+    "IncomingRideQueueScreen": {
+      "checkingWallet": "Checking wallet…",
+      "timerExpiredRideMayStill": "Timer expired — ride may still be available. Try accepting!",
+      "highestPayingRidesAreShown": "Highest-paying rides are shown first. Tap any card to see full details.",
+      "newRideRequestsWillAppear": "New ride requests will appear here",
+      "acceptingRide": "Accepting ride…"
+    },
+    "GuestConfirmScreen": {
+      "confirmBooking": "Confirm booking",
+      "service": "Service",
+      "vehicle": "Vehicle",
+      "pickup": "Pickup",
+      "distance": "Distance",
+      "fare": "Fare",
+      "payment": "Payment",
+      "theFareIsThePrice": "The fare is the price we quoted for this route. You will get a booking reference and can share the tracking link on the next screen.",
+      "eGDocumentsAPhone": "e.g. Documents, a phone charger",
+      "whoReceivesIt": "Who receives it",
+      "theCourierMayCallThis": "The courier may call this number",
+      "weEmailThemTheHand": "We email them the hand-over code and tracking link",
+      "theRecipientGivesTheCourier": "The recipient gives the courier this code when the parcel arrives. It goes to the recipient, not to you.",
+      "soTheDriverKnowsWho": "So the driver knows who to look for",
+      "yourName": "Your name",
+      "gateColourLandmark": "Gate colour, landmark…",
+      "note": "Note",
+      "getAFreshPrice": "Get a fresh price",
+      "pleaseContactRunservSupportFro": "Please contact Runserv support from the app’s Help section."
+    },
+    "GuestConvertScreen": {
+      "yourPhoneVerificationHasEnded": "Your phone verification has ended. Verify your number again to create an account.",
+      "createYourAccount": "Create your account",
+      "createAccount": "Create account",
+      "keepYourTripsInOne": "Keep your trips in one place, rebook faster and top up a wallet. Your verified number and this booking move to your account. You can skip this."
+    },
+    "GuestStatusScreen": {
+      "cancelThisBooking": "Cancel this booking?",
+      "youCanBookAgainAny": "You can book again any time.",
+      "keepBooking": "Keep booking",
+      "cancelBooking": "Cancel booking",
+      "yourBooking": "Your booking",
+      "yourPhoneVerificationHasEnded": "Your phone verification has ended",
+      "verifyAgainToSeeThis": "Verify again to see this booking. Your booking is not affected.",
+      "verifyAgain": "Verify again",
+      "weCouldNotFindThis": "We could not find this booking",
+      "itMayBelongToA": "It may belong to a different phone number.",
+      "planATrip": "Plan a trip",
+      "noConnectionShowingTheLast": "No connection. Showing the last update; retrying…",
+      "yourVerificationHasEndedSo": "Your verification has ended, so updates have stopped. Your booking is unaffected: verify again to see it.",
+      "theyGiveItToThe": "They give it to the courier on delivery. For their safety, you do not see the code.",
+      "reference": "Reference",
+      "pickup": "Pickup",
+      "destination": "Destination",
+      "fare": "Fare",
+      "theRecipientAlsoGetsThis": "The recipient also gets this. They give it to the courier on delivery. Do not share it with anyone else.",
+      "trackingLink": "TRACKING LINK",
+      "theLinkIsTurnedOff": "The link is turned off. Create a new one to share your trip again.",
+      "createANewLink": "Create a new link",
+      "anyoneWithTheLinkCan": "Anyone with the link can see this trip’s status and the vehicle. They cannot see your phone number.",
+      "shareLink": "Share link",
+      "turnOff": "Turn off",
+      "planAnotherTrip": "Plan another trip",
+      "createAFreeAccountTo": "Create a free account to keep your trips"
+    },
+    "GuestVerifyScreen": {
+      "verifyYourEmail": "Verify your email",
+      "sendCode": "Send code",
+      "verifyAndContinue": "Verify and continue",
+      "emailAddress": "EMAIL ADDRESS",
+      "emailAddress2": "Email address",
+      "contactPhoneNumber": "CONTACT PHONE NUMBER",
+      "phoneNumber": "Phone number",
+      "verificationCode": "Verification code",
+      "signIn": "Sign in",
+      "weUseYourEmailOnly": "We use your email only to verify you, and your phone only to coordinate this booking."
+    },
+    "LocationPickerScreen": {
+      "back": "Back",
+      "useMyCurrentLocation": "Use my current location",
+      "usedOnceToFillThis": "Used once to fill this box. We do not track you.",
+      "searchAnAddressOrPlace": "Search an address or place",
+      "noPlacesFoundTryA": "No places found. Try a nearby landmark, or switch to “Pin on map”.",
+      "moveTheMapSoThe": "Move the map so the pin sits on the exact spot.",
+      "findingTheAddress": "Finding the address…",
+      "openSettings": "Open settings",
+      "confirmLocation": "Confirm location"
+    },
+    "guestUi": {
+      "back": "Back"
+    },
+    "ActiveDeliveryScreen": {
+      "noConnectionToRunservWe": "No connection to Runserv. We could not confirm whether the delivery was completed. Check your network, then open Mark as delivered and try again."
+    },
+    "PartnerDocumentsScreen": {
+      "insuranceCertificate": "Insurance Certificate",
+      "thirdPartyOrComprehensiveInsur": "Third-party or comprehensive insurance",
+      "roadWorthinessCert": "Road Worthiness Cert",
+      "issuedByMvaaOrYour": "Issued by MVAA or your state agency",
+      "couldNotOpen": "Could not open",
+      "pleaseTryAgain": "Please try again."
+    },
+    "ProfileScreen": {
+      "chooseVerificationMethod": "Choose verification method",
+      "anOtpWillBeSent": "An OTP will be sent to confirm setup.",
+      "email": "Email",
+      "yourRatings": "YOUR RATINGS",
+      "noRatingsYet": "No ratings yet",
+      "ratingsFromCustomersWillAppear": "Ratings from customers will appear here",
+      "recentReviews": "RECENT REVIEWS",
+      "signOut": "Sign Out",
+      "areYouSure": "Are you sure?",
+      "s2faEnabled": "2FA Enabled",
+      "twoFactorAuthenticationIsOn": "Two-factor authentication is on. From now on, you'll get a code by email each time you log in.",
+      "s2faDisabled": "2FA Disabled",
+      "twoFactorAuthenticationHasBeen": "Two-factor authentication has been turned off.",
+      "notAvailable": "Not Available",
+      "biometricAuthenticationIsNotSe": "Biometric authentication is not set up on this device. Please enable it in your device settings first.",
+      "failed": "Failed",
+      "couldNotEnableBiometricLogin": "Could not enable biometric login. Please try again.",
+      "disableBiometricLogin": "Disable Biometric Login",
+      "youWillNeedToEnter": "You will need to enter your password to sign in next time.",
+      "disable": "Disable",
+      "somethingWentWrongPleaseTry": "Something went wrong. Please try again.",
+      "profile": "Profile",
+      "rides": "Rides",
+      "packages": "Packages",
+      "wallet": "Wallet ›",
+      "rating": "Rating",
+      "earned": "Earned ›",
+      "personalInformation": "PERSONAL INFORMATION",
+      "memberSince": "MEMBER SINCE",
+      "vehicleDocuments": "VEHICLE & DOCUMENTS",
+      "licence": "Licence",
+      "registration": "Registration",
+      "insurance": "Insurance",
+      "accountUnderReviewApprovalTake": "Account under review — approval takes 24–48 hours.",
+      "vehicleType": "VEHICLE TYPE",
+      "idDocument": "ID Document",
+      "vehiclePhoto": "Vehicle Photo",
+      "awaitingApprovalUploadYourId": "Awaiting approval. Upload your ID to speed up the process.",
+      "myOrganisation": "My organisation"
+    },
+    "guestAuth": {
+      "missingVerificationSession": "Missing verification session.",
+      "invalidVerificationSession": "Invalid verification session.",
+      "thisNumberAlreadyHasAn": "This number already has an account. Please sign in.",
+      "yourVerificationHasExpiredPlea": "Your verification has expired. Please verify again."
+    },
+    "orgErrors": {
+      "managerApprovalNeeded": "Manager approval needed",
+      "notNow": "Not now",
+      "payMyself": "Pay myself",
+      "askMyManager": "Ask my manager",
+      "sent": "Sent",
+      "yourManagerHasBeenAsked": "Your manager has been asked to approve this trip.",
+      "couldNotSendTheRequest": "Could not send the request",
+      "canTUseTheCompany": "Can’t use the company account for this trip"
+    }
   }
 }

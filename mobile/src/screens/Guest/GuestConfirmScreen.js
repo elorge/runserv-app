@@ -13,9 +13,11 @@ import { secondsLeft, formatKm, formatMinutes } from '../../utils/guestPlanner';
 import { formatMoneyFor } from '../../utils/tripEstimate';
 import { Screen, Cta, Msg, Row, ui } from './guestUi';
 
+import { useTranslation } from 'react-i18next';
 const VEHICLE = { CAR: 'Car', MOTORCYCLE: 'Bike', VAN: 'Van', TRICYCLE: 'Keke' };
 
 export default function GuestConfirmScreen({ navigation, route }) {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const { endGuestSession } = useAuth();
   const b = route.params?.bundle || {};
@@ -80,7 +82,7 @@ export default function GuestConfirmScreen({ navigation, route }) {
   );
 
   return (
-    <Screen theme={theme} title="Confirm booking" onBack={() => navigation.goBack()}
+    <Screen theme={theme} title={t('ui.GuestConfirmScreen.confirmBooking')} onBack={() => navigation.goBack()}
       footer={(
         <>
           <Cta theme={theme} label={isParcel ? `Book courier · ${fare}` : `Book ride · ${fare}`} onPress={submit} busy={busy} disabled={!b.quote || left <= 0 || busy} />
@@ -89,23 +91,23 @@ export default function GuestConfirmScreen({ navigation, route }) {
       )}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}>
         <View style={[ui.card, { borderColor: theme.border, backgroundColor: theme.backgroundAlt }]}>
-          <Row theme={theme} label="Service" value={isParcel ? 'Parcel delivery' : 'Ride'} />
-          <Row theme={theme} label="Vehicle" value={VEHICLE[b.vehicleType] || b.vehicleType || ''} />
-          <Row theme={theme} label="Pickup" value={b.pickup?.label} />
+          <Row theme={theme} label={t('ui.GuestConfirmScreen.service')} value={isParcel ? 'Parcel delivery' : 'Ride'} />
+          <Row theme={theme} label={t('ui.GuestConfirmScreen.vehicle')} value={VEHICLE[b.vehicleType] || b.vehicleType || ''} />
+          <Row theme={theme} label={t('ui.GuestConfirmScreen.pickup')} value={b.pickup?.label} />
           <Row theme={theme} label={isParcel ? 'Drop-off' : 'Destination'} value={b.destination?.label} />
-          {b.distanceM ? <Row theme={theme} label="Distance" value={`${formatKm(b.distanceM)} · ≈ ${formatMinutes(b.durationS)}`} /> : null}
-          <Row theme={theme} label="Fare" value={fare} />
-          <Row theme={theme} label="Payment" value={isParcel ? 'Cash to the courier' : 'Cash to the driver'} />
+          {b.distanceM ? <Row theme={theme} label={t('ui.GuestConfirmScreen.distance')} value={`${formatKm(b.distanceM)} · ≈ ${formatMinutes(b.durationS)}`} /> : null}
+          <Row theme={theme} label={t('ui.GuestConfirmScreen.fare')} value={fare} />
+          <Row theme={theme} label={t('ui.GuestConfirmScreen.payment')} value={isParcel ? 'Cash to the courier' : 'Cash to the driver'} />
         </View>
-        <Text style={{ color: theme.hint, fontSize: 12, marginBottom: 14 }}>The fare is the price we quoted for this route. You will get a booking reference and can share the tracking link on the next screen.</Text>
+        <Text style={{ color: theme.hint, fontSize: 12, marginBottom: 14 }}>{t('ui.GuestConfirmScreen.theFareIsThePrice')}</Text>
 
         {isParcel ? (
           <>
-            {f('description', 'WHAT IS IN THE PARCEL', { placeholder: 'e.g. Documents, a phone charger', maxLength: 120 })}
-            {f('recipientName', 'RECIPIENT NAME', { placeholder: 'Who receives it', maxLength: 60 })}
-            {f('recipientPhone', 'RECIPIENT PHONE', { placeholder: 'The courier may call this number', keyboardType: 'phone-pad', maxLength: 20, onChangeText: (v) => setParcel((p) => ({ ...p, recipientPhone: cleanPhoneInput(v) })) })}
-            {f('recipientEmail', 'RECIPIENT EMAIL', { placeholder: 'We email them the hand-over code and tracking link', keyboardType: 'email-address', autoCapitalize: 'none', autoCorrect: false, autoComplete: 'email', maxLength: 254 })}
-            <Text style={{ color: theme.hint, fontSize: 12, marginBottom: 10 }}>The recipient gives the courier this code when the parcel arrives. It goes to the recipient, not to you.</Text>
+            {f('description', 'WHAT IS IN THE PARCEL', { placeholder: t('ui.GuestConfirmScreen.eGDocumentsAPhone'), maxLength: 120 })}
+            {f('recipientName', 'RECIPIENT NAME', { placeholder: t('ui.GuestConfirmScreen.whoReceivesIt'), maxLength: 60 })}
+            {f('recipientPhone', 'RECIPIENT PHONE', { placeholder: t('ui.GuestConfirmScreen.theCourierMayCallThis'), keyboardType: 'phone-pad', maxLength: 20, onChangeText: (v) => setParcel((p) => ({ ...p, recipientPhone: cleanPhoneInput(v) })) })}
+            {f('recipientEmail', 'RECIPIENT EMAIL', { placeholder: t('ui.GuestConfirmScreen.weEmailThemTheHand'), keyboardType: 'email-address', autoCapitalize: 'none', autoCorrect: false, autoComplete: 'email', maxLength: 254 })}
+            <Text style={{ color: theme.hint, fontSize: 12, marginBottom: 10 }}>{t('ui.GuestConfirmScreen.theRecipientGivesTheCourier')}</Text>
             <TouchableOpacity onPress={() => setParcel((p) => ({ ...p, acknowledged: !p.acknowledged }))} accessibilityRole="checkbox" accessibilityState={{ checked: parcel.acknowledged }} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', marginBottom: 6 }}>
               <Ionicons name={parcel.acknowledged ? 'checkbox' : 'square-outline'} size={22} color={parcel.acknowledged ? theme.accent : theme.muted} />
               <Text style={{ color: theme.foreground, flex: 1, fontSize: 13 }}>This parcel contains no prohibited items{b.prohibited?.length ? ` (${b.prohibited.join('; ')})` : ''}.</Text>
@@ -116,17 +118,17 @@ export default function GuestConfirmScreen({ navigation, route }) {
 
         <Text style={[ui.label, { color: theme.hint, marginTop: 8 }]}>YOUR NAME (OPTIONAL)</Text>
         <View style={[ui.box, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}>
-          <TextInput value={contactName} onChangeText={setContactName} placeholder="So the driver knows who to look for" placeholderTextColor={theme.hint} style={[ui.input, { color: theme.foreground }]} accessibilityLabel="Your name" maxLength={40} editable={!busy} />
+          <TextInput value={contactName} onChangeText={setContactName} placeholder={t('ui.GuestConfirmScreen.soTheDriverKnowsWho')} placeholderTextColor={theme.hint} style={[ui.input, { color: theme.foreground }]} accessibilityLabel={t('ui.GuestConfirmScreen.yourName')} maxLength={40} editable={!busy} />
         </View>
         <Text style={[ui.label, { color: theme.hint }]}>NOTE FOR THE {isParcel ? 'COURIER' : 'DRIVER'} (OPTIONAL)</Text>
         <View style={[ui.box, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}>
-          <TextInput value={notes} onChangeText={setNotes} placeholder="Gate colour, landmark…" placeholderTextColor={theme.hint} style={[ui.input, { color: theme.foreground }]} accessibilityLabel="Note" maxLength={300} editable={!busy} />
+          <TextInput value={notes} onChangeText={setNotes} placeholder={t('ui.GuestConfirmScreen.gateColourLandmark')} placeholderTextColor={theme.hint} style={[ui.input, { color: theme.foreground }]} accessibilityLabel={t('ui.GuestConfirmScreen.note')} maxLength={300} editable={!busy} />
         </View>
 
-        {left === 0 ? <TouchableOpacity onPress={() => navigation.navigate('TripPlanner')} accessibilityRole="button"><Text style={{ color: theme.accent, fontWeight: '800' }}>Get a fresh price</Text></TouchableOpacity> : null}
+        {left === 0 ? <TouchableOpacity onPress={() => navigation.navigate('TripPlanner')} accessibilityRole="button"><Text style={{ color: theme.accent, fontWeight: '800' }}>{t('ui.GuestConfirmScreen.getAFreshPrice')}</Text></TouchableOpacity> : null}
         <Msg text={error?.text} theme={theme} />
         {error && actionLabel ? <TouchableOpacity onPress={onAction} accessibilityRole="button" style={{ marginTop: 10 }}><Text style={{ color: theme.accent, fontWeight: '800' }}>{actionLabel}</Text></TouchableOpacity> : null}
-        {error?.action === 'SUPPORT' ? <Text style={{ color: theme.muted, marginTop: 6 }}>Please contact Runserv support from the app’s Help section.</Text> : null}
+        {error?.action === 'SUPPORT' ? <Text style={{ color: theme.muted, marginTop: 6 }}>{t('ui.GuestConfirmScreen.pleaseContactRunservSupportFro')}</Text> : null}
       </ScrollView>
     </Screen>
   );

@@ -1,5 +1,4 @@
 {
-  "_comment": "Drafted translation, not yet reviewed by a native French speaker. Per the plan discussed earlier: generate with an API/service at build time, then have a native speaker (ideally one familiar with Francophone West Africa specifically, e.g. Côte d'Ivoire/Bénin usage) proofread before this ships to real users — especially anything involving money, legal terms, or safety features. Adding a new language: copy this file's key structure exactly, translate every value, then add an entry to SUPPORTED_LANGUAGES in i18n/index.js.",
   "profile": {
     "appearance": "APPARENCE",
     "dark": "Sombre",
@@ -84,6 +83,33 @@
     "getStarted": "Commencer",
     "haveAccount": "Vous avez déjà un compte ?",
     "signIn": "Se connecter"
+  },
+  "tripPreview": {
+    "hop": "Petit trajet",
+    "across": "Dans {{city}}",
+    "cross": "Entre villes",
+    "distance": "DISTANCE",
+    "seeRides": "Voir les courses et les prix",
+    "skip": "Passer, créer mon compte",
+    "getPass": "Obtenir ma carte d'embarquement",
+    "activate": "Activer et créer un compte",
+    "cheapest": "LE MOINS CHER",
+    "step1Eyebrow": "PLANIFIEZ VOTRE TRAJET",
+    "step1Title": "Où allez-vous aujourd'hui ?",
+    "step1Sub": "Faites glisser pour régler la distance. Aucun compte nécessaire, voyez simplement ce que cela coûterait.",
+    "step2Eyebrow": "CHOISISSEZ VOTRE COURSE",
+    "step2Title": "Comment voulez-vous voyager ?",
+    "step2Sub": "Les prix viennent directement de la grille tarifaire Runserv.",
+    "step3Eyebrow": "VOTRE CARTE D'EMBARQUEMENT",
+    "step3Title": "Votre trajet est prêt.",
+    "step3Sub": "Créez votre compte pour l'activer. Nous avons tout enregistré.",
+    "fineLive": "Estimation pour un trajet type. Votre tarif final est confirmé à la réservation.",
+    "fineOffline": "Estimation hors ligne. Votre tarif final est confirmé à la réservation.",
+    "notActivated": "Pas encore activée",
+    "estFare": "TARIF ESTIMÉ",
+    "resumeEyebrow": "VOTRE PASS EST ACTIF",
+    "resumeTitle": "Reprenez votre trajet là où vous l'avez laissé",
+    "resumeCta": "Choisir la destination et réserver"
   },
   "otp": {
     "eyebrowVerification": "VÉRIFICATION",
@@ -552,6 +578,8 @@
     "dropoff": "DESTINATION",
     "rideCancelledTitle": "Course annulée",
     "rideCancelledBody": "Votre course a été annulée.",
+    "driverDidNotAcceptTitle": "Le chauffeur n'a pas accepté",
+    "driverDidNotAcceptBody": "Ce chauffeur n'est pas disponible pour le moment. Veuillez en choisir un autre.",
     "ok": "OK",
     "noActiveRideFound": "Aucune course active trouvée.",
     "cancelRideTitle": "Annuler la course ?",
@@ -1690,33 +1718,6 @@
     "bannerWarning": "Un document du véhicule expire bientôt",
     "bannerSub": "Touchez pour voir pourquoi et quoi faire"
   },
-  "tripPreview": {
-    "hop": "Petit trajet",
-    "across": "Dans {{city}}",
-    "cross": "Entre villes",
-    "distance": "DISTANCE",
-    "seeRides": "Voir les courses et les prix",
-    "skip": "Passer, créer mon compte",
-    "getPass": "Obtenir ma carte d'embarquement",
-    "activate": "Activer et créer un compte",
-    "cheapest": "LE MOINS CHER",
-    "step1Eyebrow": "PLANIFIEZ VOTRE TRAJET",
-    "step1Title": "Où allez-vous aujourd'hui ?",
-    "step1Sub": "Faites glisser pour régler la distance. Aucun compte nécessaire, voyez simplement ce que cela coûterait.",
-    "step2Eyebrow": "CHOISISSEZ VOTRE COURSE",
-    "step2Title": "Comment voulez-vous voyager ?",
-    "step2Sub": "Les prix viennent directement de la grille tarifaire Runserv.",
-    "step3Eyebrow": "VOTRE CARTE D'EMBARQUEMENT",
-    "step3Title": "Votre trajet est prêt.",
-    "step3Sub": "Créez votre compte pour l'activer. Nous avons tout enregistré.",
-    "fineLive": "Estimation pour un trajet type. Votre tarif final est confirmé à la réservation.",
-    "fineOffline": "Estimation hors ligne. Votre tarif final est confirmé à la réservation.",
-    "notActivated": "Pas encore activée",
-    "estFare": "TARIF ESTIMÉ",
-    "resumeEyebrow": "VOTRE PASS EST ACTIF",
-    "resumeTitle": "Reprenez votre trajet là où vous l'avez laissé",
-    "resumeCta": "Choisir la destination et réserver"
-  },
   "locationSharing": {
     "title": "Partage de position",
     "loadError": "Impossible de charger vos paramètres de position",
@@ -2034,5 +2035,409 @@
   "google": {
     "or": "ou",
     "continue": "Continuer avec Google"
+  },
+  "_comment": "Drafted translation, not yet reviewed by a native French speaker. Per the plan discussed earlier: generate with an API/service at build time, then have a native speaker (ideally one familiar with Francophone West Africa specifically, e.g. Côte d'Ivoire/Bénin usage) proofread before this ships to real users — especially anything involving money, legal terms, or safety features. Adding a new language: copy this file's key structure exactly, translate every value, then add an entry to SUPPORTED_LANGUAGES in i18n/index.js.",
+  "ui": {
+    "ErrorBoundary": {
+      "somethingWentWrong": "Une erreur s'est produite",
+      "tryAgain": "Réessayer"
+    },
+    "HandoverCodeCard": {
+      "handOverCodeEmailedNotice": "Avis d'envoi du code de remise par e-mail",
+      "handOverCodeCard": "Carte du code de remise",
+      "theRecipientGivesThisCode": "Le destinataire donne ce code au coursier à l'arrivée du colis. Ne le communiquez qu'au destinataire."
+    },
+    "LocationPickerSheet": {
+      "search": "Rechercher",
+      "map": "Carte",
+      "placePinOnMap": "Placer une épingle sur la carte",
+      "dragTheMapToSet": "Faites glisser la carte pour définir votre position exacte",
+      "searchForALocation": "Rechercher un lieu",
+      "typeAnAddressLandmarkOr": "Saisissez une adresse, un repère ou un quartier",
+      "keepTypingToSeeResults": "Continuez à saisir pour voir les résultats…",
+      "tryADifferentSearchOr": "Essayez une autre recherche ou utilisez l'épingle sur la carte"
+    },
+    "MomoPayModal": {
+      "enterAValidMtnNumber": "Saisissez un numéro MTN valide.",
+      "weHaveNotSeenYour": "Nous n'avons pas encore vu votre approbation. Approuvez la demande sur votre téléphone, puis touchez « Vérifier à nouveau ».",
+      "stillWaitingForYourApproval": "Toujours en attente de votre approbation.",
+      "payWithMtnMomo": "Payer avec MTN MoMo",
+      "mtnPhoneNumber": "Numéro de téléphone MTN",
+      "approveThePaymentPromptOn": "Approuvez la demande de paiement sur votre téléphone…"
+    },
+    "OrgBilledStrip": {
+      "noWalletBalanceNeededDon": "Aucun solde de portefeuille requis. N'encaissez pas d'espèces : vous êtes payé via le règlement mensuel de l'entreprise."
+    },
+    "OrgEarningsCard": {
+      "companyRides": "Courses d'entreprise",
+      "paidMonthlyAfterEachCompany": "Payé chaque mois, une fois que chaque entreprise a réglé sa facture",
+      "comingToYourWallet": "BIENTÔT DANS VOTRE PORTEFEUILLE",
+      "alreadyPaid": "DÉJÀ PAYÉ",
+      "monthlyPayouts": "PAIEMENTS MENSUELS"
+    },
+    "PayLaterBanner": {
+      "bestRate": "Meilleur tarif",
+      "rideNowPayLater": "Roulez maintenant, payez plus tard"
+    },
+    "PayerSelector": {
+      "myself": "Moi-même",
+      "requestWeekendAccess": "Demander l'accès le week-end →"
+    },
+    "PaymentSelector": {
+      "paymentMethod": "MODE DE PAIEMENT",
+      "payNow": "PAYER MAINTENANT",
+      "afterYouBookWeLl": "Après la réservation, nous vous demanderons votre numéro MTN et enverrons une demande d'approbation sur votre téléphone.",
+      "completePayment": "Finaliser le paiement",
+      "completePayment2": "Finaliser le paiement 💳",
+      "verifyConfirm": "Vérifier et confirmer",
+      "iVePaidConfirm": "J'ai payé — confirmer"
+    },
+    "ProofOfDeliveryPanel": {
+      "cameraPermissionIsOffAllow": "L'accès à l'appareil photo est désactivé. Autorisez-le dans les Réglages pour prendre la photo de preuve.",
+      "reportFailedDelivery": "Signaler l'échec de la livraison ?",
+      "theParcelGoesBackTo": "Le colis retourne à l'expéditeur. Cette action est irréversible.",
+      "goBack": "Retour",
+      "report": "Signaler",
+      "proofPhotoPreview": "Aperçu de la photo de preuve",
+      "youCanNowMarkThe": "Vous pouvez maintenant marquer le colis comme livré.",
+      "deliveryFailedReturnToSender": "Livraison échouée : retour à l'expéditeur",
+      "parcelReturnedToSender": "Colis retourné à l'expéditeur",
+      "deliveryLocked": "Livraison verrouillée",
+      "tooManyWrongCodesContact": "Trop de codes erronés. Contactez le support Runserv pour continuer ou signaler un échec de livraison.",
+      "askTheRecipientForTheir": "Demandez au destinataire son code à 6 chiffres, puis prenez une photo de la remise.",
+      "recipientCode": "Code du destinataire",
+      "reviewHandOver": "Vérifier la remise",
+      "confirmHandOver": "Confirmer la remise",
+      "couldNotDeliverTheParcel": "Impossible de livrer le colis ?",
+      "noteForSupportOptional": "Note pour le support (facultatif)",
+      "note": "Note",
+      "reportFailedDelivery2": "Signaler l'échec de la livraison",
+      "backToCodeEntry": "Retour à la saisie du code"
+    },
+    "RideDeliveryShared": {
+      "placePinOnMap": "Placer une épingle sur la carte",
+      "dragTheMapToSet": "Faites glisser la carte pour définir votre position exacte",
+      "searchForALocation": "Rechercher un lieu",
+      "typeAnAddressLandmarkOr": "Saisissez une adresse, un repère ou un quartier",
+      "keepTypingToSeeResults": "Continuez à saisir pour voir les résultats…",
+      "noResultsFound": "Aucun résultat trouvé",
+      "tryADifferentSearchOr": "Essayez une autre recherche ou utilisez l'épingle sur la carte"
+    },
+    "ApplyToEarn": {
+      "application": "Candidature",
+      "thereIsOneLastStep": "Il reste une dernière étape, dans l'application Runserv Driver. Connectez-vous-y avec le même e-mail ou téléphone et le même mot de passe, puis ajoutez votre véhicule et vos documents. Nous les examinons et vous prévenons dès votre approbation.",
+      "getRunservDriver": "Obtenir Runserv Driver",
+      "youCanKeepBookingRides": "Vous pouvez continuer à réserver des courses et à envoyer des colis dans cette application comme d'habitude.",
+      "sameAccountSameSignIn": "Même compte, même connexion. Vous ajouterez ensuite votre véhicule et vos documents, et vous ne pourrez prendre des courses qu'une fois approuvé.",
+      "startMyApplication": "Commencer ma candidature"
+    },
+    "AuthContext": {
+      "signedOut": "Déconnecté",
+      "couldNotSignYouIn": "Impossible de vous connecter. Veuillez réessayer.",
+      "weCouldNotSaveYour": "Nous n'avons pas pu enregistrer votre vérification de façon sécurisée sur cet appareil. Rien n'est perdu : veuillez réessayer.",
+      "yourAccountWasCreatedBut": "Votre compte a été créé, mais nous n'avons pas pu vous connecter. Veuillez vous connecter avec votre e-mail et votre mot de passe."
+    },
+    "AppNavigator": {
+      "loading": "Chargement…"
+    },
+    "AddPhoneScreen": {
+      "couldNotSendTheCode": "Impossible d'envoyer le code",
+      "wrongCode": "Code incorrect",
+      "useADifferentNumber": "Utiliser un autre numéro",
+      "signOut": "Se déconnecter"
+    },
+    "LoginScreen": {
+      "signInFasterNextTime": "Connectez-vous plus vite la prochaine fois, sans saisir votre mot de passe.",
+      "notNow": "Pas maintenant",
+      "enable": "Activer",
+      "emailSent": "E-mail envoyé ✉️",
+      "couldNotSend": "Envoi impossible",
+      "email": "E-mail",
+      "password": "Mot de passe"
+    },
+    "RegisterScreen": {
+      "iHaveReadAndAgree": "J'ai lu et j'accepte",
+      "closeWithoutAgreeing": "Fermer sans accepter",
+      "youAlreadyHaveAnAccount": "Vous avez déjà un compte",
+      "signIn": "Se connecter",
+      "checkYourEmail": "Vérifiez vos e-mails 📧",
+      "read": "Lire"
+    },
+    "TripPlannerScreen": {
+      "pickupMapOrMyLocation": "Prise en charge : carte ou ma position",
+      "destinationMap": "Destination : carte",
+      "weightInKg": "Poids en kg",
+      "parcelWeightInKilograms": "Poids du colis en kilogrammes",
+      "bookWithoutAnAccount": "Réserver sans compte"
+    },
+    "WrongAppScreen": {
+      "wantToDriveOrDeliver": "Envie de conduire ou de livrer ?",
+      "signOut": "Se déconnecter"
+    },
+    "ApplyToEarnScreen": {
+      "back": "Retour",
+      "earnWithRunserv": "GAGNEZ AVEC RUNSERV",
+      "ownACarBikeOr": "Vous possédez une voiture, une moto ou une camionnette ?",
+      "applyToBeARunserv": "Postulez pour devenir chauffeur Runserv et gagnez de l'argent selon votre emploi du temps. Vous utilisez le compte que vous avez déjà."
+    },
+    "HistoryScreen": {
+      "completed": "Terminées",
+      "total": "Total",
+      "spent": "Dépensé",
+      "delivered": "Livrés"
+    },
+    "HomeScreen": {
+      "signOut": "Se déconnecter"
+    },
+    "MyOrganisationScreen": {
+      "organisationNotFound": "Organisation introuvable",
+      "couldNotSendRequest": "Impossible d'envoyer la demande",
+      "cancelRequest": "Annuler la demande ?",
+      "youCanSendANew": "Vous pouvez en envoyer une nouvelle à tout moment.",
+      "keepIt": "Conserver",
+      "cancelRequest2": "Annuler la demande",
+      "leaveOrganisation": "Quitter l'organisation ?",
+      "youWillNoLongerBe": "Vous ne pourrez plus rouler sur le compte de l'entreprise.",
+      "stay": "Rester",
+      "leave": "Quitter",
+      "cannotLeave": "Impossible de quitter",
+      "requestSent": "Demande envoyée",
+      "yourCompanyAdminWillApprove": "L'administrateur de votre entreprise l'approuvera ou la refusera. Vous recevrez une notification.",
+      "myOrganisation": "Mon organisation",
+      "rideOnYourCompany": "Roulez aux frais de votre entreprise",
+      "askYourCompanyToList": "Demandez à votre entreprise de vous inscrire sur Runserv avec votre matricule. Une fois les RH d'accord, vous pouvez réserver des courses et des livraisons, et votre entreprise paie : pas d'espèces, pas de notes de frais. Vous restez un client Runserv ordinaire.",
+      "companyRidesAreSwitchedOff": "Les courses d'entreprise sont désactivées pour vous. Votre compte Runserv fonctionne normalement : payez vos courses vous-même ou rejoignez une autre organisation ci-dessous.",
+      "checkYourDetailsWithYour": "Vérifiez vos informations auprès de l'administrateur de votre entreprise et envoyez une nouvelle demande ci-dessous.",
+      "organisationCode": "CODE DE L'ORGANISATION",
+      "find": "Trouver",
+      "askYourCompanyAdminFor": "Demandez le code à l'administrateur de votre entreprise.",
+      "yourStaffId": "VOTRE MATRICULE",
+      "theIdYourCompanyGave": "L'identifiant donné par votre entreprise, pour que les RH puissent vous retrouver dans leurs dossiers du personnel.",
+      "sendRequest": "Envoyer la demande",
+      "waitingForApproval": "En attente d'approbation",
+      "ridingOn": "COURSES SUR LE COMPTE DE",
+      "signInToYourOrganisation": "Connectez-vous avec cet e-mail au tableau de bord web de votre organisation pour gérer le personnel, les approbations et les coûts.",
+      "tripsWaitingForYourManager": "COURSES EN ATTENTE DE VOTRE MANAGER",
+      "thisMonth": "CE MOIS-CI",
+      "whenYouCanRideOn": "QUAND VOUS POUVEZ ROULER SUR LE COMPTE DE L'ENTREPRISE",
+      "mondayFriday": "Lundi – vendredi",
+      "saturdaySunday": "Samedi / dimanche",
+      "requestAWeekendDay": "DEMANDER UN JOUR DE WEEK-END",
+      "whyDoYouNeedTo": "Pourquoi avez-vous besoin de cette course ? (p. ex. événement client, Lekki)",
+      "yourWeekendRequests": "VOS DEMANDES DE WEEK-END",
+      "yourCompanyTripsThisMonth": "VOS COURSES D'ENTREPRISE CE MOIS-CI",
+      "leaveOrganisation2": "Quitter l'organisation"
+    },
+    "NearbyDriversScreen": {
+      "carPhoto": "Photo de la voiture",
+      "reviewConfirm": "Vérifier et confirmer",
+      "findingDriversNearYou": "Recherche de chauffeurs près de vous…",
+      "someDriversHaveFloorRates": "Certains chauffeurs ont un tarif plancher"
+    },
+    "NearbyPartnersScreen": {
+      "reviewConfirm": "Vérifier et confirmer",
+      "weEmailThemTheHand": "Nous leur envoyons le code de remise par e-mail",
+      "estTime": "Durée est.",
+      "finalFeeMayVaryBased": "Le tarif final peut varier selon la distance et la durée réelles. Le paiement se fait en espèces à la livraison, sauf accord contraire.",
+      "findingCouriersNearYou": "Recherche de coursiers près de vous…"
+    },
+    "PayLaterOfferScreen": {
+      "enterYour10DigitAccount": "Saisissez votre numéro de compte à 10 chiffres. Vérifiez qu'il ne contient pas de faute de frappe.",
+      "back": "Retour",
+      "rideNowPayLater": "Roulez maintenant, payez plus tard",
+      "youAreEligible": "Vous êtes éligible",
+      "theBankIsReviewingYour": "La banque examine votre demande. Cela peut prendre quelques minutes. Nous vous préviendrons, vous pouvez quitter cet écran.",
+      "notEligibleRightNow": "Non éligible pour le moment",
+      "s10DigitAccountNumber": "Numéro de compte à 10 chiffres",
+      "accountNumber": "Numéro de compte",
+      "code": "Code",
+      "oneTimeCode": "Code à usage unique",
+      "bookARide": "Réserver une course",
+      "verify": "Vérifier",
+      "useADifferentAccount": "Utiliser un autre compte"
+    },
+    "RequestDeliveryScreen": {
+      "contactPackage": "CONTACT ET COLIS",
+      "weEmailThemTheHand": "Nous leur envoyons le code de remise par e-mail"
+    },
+    "RequestRideScreen": {
+      "carPhoto": "Photo de la voiture"
+    },
+    "RideTrackingScreen": {
+      "shareRideDetailsWithA": "Partagez les détails de la course avec un contact de confiance pour votre sécurité"
+    },
+    "WalletScreen": {
+      "viewFullHistoryWithDate": "Voir tout l'historique avec filtre par date et export"
+    },
+    "ActiveRideScreen": {
+      "iVeArrivedAtPickup": "Je suis arrivé au point de prise en charge"
+    },
+    "DriverDocumentsScreen": {
+      "uploadClearUnobstructedPhotosO": "Téléversez des photos nettes et sans obstruction de chaque document pour accélérer l'approbation.",
+      "couldNotOpen": "Ouverture impossible",
+      "pleaseTryAgain": "Veuillez réessayer.",
+      "documentsAreStoredSecurelyAnd": "Les documents sont stockés en toute sécurité et examinés uniquement par notre équipe d'administration. Vous recevrez une notification dès l'approbation de votre candidature."
+    },
+    "EarningsScreen": {
+      "export": "& Exporter",
+      "fullHistoryDateFilterPdf": "Historique complet · filtre par date · export PDF"
+    },
+    "IncomingRideQueueScreen": {
+      "checkingWallet": "Vérification du portefeuille…",
+      "timerExpiredRideMayStill": "Le minuteur a expiré — la course est peut-être encore disponible. Essayez de l'accepter !",
+      "highestPayingRidesAreShown": "Les courses les mieux payées s'affichent en premier. Touchez une carte pour voir tous les détails.",
+      "newRideRequestsWillAppear": "Les nouvelles demandes de course apparaîtront ici",
+      "acceptingRide": "Acceptation de la course…"
+    },
+    "GuestConfirmScreen": {
+      "confirmBooking": "Confirmer la réservation",
+      "service": "Service",
+      "vehicle": "Véhicule",
+      "pickup": "Prise en charge",
+      "distance": "Distance",
+      "fare": "Tarif",
+      "payment": "Paiement",
+      "theFareIsThePrice": "Le tarif est le prix que nous avons annoncé pour cet itinéraire. Vous recevrez une référence de réservation et pourrez partager le lien de suivi à l'écran suivant.",
+      "eGDocumentsAPhone": "p. ex. documents, un chargeur de téléphone",
+      "whoReceivesIt": "Qui le reçoit",
+      "theCourierMayCallThis": "Le coursier peut appeler ce numéro",
+      "weEmailThemTheHand": "Nous leur envoyons le code de remise et le lien de suivi par e-mail",
+      "theRecipientGivesTheCourier": "Le destinataire donne ce code au coursier à l'arrivée du colis. Il est envoyé au destinataire, pas à vous.",
+      "soTheDriverKnowsWho": "Pour que le chauffeur sache qui chercher",
+      "yourName": "Votre nom",
+      "gateColourLandmark": "Couleur du portail, repère…",
+      "note": "Note",
+      "getAFreshPrice": "Obtenir un nouveau prix",
+      "pleaseContactRunservSupportFro": "Veuillez contacter le support Runserv depuis la section Aide de l'application."
+    },
+    "GuestConvertScreen": {
+      "yourPhoneVerificationHasEnded": "Votre vérification téléphonique a pris fin. Vérifiez à nouveau votre numéro pour créer un compte.",
+      "createYourAccount": "Créez votre compte",
+      "createAccount": "Créer un compte",
+      "keepYourTripsInOne": "Gardez vos courses au même endroit, réservez plus vite et rechargez un portefeuille. Votre numéro vérifié et cette réservation passent sur votre compte. Vous pouvez ignorer cette étape."
+    },
+    "GuestStatusScreen": {
+      "cancelThisBooking": "Annuler cette réservation ?",
+      "youCanBookAgainAny": "Vous pouvez réserver à nouveau à tout moment.",
+      "keepBooking": "Conserver la réservation",
+      "cancelBooking": "Annuler la réservation",
+      "yourBooking": "Votre réservation",
+      "yourPhoneVerificationHasEnded": "Votre vérification téléphonique a pris fin",
+      "verifyAgainToSeeThis": "Vérifiez à nouveau pour voir cette réservation. Votre réservation n'est pas affectée.",
+      "verifyAgain": "Vérifier à nouveau",
+      "weCouldNotFindThis": "Nous n'avons pas trouvé cette réservation",
+      "itMayBelongToA": "Elle appartient peut-être à un autre numéro de téléphone.",
+      "planATrip": "Planifier un trajet",
+      "noConnectionShowingTheLast": "Pas de connexion. Affichage de la dernière mise à jour ; nouvelle tentative…",
+      "yourVerificationHasEndedSo": "Votre vérification a pris fin, les mises à jour se sont donc arrêtées. Votre réservation n'est pas affectée : vérifiez à nouveau pour la voir.",
+      "theyGiveItToThe": "Ils le donnent au coursier à la livraison. Pour leur sécurité, vous ne voyez pas le code.",
+      "reference": "Référence",
+      "pickup": "Prise en charge",
+      "destination": "Destination",
+      "fare": "Tarif",
+      "theRecipientAlsoGetsThis": "Le destinataire reçoit aussi ce code. Il le donne au coursier à la livraison. Ne le partagez avec personne d'autre.",
+      "trackingLink": "LIEN DE SUIVI",
+      "theLinkIsTurnedOff": "Le lien est désactivé. Créez-en un nouveau pour partager à nouveau votre trajet.",
+      "createANewLink": "Créer un nouveau lien",
+      "anyoneWithTheLinkCan": "Toute personne disposant du lien peut voir l'état de ce trajet et le véhicule. Elle ne peut pas voir votre numéro de téléphone.",
+      "shareLink": "Partager le lien",
+      "turnOff": "Désactiver",
+      "planAnotherTrip": "Planifier un autre trajet",
+      "createAFreeAccountTo": "Créez un compte gratuit pour conserver vos trajets"
+    },
+    "GuestVerifyScreen": {
+      "verifyYourEmail": "Vérifiez votre e-mail",
+      "sendCode": "Envoyer le code",
+      "verifyAndContinue": "Vérifier et continuer",
+      "emailAddress": "ADRESSE E-MAIL",
+      "emailAddress2": "Adresse e-mail",
+      "contactPhoneNumber": "NUMÉRO DE TÉLÉPHONE DE CONTACT",
+      "phoneNumber": "Numéro de téléphone",
+      "verificationCode": "Code de vérification",
+      "signIn": "Se connecter",
+      "weUseYourEmailOnly": "Nous utilisons votre e-mail uniquement pour vous vérifier, et votre téléphone uniquement pour coordonner cette réservation."
+    },
+    "LocationPickerScreen": {
+      "back": "Retour",
+      "useMyCurrentLocation": "Utiliser ma position actuelle",
+      "usedOnceToFillThis": "Utilisée une seule fois pour remplir ce champ. Nous ne vous suivons pas.",
+      "searchAnAddressOrPlace": "Rechercher une adresse ou un lieu",
+      "noPlacesFoundTryA": "Aucun lieu trouvé. Essayez un repère proche, ou passez à « Épingle sur la carte ».",
+      "moveTheMapSoThe": "Déplacez la carte pour que l'épingle soit exactement au bon endroit.",
+      "findingTheAddress": "Recherche de l'adresse…",
+      "openSettings": "Ouvrir les réglages",
+      "confirmLocation": "Confirmer la position"
+    },
+    "guestUi": {
+      "back": "Retour"
+    },
+    "ActiveDeliveryScreen": {
+      "noConnectionToRunservWe": "Pas de connexion à Runserv. Nous n'avons pas pu confirmer si la livraison est terminée. Vérifiez votre réseau, puis ouvrez « Marquer comme livré » et réessayez."
+    },
+    "PartnerDocumentsScreen": {
+      "insuranceCertificate": "Attestation d'assurance",
+      "thirdPartyOrComprehensiveInsur": "Assurance au tiers ou tous risques",
+      "roadWorthinessCert": "Certificat de contrôle technique",
+      "issuedByMvaaOrYour": "Délivrée par la MVAA ou votre agence d'État",
+      "couldNotOpen": "Ouverture impossible",
+      "pleaseTryAgain": "Veuillez réessayer."
+    },
+    "ProfileScreen": {
+      "chooseVerificationMethod": "Choisissez la méthode de vérification",
+      "anOtpWillBeSent": "Un code à usage unique sera envoyé pour confirmer la configuration.",
+      "email": "E-mail",
+      "yourRatings": "VOS NOTES",
+      "noRatingsYet": "Aucune note pour l'instant",
+      "ratingsFromCustomersWillAppear": "Les notes des clients apparaîtront ici",
+      "recentReviews": "AVIS RÉCENTS",
+      "signOut": "Se déconnecter",
+      "areYouSure": "Êtes-vous sûr ?",
+      "s2faEnabled": "2FA activée",
+      "twoFactorAuthenticationIsOn": "L'authentification à deux facteurs est activée. Désormais, vous recevrez un code par e-mail à chaque connexion.",
+      "s2faDisabled": "2FA désactivée",
+      "twoFactorAuthenticationHasBeen": "L'authentification à deux facteurs a été désactivée.",
+      "notAvailable": "Non disponible",
+      "biometricAuthenticationIsNotSe": "L'authentification biométrique n'est pas configurée sur cet appareil. Veuillez d'abord l'activer dans les réglages de l'appareil.",
+      "failed": "Échec",
+      "couldNotEnableBiometricLogin": "Impossible d'activer la connexion biométrique. Veuillez réessayer.",
+      "disableBiometricLogin": "Désactiver la connexion biométrique",
+      "youWillNeedToEnter": "Vous devrez saisir votre mot de passe pour vous connecter la prochaine fois.",
+      "disable": "Désactiver",
+      "somethingWentWrongPleaseTry": "Une erreur s'est produite. Veuillez réessayer.",
+      "profile": "Profil",
+      "rides": "Courses",
+      "packages": "Colis",
+      "wallet": "Portefeuille ›",
+      "rating": "Note",
+      "earned": "Gains ›",
+      "personalInformation": "INFORMATIONS PERSONNELLES",
+      "memberSince": "MEMBRE DEPUIS",
+      "vehicleDocuments": "VÉHICULE ET DOCUMENTS",
+      "licence": "Permis",
+      "registration": "Immatriculation",
+      "insurance": "Assurance",
+      "accountUnderReviewApprovalTake": "Compte en cours d'examen — l'approbation prend 24 à 48 heures.",
+      "vehicleType": "TYPE DE VÉHICULE",
+      "idDocument": "Pièce d'identité",
+      "vehiclePhoto": "Photo du véhicule",
+      "awaitingApprovalUploadYourId": "En attente d'approbation. Téléversez votre pièce d'identité pour accélérer le processus.",
+      "myOrganisation": "Mon organisation"
+    },
+    "guestAuth": {
+      "missingVerificationSession": "Session de vérification manquante.",
+      "invalidVerificationSession": "Session de vérification invalide.",
+      "thisNumberAlreadyHasAn": "Ce numéro possède déjà un compte. Veuillez vous connecter.",
+      "yourVerificationHasExpiredPlea": "Votre vérification a expiré. Veuillez vérifier à nouveau."
+    },
+    "orgErrors": {
+      "managerApprovalNeeded": "Approbation du manager requise",
+      "notNow": "Pas maintenant",
+      "payMyself": "Payer moi-même",
+      "askMyManager": "Demander à mon manager",
+      "sent": "Envoyé",
+      "yourManagerHasBeenAsked": "Votre manager a été invité à approuver cette course.",
+      "couldNotSendTheRequest": "Impossible d'envoyer la demande",
+      "canTUseTheCompany": "Impossible d'utiliser le compte de l'entreprise pour cette course"
+    }
   }
 }

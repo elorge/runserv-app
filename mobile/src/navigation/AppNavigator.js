@@ -18,14 +18,16 @@ import FinishEarnerSignupScreen from '../screens/Auth/FinishEarnerSignupScreen';
 import { APP_VARIANT, roleAllowed } from '../config/variant';
 import { gateFor, getPendingEarnRole } from '../services/earnerSignup';
 
+import { useTranslation } from 'react-i18next';
 const Stack = createStackNavigator();
 
 const LoadingScreen = () => {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   return (
     <View style={[styles.loading, { backgroundColor: theme.background }]}>
       <ActivityIndicator size="large" color={theme.accent} />
-      <Text style={[styles.loadingTxt, { color: theme.hint }]}>Loading…</Text>
+      <Text style={[styles.loadingTxt, { color: theme.hint }]}>{t('ui.AppNavigator.loading')}</Text>
     </View>
   );
 };

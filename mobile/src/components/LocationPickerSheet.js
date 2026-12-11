@@ -208,8 +208,8 @@ export default function LocationPickerSheet({
             {/* ── Segmented tabs ─────────────────────────────────────── */}
             <View style={[s.tabs, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}>
               {[
-                { key: 'search', label: 'Search', icon: 'search' },
-                { key: 'map',    label: 'Map',    icon: 'map-outline' },
+                { key: 'search', label: t('ui.LocationPickerSheet.search'), icon: 'search' },
+                { key: 'map',    label: t('ui.LocationPickerSheet.map'),    icon: 'map-outline' },
               ].map((tb) => {
                 const on = tab === tb.key;
                 return (
@@ -257,8 +257,8 @@ export default function LocationPickerSheet({
                     <Ionicons name="map-outline" size={16} color={accent} />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={[s.pinRowLabel, { color: accent }]}>Place pin on map</Text>
-                    <Text style={[s.pinRowSub, { color: theme.hint }]}>Drag the map to set your exact location</Text>
+                    <Text style={[s.pinRowLabel, { color: accent }]}>{t('ui.LocationPickerSheet.placePinOnMap')}</Text>
+                    <Text style={[s.pinRowSub, { color: theme.hint }]}>{t('ui.LocationPickerSheet.dragTheMapToSet')}</Text>
                   </View>
                   <Ionicons name="chevron-forward" size={16} color={theme.hint} />
                 </TouchableOpacity>
@@ -291,16 +291,16 @@ export default function LocationPickerSheet({
                     query.length === 0 ? (
                       <View style={s.emptyWrap}>
                         <Ionicons name="search-outline" size={38} color={theme.border} />
-                        <Text style={[s.emptyTitle, { color: theme.hint }]}>Search for a location</Text>
-                        <Text style={[s.emptySub, { color: theme.hint }]}>Type an address, landmark, or area</Text>
+                        <Text style={[s.emptyTitle, { color: theme.hint }]}>{t('ui.LocationPickerSheet.searchForALocation')}</Text>
+                        <Text style={[s.emptySub, { color: theme.hint }]}>{t('ui.LocationPickerSheet.typeAnAddressLandmarkOr')}</Text>
                       </View>
                     ) : query.length < 3 ? (
-                      <Text style={[s.keepTyping, { color: theme.hint }]}>Keep typing to see results…</Text>
+                      <Text style={[s.keepTyping, { color: theme.hint }]}>{t('ui.LocationPickerSheet.keepTypingToSeeResults')}</Text>
                     ) : !loading ? (
                       <View style={s.emptyWrap}>
                         <Ionicons name="alert-circle-outline" size={34} color={theme.border} />
                         <Text style={[s.emptyTitle, { color: theme.hint }]}>{t('nearbyDrivers.noResultsFound')}</Text>
-                        <Text style={[s.emptySub, { color: theme.hint }]}>Try a different search or use the map pin</Text>
+                        <Text style={[s.emptySub, { color: theme.hint }]}>{t('ui.LocationPickerSheet.tryADifferentSearchOr')}</Text>
                       </View>
                     ) : null
                   }

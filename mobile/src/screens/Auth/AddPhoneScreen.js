@@ -10,7 +10,9 @@ import { useAuth } from '../../context/AuthContext';
 import { authAPI } from '../../services/api';
 import { BrandMark, Glow, AuthHead, PrimaryButton } from '../../components/auth/AuthKit';
 
+import { useTranslation } from 'react-i18next';
 export default function AddPhoneScreen() {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const { user, updateUser, logout } = useAuth();
   const insets = useSafeAreaInsets();
@@ -22,13 +24,13 @@ export default function AddPhoneScreen() {
   const send = async () => {
     setBusy(true);
     try { const r = await authAPI.requestPhone({ phone: phone.trim(), countryCode: user?.countryCode }); setSession(r.data); }
-    catch (e) { Alert.alert('Could not send the code', e?.response?.data?.message ?? e?.message ?? 'Check the number and try again.'); }
+    catch (e) { Alert.alert(t('ui.AddPhoneScreen.couldNotSendTheCode'), e?.response?.data?.message ?? e?.message ?? 'Check the number and try again.'); }
     finally { setBusy(false); }
   };
   const verify = async () => {
     setBusy(true);
     try { const r = await authAPI.verifyPhone({ code: code.trim(), tempToken: session.tempToken, phoneToken: session.phoneToken }); await updateUser({ phone: r.data.user.phone }); }
-    catch (e) { Alert.alert('Wrong code', e?.response?.data?.message ?? 'Check the code and try again.'); }
+    catch (e) { Alert.alert(t('ui.AddPhoneScreen.wrongCode'), e?.response?.data?.message ?? 'Check the code and try again.'); }
     finally { setBusy(false); }
   };
 
@@ -50,8 +52,8 @@ export default function AddPhoneScreen() {
 
       <PrimaryButton theme={theme} onPress={session ? verify : send} busy={busy}
         disabled={session ? code.length < 4 : phone.trim().length < 7} label={session ? 'Verify' : 'Send code'} />
-      {session && <TouchableOpacity onPress={() => { setSession(null); setCode(''); }}><Text style={[st.link, { color: theme.accent }]}>Use a different number</Text></TouchableOpacity>}
-      <TouchableOpacity onPress={logout} style={{ marginTop: 28 }}><Text style={[st.link, { color: theme.hint }]}>Sign out</Text></TouchableOpacity>
+      {session && <TouchableOpacity onPress={() => { setSession(null); setCode(''); }}><Text style={[st.link, { color: theme.accent }]}>{t('ui.AddPhoneScreen.useADifferentNumber')}</Text></TouchableOpacity>}
+      <TouchableOpacity onPress={logout} style={{ marginTop: 28 }}><Text style={[st.link, { color: theme.hint }]}>{t('ui.AddPhoneScreen.signOut')}</Text></TouchableOpacity>
     </KeyboardAvoidingView>
   );
 }

@@ -307,7 +307,7 @@ export default function EarningsScreen({ navigation }) {
                     <Ionicons name="time-outline" size={20} color={PURPLE} />
                   </View>
                   <Text style={[s.walletActionLbl, { color: theme.foreground }]}>{t('driverEarningsScreen.history')}</Text>
-                  <Text style={[s.walletActionSub, { color: theme.hint }]}>& Export</Text>
+                  <Text style={[s.walletActionSub, { color: theme.hint }]}>{t('ui.EarningsScreen.export')}</Text>
                 </TouchableOpacity>
               </View>
 
@@ -400,7 +400,7 @@ export default function EarningsScreen({ navigation }) {
                       >
                         <Ionicons name="calendar-outline" size={13} color={DA} />
                         <Text style={[s.historyLinkTxt, { color: DA }]}>
-                          Full history · date filter · PDF export
+                          {t('ui.EarningsScreen.fullHistoryDateFilterPdf')}
                         </Text>
                         <Ionicons name="chevron-forward" size={12} color={DA} />
                       </TouchableOpacity>

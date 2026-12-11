@@ -118,7 +118,7 @@ const DriverCard = ({ driver, onPress, theme }) => {
         )}
         <View style={dc.row}>
           {driver.vehiclePhotoUrl ? (
-            <Image source={{ uri: driver.vehiclePhotoUrl }} style={dc.carPhoto} resizeMode="cover" accessibilityLabel="Car photo" />
+            <Image source={{ uri: driver.vehiclePhotoUrl }} style={dc.carPhoto} resizeMode="cover" accessibilityLabel={t('ui.NearbyDriversScreen.carPhoto')} />
           ) : (
             <View style={[dc.avatar, { backgroundColor: fareColor + '20' }]}>
               <Text style={[dc.avatarTxt, { color: fareColor }]}>{initials}</Text>
@@ -279,7 +279,7 @@ const ConfirmSheet = ({ driver, routeParams, onClose, onSuccess, theme }) => {
           <View style={{ flex: 1 }}>
 
             <View style={csS.header}>
-              <Text style={[csS.title, { color: theme.foreground }]}>Review & Confirm</Text>
+              <Text style={[csS.title, { color: theme.foreground }]}>{t('ui.NearbyDriversScreen.reviewConfirm')}</Text>
               <TouchableOpacity onPress={closeSheet} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
                 <View style={[csS.closeBtn, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}>
                   <Ionicons name="close" size={16} color={theme.hint} />
@@ -290,7 +290,7 @@ const ConfirmSheet = ({ driver, routeParams, onClose, onSuccess, theme }) => {
             <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={csS.scroll}>
 
               {driver.vehiclePhotoUrl ? (
-                <Image source={{ uri: driver.vehiclePhotoUrl }} style={csS.carPhoto} resizeMode="cover" accessibilityLabel="Car photo" />
+                <Image source={{ uri: driver.vehiclePhotoUrl }} style={csS.carPhoto} resizeMode="cover" accessibilityLabel={t('ui.NearbyDriversScreen.carPhoto')} />
               ) : null}
 
               {/* Driver summary */}
@@ -655,7 +655,7 @@ export default function NearbyDriversScreen({ route, navigation }) {
       {loading ? (
         <View style={s.center}>
           <ActivityIndicator color={C.brand} size="large" />
-          <Text style={[s.loadTxt, { color: theme.hint }]}>Finding drivers near you…</Text>
+          <Text style={[s.loadTxt, { color: theme.hint }]}>{t('ui.NearbyDriversScreen.findingDriversNearYou')}</Text>
         </View>
       ) : (
         <Animated.View style={[{ flex: 1 }, { opacity: fadeA }]}>
@@ -678,7 +678,7 @@ export default function NearbyDriversScreen({ route, navigation }) {
                   {drivers.length} driver{drivers.length !== 1 ? 's' : ''} nearby
                 </Text>
                 {drivers.some(d => (d.floorMultiplier ?? 1) > 1) && (
-                  <Chip icon="trending-up" label="Some drivers have floor rates" color={C.surge} theme={theme} small />
+                  <Chip icon="trending-up" label={t('ui.NearbyDriversScreen.someDriversHaveFloorRates')} color={C.surge} theme={theme} small />
                 )}
               </View>
             ) : null}

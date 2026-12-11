@@ -31,6 +31,10 @@ exports.apply = async (req, res) => {
     return created;
   });
   await logActivity({ userId: req.user.id, action: 'fleet_applied', entityType: 'FleetPartner', entityId: fp.id, req });
+  require('../services/staffNotify').notifyStaff({
+    title: 'New fleet partner application 🚚', message: `${fp.tradingName || fp.legalName} applied for a fleet partner account and is waiting for review.`,
+    type: 'fleet_application', countryCode: fp.countryCode, data: { fleetPartnerId: fp.id, adminPath: `/fleets/${fp.id}` },
+  });
   return ok(res, { fleetPartner: fp }, 201);
 };
 
@@ -56,6 +60,10 @@ exports.updateProfile = async (req, res) => {
   await logActivity({ userId: req.user.id, action: 'fleet_profile_updated', entityType: 'FleetPartner', entityId: row.id, details: { fields: Object.keys(data) }, req });
   if (touchesPayout) {
     const mask = (n) => (n ? `••••${String(n).slice(-4)}` : null);
+    require('../services/staffNotify').notifyStaff({
+      title: '⚠️ Fleet payout account changed', message: `${row.tradingName || row.legalName} changed where its payouts are sent. Check it before the next settlement is paid.`,
+      type: 'fleet_payout_changed', countryCode: row.countryCode, data: { fleetPartnerId: row.id, adminPath: `/fleets/${row.id}` },
+    });
     await logActivity({ userId: req.user.id, action: 'fleet_payout_account_changed', entityType: 'FleetPartner', entityId: row.id, details: { from: { account: mask(before?.payoutAccountNumber), bank: before?.payoutBankCode ?? null }, to: { account: mask(row.payoutAccountNumber), bank: row.payoutBankCode ?? null } }, req });
   }
   return ok(res, { fleetPartner: row });

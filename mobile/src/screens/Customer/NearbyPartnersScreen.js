@@ -337,7 +337,7 @@ const ConfirmSheet = ({ partner, routeParams, onClose, onSuccess, theme }) => {
           <View style={{ flex: 1 }}>
 
             <View style={cs.header}>
-              <Text style={[cs.title, { color: theme.foreground }]}>Review & Confirm</Text>
+              <Text style={[cs.title, { color: theme.foreground }]}>{t('ui.NearbyPartnersScreen.reviewConfirm')}</Text>
               <TouchableOpacity onPress={closeSheet} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
                 <View style={[cs.closeBtn, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}>
                   <Ionicons name="close" size={16} color={theme.hint} />
@@ -389,7 +389,7 @@ const ConfirmSheet = ({ partner, routeParams, onClose, onSuccess, theme }) => {
                 label="RECIPIENT EMAIL (optional)"
                 value={recipientEmail}
                 onChangeText={(v) => { setRecipientEmail(v); setRecipientEmailErr(null); }}
-                placeholder="We email them the hand-over code"
+                placeholder={t('ui.NearbyPartnersScreen.weEmailThemTheHand')}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 error={recipientEmailErr}
@@ -444,7 +444,7 @@ const ConfirmSheet = ({ partner, routeParams, onClose, onSuccess, theme }) => {
                   ) : null}
                   {routeParams.etaMinutes ? (
                     <View style={cs.feeRow}>
-                      <Text style={[cs.feeLabel, { color: theme.hint }]}>Est. time</Text>
+                      <Text style={[cs.feeLabel, { color: theme.hint }]}>{t('ui.NearbyPartnersScreen.estTime')}</Text>
                       <Text style={[cs.feeVal, { color: theme.foreground }]}>~{routeParams.etaMinutes} min</Text>
                     </View>
                   ) : null}
@@ -462,7 +462,7 @@ const ConfirmSheet = ({ partner, routeParams, onClose, onSuccess, theme }) => {
               <View style={[cs.note, { backgroundColor: C.brand + '10', borderColor: C.brand + '28' }]}>
                 <Ionicons name="information-circle-outline" size={14} color={C.brand} style={{ marginTop: 1 }} />
                 <Text style={[cs.noteTxt, { color: C.brand }]}>
-                  Final fee may vary based on actual distance and time. Payment is cash on delivery unless otherwise agreed.
+                  {t('ui.NearbyPartnersScreen.finalFeeMayVaryBased')}
                 </Text>
               </View>
 
@@ -745,7 +745,7 @@ export default function NearbyPartnersScreen({ route, navigation }) {
       {loading ? (
         <View style={s.center}>
           <ActivityIndicator color={C.brand} size="large" />
-          <Text style={[s.loadTxt, { color: theme.hint }]}>Finding couriers near you…</Text>
+          <Text style={[s.loadTxt, { color: theme.hint }]}>{t('ui.NearbyPartnersScreen.findingCouriersNearYou')}</Text>
         </View>
       ) : (
         <Animated.View style={[{ flex: 1 }, { opacity: fadeA }]}>

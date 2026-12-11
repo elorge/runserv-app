@@ -607,7 +607,7 @@ export default function DriverDocumentsScreen({ navigation }) {
 
           <Text style={[sx.title, { color: theme.foreground }]}>{t('driverDocs.kycDocuments')}</Text>
           <Text style={[sx.subtitle, { color: theme.hint }]}>
-            Upload clear, unobstructed photos of each document to speed up approval.
+            {t('ui.DriverDocumentsScreen.uploadClearUnobstructedPhotosO')}
           </Text>
 
           {/* Progress bar */}
@@ -717,7 +717,7 @@ export default function DriverDocumentsScreen({ navigation }) {
                       </TouchableOpacity>
                       <TouchableOpacity
                         style={[sx.iconBtn, { backgroundColor: theme.accent + '15' }]}
-                        onPress={async () => { try { handleDownload(await resolveDocUrl(currentUrl, { source: 'DRIVER_PROFILE', id: profile?.id, field: slot.key })); } catch { Alert.alert('Could not open', 'Please try again.'); } }}
+                        onPress={async () => { try { handleDownload(await resolveDocUrl(currentUrl, { source: 'DRIVER_PROFILE', id: profile?.id, field: slot.key })); } catch { Alert.alert(t('ui.DriverDocumentsScreen.couldNotOpen'), t('ui.DriverDocumentsScreen.pleaseTryAgain')); } }}
                       >
                         <Ionicons name="download-outline" size={16} color={theme.accent} />
                         <Text style={[sx.iconBtnText, { color: theme.accent }]}>{t('driverDocs.download')}</Text>
@@ -754,8 +754,7 @@ export default function DriverDocumentsScreen({ navigation }) {
           })}
 
           <Text style={[sx.footerNote, { color: theme.hint }]}>
-            Documents are stored securely and only reviewed by our admin team.
-            You will receive a notification once your application is approved.
+            {t('ui.DriverDocumentsScreen.documentsAreStoredSecurelyAnd')}
           </Text>
         </ScrollView>
       </View>

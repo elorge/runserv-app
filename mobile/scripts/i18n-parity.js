@@ -39,7 +39,9 @@ function run() {
   let gaps = 0;
   for (const f of fs.readdirSync(DIR).filter(f => f.endsWith('.json') && f !== 'en.json').sort()) {
     const loc = load(f);
-    const missing = Object.keys(en).filter(k => !IGNORE_KEYS.has(k) && !(k in loc));
+    // Chinese has a single plural form (_other), so English _one keys are not required there.
+    const noOne = f === 'zh.json';
+    const missing = Object.keys(en).filter(k => !IGNORE_KEYS.has(k) && !(k in loc) && !(noOne && /_one$/.test(k)));
     const untranslated = Object.keys(en).filter(k => k in loc && !exempt(k, en[k]) && loc[k] === en[k]);
     const extra = Object.keys(loc).filter(k => !IGNORE_KEYS.has(k) && !(k in en));
     report[f.replace('.json', '')] = { missing, untranslated, extra };

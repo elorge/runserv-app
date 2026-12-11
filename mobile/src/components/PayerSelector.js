@@ -14,6 +14,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useCurrency } from '../context/CurrencyContext';
 import { useOrgAccount } from '../hooks/useOrgAccount';
 
+import { useTranslation } from 'react-i18next';
 export const DEFAULT_PAYER = { payer: 'SELF', purpose: '', purposeCategory: null, approvalId: null };
 
 const CATEGORY_LABEL = {
@@ -28,6 +29,7 @@ export const payerPayload = (v) =>
     : {};
 
 export const PayerSelector = ({ value, onChange, theme, accentColor, serviceType = 'RIDE' }) => {
+  const { t } = useTranslation();
   const navigation = useNavigation();
   const { formatMoney } = useCurrency();
   const { org, loading } = useOrgAccount();
@@ -84,7 +86,7 @@ export const PayerSelector = ({ value, onChange, theme, accentColor, serviceType
       <Text style={[st.label, { color: theme.hint }]}>WHO PAYS?</Text>
       <Option id="ORGANIZATION" icon="business-outline" title={org.organisation?.name ?? 'My company'}
         sub={`Billed to your company · ${org.organisation?.orgCode}`} disabled={!usable} />
-      <Option id="SELF" icon="person-outline" title="Myself" sub="Pay with cash, wallet or card" />
+      <Option id="SELF" icon="person-outline" title={t('ui.PayerSelector.myself')} sub="Pay with cash, wallet or card" />
 
       {reason && (
         <View style={st.notice}>
@@ -94,7 +96,7 @@ export const PayerSelector = ({ value, onChange, theme, accentColor, serviceType
       )}
       {needsWeekend && (
         <TouchableOpacity onPress={() => navigation.navigate('MyOrganisation')} style={st.linkBtn}>
-          <Text style={[st.linkTxt, { color: accentColor }]}>Request weekend access →</Text>
+          <Text style={[st.linkTxt, { color: accentColor }]}>{t('ui.PayerSelector.requestWeekendAccess')}</Text>
         </TouchableOpacity>
       )}
 

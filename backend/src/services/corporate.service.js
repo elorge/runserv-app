@@ -105,6 +105,10 @@ const applyForOrganisation = async ({ ownerUserId, name, rcNumber, email, phone,
   });
   await ensureOwnerMembership(company);
   await notifySafe({ userId: ownerUserId, title: '🏢 Application received', message: `Runserv is reviewing ${name}. You will be told as soon as it is approved.`, type: 'corporate_registered', data: { companyId: company.id } });
+  require('./staffNotify').notifyStaff({
+    title: 'New company application 🏢', message: `${name} applied to use Runserv for business and is waiting for review.`,
+    type: 'corporate_application', data: { companyId: company.id, adminPath: `/corporate/${company.id}` },
+  });
   return company;
 };
 

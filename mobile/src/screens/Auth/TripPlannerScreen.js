@@ -209,8 +209,8 @@ export default function TripPlannerScreen({ navigation, route }) {
         <PlaceField label={service === 'PARCEL' ? 'DROP-OFF (RECIPIENT)' : 'DESTINATION'} icon="location" place={dest} onPick={(p) => { setDest(p); reset(); }} onClear={() => { setDest(null); reset(); }} countryCode={market.countryCode}
           bias={pickup ? { lat: pickup.latitude, lng: pickup.longitude } : null} theme={theme} t={t} />
         <View style={{ flexDirection: 'row', gap: 16, marginBottom: 8 }}>
-          <TouchableOpacity onPress={() => openPicker('pickup')} accessibilityRole="button"><Text style={{ color: theme.accent, fontWeight: '700', fontSize: 13 }}>Pickup: map or my location</Text></TouchableOpacity>
-          <TouchableOpacity onPress={() => openPicker('destination')} accessibilityRole="button"><Text style={{ color: theme.accent, fontWeight: '700', fontSize: 13 }}>Destination: map</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => openPicker('pickup')} accessibilityRole="button"><Text style={{ color: theme.accent, fontWeight: '700', fontSize: 13 }}>{t('ui.TripPlannerScreen.pickupMapOrMyLocation')}</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => openPicker('destination')} accessibilityRole="button"><Text style={{ color: theme.accent, fontWeight: '700', fontSize: 13 }}>{t('ui.TripPlannerScreen.destinationMap')}</Text></TouchableOpacity>
         </View>
         {same ? <Text style={[st.warn, { color: '#DC2626' }]}>{t('tripPlanner.same', { defaultValue: 'Pickup and destination are the same place.' })}</Text> : null}
 
@@ -228,7 +228,7 @@ export default function TripPlannerScreen({ navigation, route }) {
             <View style={[st.box, { backgroundColor: theme.backgroundAlt, borderColor: parcelOk ? theme.border : '#DC2626', marginTop: 8 }]}>
               <Ionicons name="barbell-outline" size={18} color={theme.muted} />
               <TextInput value={parcel.weightKg} onChangeText={(v) => { setParcel((p) => ({ ...p, weightKg: v.replace(/[^0-9.]/g, '') })); reset(); }} keyboardType="decimal-pad"
-                placeholder="Weight in kg" placeholderTextColor={theme.hint} style={[st.input, { color: theme.foreground }]} accessibilityLabel="Parcel weight in kilograms" maxLength={6} />
+                placeholder={t('ui.TripPlannerScreen.weightInKg')} placeholderTextColor={theme.hint} style={[st.input, { color: theme.foreground }]} accessibilityLabel={t('ui.TripPlannerScreen.parcelWeightInKilograms')} maxLength={6} />
               <Text style={{ color: theme.muted }}>kg</Text>
             </View>
           </View>
@@ -277,7 +277,7 @@ export default function TripPlannerScreen({ navigation, route }) {
 
             {bookingOn ? (
               <TouchableOpacity disabled={!picked || left <= 0} onPress={bookAsGuest} accessibilityRole="button" style={[st.cta, { backgroundColor: theme.accent, marginTop: 14, opacity: picked && left > 0 ? 1 : 0.45 }]}>
-                <Text style={st.ctaTxt}>Book without an account</Text>
+                <Text style={st.ctaTxt}>{t('ui.TripPlannerScreen.bookWithoutAnAccount')}</Text>
               </TouchableOpacity>
             ) : null}
             <TouchableOpacity disabled={!picked || left <= 0} onPress={() => proceed('Register')} accessibilityRole="button" style={[st.cta, { backgroundColor: theme.accent, marginTop: 14, opacity: picked && left > 0 ? 1 : 0.45 }]}>

@@ -219,10 +219,10 @@ export default function LoginScreen({ navigation }) {
       if (bioAvailable && !bioEnabled && res.token) {
         Alert.alert(
           `Enable ${bioLabel} Login?`,
-          'Sign in faster next time without typing your password.',
+          t('ui.LoginScreen.signInFasterNextTime'),
           [
-            { text: 'Not Now', style: 'cancel' },
-            { text: 'Enable', onPress: async () => { const ok = await enableBiometric(); if (!ok) Alert.alert(t('login.biometricEnableFailedTitle', { defaultValue: 'Could not turn it on' }), t('login.biometricEnableFailedBody', { defaultValue: 'Please try again from Profile, under security.' })); } },
+            { text: t('ui.LoginScreen.notNow'), style: 'cancel' },
+            { text: t('ui.LoginScreen.enable'), onPress: async () => { const ok = await enableBiometric(); if (!ok) Alert.alert(t('login.biometricEnableFailedTitle', { defaultValue: 'Could not turn it on' }), t('login.biometricEnableFailedBody', { defaultValue: 'Please try again from Profile, under security.' })); } },
           ]
         );
       }
@@ -239,12 +239,12 @@ export default function LoginScreen({ navigation }) {
       await authAPI.resendVerification(blockedEmail);
       setResendCooldown(60);
       Alert.alert(
-        'Email Sent ✉️',
+        t('ui.LoginScreen.emailSent'),
         `A new verification link has been sent to ${blockedEmail}. Check your inbox.`
       );
     } catch (err) {
       Alert.alert(
-        'Could not send',
+        t('ui.LoginScreen.couldNotSend'),
         err?.message ?? 'Please try again later.'
       );
     } finally {
@@ -323,8 +323,8 @@ export default function LoginScreen({ navigation }) {
           {/* ── Form ─────────────────────────────────────────────────────── */}
           <Animated.View style={{ opacity: frmO, transform: [{ translateY: frmY }] }}>
 
-            <FloatInput label="Email"    iconName="mail-outline"        value={email}    onChangeText={setEmail}    keyboardType="email-address" />
-            <FloatInput label="Password" iconName="lock-closed-outline" value={password} onChangeText={setPassword} secureTextEntry />
+            <FloatInput label={t('ui.LoginScreen.email')}    iconName="mail-outline"        value={email}    onChangeText={setEmail}    keyboardType="email-address" />
+            <FloatInput label={t('ui.LoginScreen.password')} iconName="lock-closed-outline" value={password} onChangeText={setPassword} secureTextEntry />
 
             {/* Forgot password */}
             <TouchableOpacity

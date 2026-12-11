@@ -6,6 +6,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 
+import i18n from '../i18n';
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
@@ -30,7 +31,7 @@ export default class ErrorBoundary extends React.Component {
     return (
       <View style={s.root}>
         <Text style={s.emoji}>💥</Text>
-        <Text style={s.title}>Something went wrong</Text>
+        <Text style={s.title}>{i18n.t('ui.ErrorBoundary.somethingWentWrong')}</Text>
         <Text style={s.msg}>{this.state.error?.message ?? 'Unknown error'}</Text>
 
         <ScrollView style={s.stackWrap} contentContainerStyle={{ paddingBottom: 20 }}>
@@ -38,7 +39,7 @@ export default class ErrorBoundary extends React.Component {
         </ScrollView>
 
         <TouchableOpacity style={s.btn} onPress={this.reset} activeOpacity={0.8}>
-          <Text style={s.btnTxt}>Try again</Text>
+          <Text style={s.btnTxt}>{i18n.t('ui.ErrorBoundary.tryAgain')}</Text>
         </TouchableOpacity>
       </View>
     );

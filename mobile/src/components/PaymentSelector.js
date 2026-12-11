@@ -36,6 +36,8 @@ import { useCurrency } from '../context/CurrencyContext';
 import { useCountryConfig } from '../context/CountryConfigContext';
 import { useAuth } from '../context/AuthContext';
 
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 // ── Paystack logomark ─────────────────────────────────────────────────────────
 const PaystackMark = ({ size = 18, style }) => (
   <Svg width={size} height={size} viewBox="0 0 100 100" style={style}>
@@ -156,6 +158,7 @@ export const PaymentSelector = ({
   accentColor,
   bankPayLater,            // { lines, lineId, onLineChange } — eligible bank pay-later lines from /pay-later/lines
 }) => {
+  const { t } = useTranslation();
   const { formatMoney } = useCurrency();
   const { creditMethods, defaultMethod, loading: loadingConfig, supportsExtra } = useCountryConfig();
   const momoOffered = !!supportsExtra?.('MTN_MOMO');
@@ -258,7 +261,7 @@ export const PaymentSelector = ({
 
   return (
     <View style={[ps.wrap, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}>
-      <Text style={[ps.label, { color: theme.hint }]}>PAYMENT METHOD</Text>
+      <Text style={[ps.label, { color: theme.hint }]}>{t('ui.PaymentSelector.paymentMethod')}</Text>
 
       {rows(payLater).map((row, i) => (
         <View style={ps.row} key={`later-${i}`}>{row.map(renderOption)}</View>
@@ -267,7 +270,7 @@ export const PaymentSelector = ({
       {payNow.length > 0 && (
         <View style={ps.dividerRow}>
           <View style={[ps.dividerLine, { backgroundColor: theme.border }]} />
-          <Text style={[ps.dividerTxt, { color: theme.hint }]}>PAY NOW</Text>
+          <Text style={[ps.dividerTxt, { color: theme.hint }]}>{t('ui.PaymentSelector.payNow')}</Text>
           <View style={[ps.dividerLine, { backgroundColor: theme.border }]} />
         </View>
       )}
@@ -309,7 +312,7 @@ export const PaymentSelector = ({
       {value === 'MTN_MOMO' && (
         <View style={[ps.timingNote, { backgroundColor: '#E0A800' + '14', borderColor: '#E0A800' + '40' }]}>
           <Ionicons name="information-circle-outline" size={13} color="#E0A800" />
-          <Text style={[ps.timingNoteTxt, { color: '#E0A800' }]}>After you book, we'll ask for your MTN number and send a prompt to approve on your phone.</Text>
+          <Text style={[ps.timingNoteTxt, { color: '#E0A800' }]}>{t('ui.PaymentSelector.afterYouBookWeLl')}</Text>
         </View>
       )}
 
@@ -419,11 +422,11 @@ const _handleOrange = (fare, formatMoney, config) =>
       await Linking.openURL(paymentUrl);
 
       Alert.alert(
-        'Complete Payment',
+        i18n.t('ui.PaymentSelector.completePayment'),
         `Approve ${formatMoney(fare)} in Orange Money, then tap Continue. We'll confirm it automatically.`,
         [
           {
-            text: 'Continue',
+            text: i18n.t('common.continue'),
             onPress: async () => {
               try {
                 const settled = await _pollOrange(orderId);
@@ -437,7 +440,7 @@ const _handleOrange = (fare, formatMoney, config) =>
               }
             },
           },
-          { text: 'Cancel', style: 'cancel', onPress: () => reject(new Error('CANCELLED')) },
+          { text: i18n.t('common.cancel'), style: 'cancel', onPress: () => reject(new Error('CANCELLED')) },
         ],
         { cancelable: false }
       );
@@ -459,11 +462,11 @@ const _handlePaystack = (fare, formatMoney) =>
       await Linking.openURL(authUrl);
 
       Alert.alert(
-        'Complete Payment 💳',
+        i18n.t('ui.PaymentSelector.completePayment2'),
         `Pay ${formatMoney(fare)} in your browser (card, bank transfer, or USSD), then tap Verify.`,
         [
           {
-            text: 'Verify & Confirm',
+            text: i18n.t('ui.PaymentSelector.verifyConfirm'),
             onPress: async () => {
               try {
                 await walletAPI.verifyPaystackTopup({ reference });
@@ -474,7 +477,7 @@ const _handlePaystack = (fare, formatMoney) =>
             },
           },
           {
-            text: 'Cancel',
+            text: i18n.t('common.cancel'),
             style: 'cancel',
             onPress: () => reject(new Error('CANCELLED')),
           },
@@ -525,14 +528,14 @@ const _handleFlutterwave = (fare, formatMoney) =>
       } else {
         // Android: webhook credits the wallet; pass txRef along
         Alert.alert(
-          'Complete Payment 💳',
+          i18n.t('ui.PaymentSelector.completePayment2'),
           `Pay ${formatMoney(fare)} in your browser (card, bank, or USSD).\n\nOnce done, tap Confirm below.`,
           [
             {
-              text: "I've Paid — Confirm",
+              text: i18n.t('ui.PaymentSelector.iVePaidConfirm'),
               onPress: () => resolve({ transactionId: txRef ?? `FLW-${Date.now()}`, method: 'FLUTTERWAVE' }),
             },
-            { text: 'Cancel', style: 'cancel', onPress: () => reject(new Error('CANCELLED')) },
+            { text: i18n.t('common.cancel'), style: 'cancel', onPress: () => reject(new Error('CANCELLED')) },
           ],
           { cancelable: false }
         );

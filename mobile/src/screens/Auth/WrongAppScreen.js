@@ -11,6 +11,7 @@ import { APP_VARIANT } from '../../config/variant';
 import { BrandMark, Glow, AuthHead, HeroCard, PrimaryButton, GhostButton } from '../../components/auth/AuthKit';
 import ApplyToEarn from '../../components/earn/ApplyToEarn';
 
+import { useTranslation } from 'react-i18next';
 // Store links come from the build config so they can differ per app; absent = the button is simply hidden.
 function otherAppStoreUrl() {
   const links = Constants.expoConfig?.extra?.otherAppLinks || {};
@@ -19,6 +20,7 @@ function otherAppStoreUrl() {
 }
 
 const WrongAppScreen = () => {
+  const { t } = useTranslation();
   const { logout, user } = useAuth();
   const { theme, mode } = useTheme();
   const insets = useSafeAreaInsets();
@@ -35,11 +37,11 @@ const WrongAppScreen = () => {
         {/* A rider who signed in to the Driver app can apply to drive or deliver with this same account, right here. */}
         {isDriverApp && user?.role === 'CUSTOMER' ? (
           <>
-            <AuthHead theme={theme} eyebrow="Drive with Runserv" title="Want to drive or deliver?"
+            <AuthHead theme={theme} eyebrow="Drive with Runserv" title={t('ui.WrongAppScreen.wantToDriveOrDeliver')}
               sub="This account is a rider account. Apply below to use it here as a driver or courier. Same sign-in, nothing to re-register." />
             <ApplyToEarn />
             <GhostButton theme={theme} onPress={logout} style={{ marginTop: 14 }}>
-              <Text style={[s.signOut, { color: theme.foreground }]}>Sign out</Text>
+              <Text style={[s.signOut, { color: theme.foreground }]}>{t('ui.WrongAppScreen.signOut')}</Text>
             </GhostButton>
           </>
         ) : (<>
@@ -49,7 +51,7 @@ const WrongAppScreen = () => {
         <HeroCard theme={theme} variant={otherVariant} />
         {!!store && <PrimaryButton theme={theme} label={`Get ${APP_VARIANT.otherApp}`} icon="open-outline" onPress={() => Linking.openURL(store).catch(() => {})} style={{ marginBottom: 12 }} />}
         <GhostButton theme={theme} onPress={logout}>
-          <Text style={[s.signOut, { color: theme.foreground }]}>Sign out</Text>
+          <Text style={[s.signOut, { color: theme.foreground }]}>{t('ui.WrongAppScreen.signOut')}</Text>
         </GhostButton>
         </>)}
       </ScrollView>

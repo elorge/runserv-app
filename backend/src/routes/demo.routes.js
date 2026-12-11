@@ -27,6 +27,10 @@ publicRouter.post('/', limiter, [
   const dup = await prisma.demoRequest.findFirst({ where: { email: req.body.email, createdAt: { gte: new Date(Date.now() - 86400000) } }, select: { id: true } });
   if (!dup) {
     const row = await prisma.demoRequest.create({ data: { name: req.body.name, email: req.body.email, phone: req.body.phone || null, organisation: req.body.organisation || null, interest: req.body.interest, message: req.body.message || null, ipHash } });
+    require('../services/staffNotify').notifyStaff({
+      title: 'New demo request 📩', message: `${row.name}${row.organisation ? ` (${row.organisation})` : ''} asked about ${row.interest.replace(/_/g, ' ').toLowerCase()}.`,
+      type: 'demo_request', data: { demoRequestId: row.id, interest: row.interest, adminPath: '/demo-requests' },
+    });
     const to = process.env.DEMO_NOTIFY_EMAIL;
     if (to) {
       const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

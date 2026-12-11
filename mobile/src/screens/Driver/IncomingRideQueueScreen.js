@@ -390,7 +390,7 @@ const DetailModalInner = ({
             ) : loadingWallet ? (
               <View style={[ws.wrap, { borderColor: theme.border, backgroundColor: theme.backgroundAlt }]}>
                 <ActivityIndicator color={color} size="small" />
-                <Text style={[ws.title, { color: theme.hint }]}>Checking wallet…</Text>
+                <Text style={[ws.title, { color: theme.hint }]}>{t('ui.IncomingRideQueueScreen.checkingWallet')}</Text>
               </View>
             ) : (
               <WalletStrip
@@ -406,7 +406,7 @@ const DetailModalInner = ({
               <View style={[dm.expiredBar, { backgroundColor: '#E05555' + '12', borderColor: '#E05555' + '35' }]}>
                 <Ionicons name="time-outline" size={14} color="#E05555" />
                 <Text style={[dm.expiredTxt, { color: '#E05555' }]}>
-                  Timer expired — ride may still be available. Try accepting!
+                  {t('ui.IncomingRideQueueScreen.timerExpiredRideMayStill')}
                 </Text>
               </View>
             )}
@@ -740,7 +740,7 @@ export default function IncomingRideQueueScreen({ route, navigation }) {
         <View style={[s.hintStrip, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}>
           <Ionicons name="swap-vertical-outline" size={13} color={theme.hint} />
           <Text style={[s.hintTxt, { color: theme.hint }]}>
-            Highest-paying rides are shown first. Tap any card to see full details.
+            {t('ui.IncomingRideQueueScreen.highestPayingRidesAreShown')}
           </Text>
         </View>
       )}
@@ -762,7 +762,7 @@ export default function IncomingRideQueueScreen({ route, navigation }) {
               </View>
               <Text style={[s.emptyTitle, { color: theme.foreground }]}>{t('incomingRideQueue.noPendingRequests')}</Text>
               <Text style={[s.emptySub,   { color: theme.hint }]}>
-                New ride requests will appear here
+                {t('ui.IncomingRideQueueScreen.newRideRequestsWillAppear')}
               </Text>
             </View>
           )}
@@ -787,7 +787,7 @@ export default function IncomingRideQueueScreen({ route, navigation }) {
         <View style={s.acceptingOverlay}>
           <View style={[s.acceptingCard, { backgroundColor: theme.background, borderColor: theme.border }]}>
             <ActivityIndicator color="#FFB800" size="large" />
-            <Text style={[s.acceptingTxt, { color: '#FFB800' }]}>Accepting ride…</Text>
+            <Text style={[s.acceptingTxt, { color: '#FFB800' }]}>{t('ui.IncomingRideQueueScreen.acceptingRide')}</Text>
             <Text style={[s.acceptingSub, { color: theme.hint }]}>{t('incomingRideQueue.connectingToCustomer')}</Text>
           </View>
         </View>

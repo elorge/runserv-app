@@ -751,10 +751,10 @@ export default function RequestDeliveryScreen({ navigation, route }) {
                   </>
                 )}
 
-                <Text style={[s.sectionLabel, { color: theme.hint }]}>CONTACT & PACKAGE</Text>
+                <Text style={[s.sectionLabel, { color: theme.hint }]}>{t('ui.RequestDeliveryScreen.contactPackage')}</Text>
                 <PackageInput label={t('requestDelivery.pickupContactLabel')}      icon="call-outline"          placeholder="+234 801 234 5678"                    value={pickupContact}      onChangeText={setPickupContact}      keyboardType="phone-pad" theme={theme} accentColor={accentColor} />
                 <PackageInput label={t('requestDelivery.dropoffContactLabel')}    icon="call-outline"          placeholder="+234 801 234 5678"                    value={dropoffContact}     onChangeText={setDropoffContact}     keyboardType="phone-pad" theme={theme} accentColor={accentColor} />
-                <PackageInput label="RECIPIENT EMAIL (optional)" icon="mail-outline" placeholder="We email them the hand-over code" value={recipientEmail} onChangeText={(v) => { setRecipientEmail(v); setRecipientEmailErr(null); }} keyboardType="email-address" autoCapitalize="none" error={recipientEmailErr} theme={theme} accentColor={accentColor} />
+                <PackageInput label="RECIPIENT EMAIL (optional)" icon="mail-outline" placeholder={t('ui.RequestDeliveryScreen.weEmailThemTheHand')} value={recipientEmail} onChangeText={(v) => { setRecipientEmail(v); setRecipientEmailErr(null); }} keyboardType="email-address" autoCapitalize="none" error={recipientEmailErr} theme={theme} accentColor={accentColor} />
                 <PackageInput label={t('requestDelivery.packageDescriptionLabel')} icon="cube-outline"          placeholder={t('requestDelivery.packageDescPlaceholder')} value={packageDescription} onChangeText={setPackageDescription}                         theme={theme} accentColor={accentColor} />
                 <View style={{ flexDirection: 'row', gap: 10 }}>
                   <View style={{ flex: 1 }}>

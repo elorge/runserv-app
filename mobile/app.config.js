@@ -76,7 +76,10 @@ module.exports = {
     name:        V.name,
     slug:        V.slug,
     owner:       'dgeemedia',   // Expo account that owns both projects (runserv and runserv-driver)
-    scheme:      IOS_REVERSED_SCHEME ? [V.scheme, IOS_REVERSED_SCHEME] : V.scheme,
+    // Google sign-in returns to the app through "<package>:/oauthredirect" on Android (expo-auth-session), so the package
+    // name MUST be a registered URL scheme. Without it the browser has no app to hand the result to and just lands on a
+    // Google search page. iOS uses the reversed client ID scheme.
+    scheme:      [V.scheme, V.id, ...(IOS_REVERSED_SCHEME ? [IOS_REVERSED_SCHEME] : [])],
     version:     '1.1.0',
     orientation: 'portrait',
     icon:        './assets/icon.png',

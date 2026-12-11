@@ -183,16 +183,16 @@ export const getDocSlots = (vehicleType) => {
     base.push(
       {
         key: 'insuranceUrl',
-        label: 'Insurance Certificate',
-        hint: 'Third-party or comprehensive insurance',
+        label: i18n.t('ui.PartnerDocumentsScreen.insuranceCertificate'),
+        hint: i18n.t('ui.PartnerDocumentsScreen.thirdPartyOrComprehensiveInsur'),
         icon: 'shield-outline',
         uploadKey: 'insurance',
         required: true,
       },
       {
         key: 'roadWorthinessUrl',
-        label: 'Road Worthiness Cert',
-        hint: 'Issued by MVAA or your state agency',
+        label: i18n.t('ui.PartnerDocumentsScreen.roadWorthinessCert'),
+        hint: i18n.t('ui.PartnerDocumentsScreen.issuedByMvaaOrYour'),
         icon: 'checkmark-circle-outline',
         uploadKey: 'road_worthiness',
         required: true,
@@ -712,7 +712,7 @@ export default function PartnerDocumentsScreen({ navigation }) {
                       </TouchableOpacity>
                       <TouchableOpacity
                         style={[styles.iconBtn, { backgroundColor: theme.accent + '15' }]}
-                        onPress={async () => { try { handleDownload(await resolveDocUrl(currentUrl, { source: 'DELIVERY_PROFILE', id: profile?.id, field: doc.key })); } catch { Alert.alert('Could not open', 'Please try again.'); } }}
+                        onPress={async () => { try { handleDownload(await resolveDocUrl(currentUrl, { source: 'DELIVERY_PROFILE', id: profile?.id, field: doc.key })); } catch { Alert.alert(t('ui.PartnerDocumentsScreen.couldNotOpen'), t('ui.PartnerDocumentsScreen.pleaseTryAgain')); } }}
                       >
                         <Ionicons name="download-outline" size={16} color={theme.accent} />
                         <Text style={[styles.iconBtnText, { color: theme.accent }]}>{t('partnerDocuments.download')}</Text>

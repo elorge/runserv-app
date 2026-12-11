@@ -16,9 +16,11 @@ import { getCountryCenter, regionAround } from '../../utils/countryGeo';
 import { newSessionToken, needsDetails, toPlace } from '../../utils/guestPlanner';
 import { normalizeLocation, validateLocation, addressFromReverse, reverseErrorKey, LOCATION_ERRORS, SEARCH_DEBOUNCE_MS, SEARCH_MIN_CHARS } from '../../utils/guestLocation';
 
+import { useTranslation } from 'react-i18next';
 const RED = '#DC2626';
 
 export default function LocationPickerScreen({ navigation, route }) {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const { field = 'pickup', countryCode = 'NG', other = null, initial = null } = route.params || {};
@@ -106,7 +108,7 @@ export default function LocationPickerScreen({ navigation, route }) {
     <View style={[st.root, { backgroundColor: theme.background }]}>
       <StatusBar barStyle="default" backgroundColor="transparent" translucent />
       <View style={[st.top, { paddingTop: insets.top + 8 }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Back" style={[st.back, { borderColor: theme.border, backgroundColor: theme.backgroundAlt }]}>
+        <TouchableOpacity onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel={t('ui.LocationPickerScreen.back')} style={[st.back, { borderColor: theme.border, backgroundColor: theme.backgroundAlt }]}>
           <Ionicons name="chevron-back" size={18} color={theme.foreground} />
         </TouchableOpacity>
         <Text accessibilityRole="header" style={[st.title, { color: theme.foreground }]}>{title}</Text>
@@ -123,12 +125,12 @@ export default function LocationPickerScreen({ navigation, route }) {
         ))}
       </View>
 
-      <TouchableOpacity onPress={useMyLocation} disabled={locating} accessibilityRole="button" accessibilityLabel="Use my current location"
+      <TouchableOpacity onPress={useMyLocation} disabled={locating} accessibilityRole="button" accessibilityLabel={t('ui.LocationPickerScreen.useMyCurrentLocation')}
         style={[st.gps, { borderColor: theme.border, backgroundColor: theme.backgroundAlt }]}>
         {locating ? <ActivityIndicator size="small" color={theme.accent} /> : <Ionicons name="locate" size={18} color={theme.accent} />}
         <View style={{ flex: 1 }}>
-          <Text style={{ color: theme.foreground, fontWeight: '700' }}>Use my current location</Text>
-          <Text style={{ color: theme.hint, fontSize: 11 }}>Used once to fill this box. We do not track you.</Text>
+          <Text style={{ color: theme.foreground, fontWeight: '700' }}>{t('ui.LocationPickerScreen.useMyCurrentLocation')}</Text>
+          <Text style={{ color: theme.hint, fontSize: 11 }}>{t('ui.LocationPickerScreen.usedOnceToFillThis')}</Text>
         </View>
       </TouchableOpacity>
 
@@ -136,8 +138,8 @@ export default function LocationPickerScreen({ navigation, route }) {
         <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 16 }}>
           <View style={[st.box, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}>
             <Ionicons name="search" size={18} color={theme.muted} />
-            <TextInput value={text} onChangeText={search} placeholder="Search an address or place" placeholderTextColor={theme.hint} autoFocus autoCorrect={false}
-              style={[st.input, { color: theme.foreground }]} accessibilityLabel="Search an address or place" maxLength={100} />
+            <TextInput value={text} onChangeText={search} placeholder={t('ui.LocationPickerScreen.searchAnAddressOrPlace')} placeholderTextColor={theme.hint} autoFocus autoCorrect={false}
+              style={[st.input, { color: theme.foreground }]} accessibilityLabel={t('ui.LocationPickerScreen.searchAnAddressOrPlace')} maxLength={100} />
             {busy ? <ActivityIndicator size="small" color={theme.accent} /> : null}
           </View>
           {items.map((s) => (
@@ -146,7 +148,7 @@ export default function LocationPickerScreen({ navigation, route }) {
               {s.secondaryText ? <Text numberOfLines={1} style={{ color: theme.muted, fontSize: 12 }}>{s.secondaryText}</Text> : null}
             </TouchableOpacity>
           ))}
-          {searched && !busy && items.length === 0 ? <Text style={{ color: theme.muted, marginTop: 12 }}>No places found. Try a nearby landmark, or switch to “Pin on map”.</Text> : null}
+          {searched && !busy && items.length === 0 ? <Text style={{ color: theme.muted, marginTop: 12 }}>{t('ui.LocationPickerScreen.noPlacesFoundTryA')}</Text> : null}
         </ScrollView>
       ) : (
         <View style={{ flex: 1 }}>
@@ -155,12 +157,12 @@ export default function LocationPickerScreen({ navigation, route }) {
           <View pointerEvents="none" style={st.pinWrap} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <Ionicons name="location-sharp" size={40} color={field === 'pickup' ? theme.accent : RED} />
           </View>
-          <Text style={[st.mapHint, { backgroundColor: theme.backgroundAlt, color: theme.muted }]}>Move the map so the pin sits on the exact spot.</Text>
+          <Text style={[st.mapHint, { backgroundColor: theme.backgroundAlt, color: theme.muted }]}>{t('ui.LocationPickerScreen.moveTheMapSoThe')}</Text>
         </View>
       )}
 
       <View style={[st.sheet, { paddingBottom: insets.bottom + 12, backgroundColor: theme.background, borderColor: theme.border }]}>
-        {resolving ? <View style={st.row}><ActivityIndicator size="small" color={theme.accent} /><Text style={{ color: theme.muted }}>Finding the address…</Text></View> : null}
+        {resolving ? <View style={st.row}><ActivityIndicator size="small" color={theme.accent} /><Text style={{ color: theme.muted }}>{t('ui.LocationPickerScreen.findingTheAddress')}</Text></View> : null}
         {candidate && !resolving ? (
           <View style={st.row} accessibilityLiveRegion="polite">
             <Ionicons name="checkmark-circle" size={20} color={theme.accent} />
@@ -169,11 +171,11 @@ export default function LocationPickerScreen({ navigation, route }) {
         ) : null}
         {err ? <Text accessibilityLiveRegion="polite" style={{ color: RED, fontSize: 13, marginBottom: 8 }}>{err}</Text> : null}
         {notice?.key === 'PERMISSION_DENIED' && !canAskAgain ? (
-          <TouchableOpacity onPress={() => Linking.openSettings?.()} accessibilityRole="button"><Text style={{ color: theme.accent, fontWeight: '700', marginBottom: 8 }}>Open settings</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => Linking.openSettings?.()} accessibilityRole="button"><Text style={{ color: theme.accent, fontWeight: '700', marginBottom: 8 }}>{t('ui.LocationPickerScreen.openSettings')}</Text></TouchableOpacity>
         ) : null}
         <TouchableOpacity disabled={!candidate || !check?.ok || resolving} onPress={confirm} accessibilityRole="button"
           style={[st.cta, { backgroundColor: theme.accent, opacity: candidate && check?.ok && !resolving ? 1 : 0.45 }]}>
-          <Text style={st.ctaTxt}>Confirm location</Text>
+          <Text style={st.ctaTxt}>{t('ui.LocationPickerScreen.confirmLocation')}</Text>
         </TouchableOpacity>
       </View>
     </View>

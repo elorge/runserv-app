@@ -8,9 +8,11 @@ import * as ImagePicker from 'expo-image-picker';
 import { deliveryAPI, uploadAPI } from '../services/api';
 import { FAIL_REASONS, cleanCode, isRecipientCode, proofState, validateFailure, proofErrorMessage, isAmbiguousFailure, proofFromActive } from '../utils/proofOfDelivery';
 
+import { useTranslation } from 'react-i18next';
 const RED = '#DC2626';
 
 export default function ProofOfDeliveryPanel({ delivery, theme, accent = '#00C2A8', onProofChange, onReturned }) {
+  const { t } = useTranslation();
   const state = proofState(delivery);
   const [mode, setMode] = useState('code');               // 'code' | 'failed'
   const [code, setCode] = useState('');
@@ -31,7 +33,7 @@ export default function ProofOfDeliveryPanel({ delivery, theme, accent = '#00C2A
   const takePhoto = async () => {
     setError(null);
     const perm = await ImagePicker.requestCameraPermissionsAsync();
-    if (perm.status !== 'granted') { setError('Camera permission is off. Allow it in Settings to take the proof photo.'); return; }
+    if (perm.status !== 'granted') { setError(t('ui.ProofOfDeliveryPanel.cameraPermissionIsOffAllow')); return; }
     const r = await ImagePicker.launchCameraAsync({ quality: 0.6, allowsEditing: false });
     if (r.canceled || !r.assets?.[0]) return;
     setPhoto(r.assets[0]); setPhotoRef(null); setUpload('idle');
@@ -80,9 +82,9 @@ export default function ProofOfDeliveryPanel({ delivery, theme, accent = '#00C2A
   const submitFailure = () => {
     const v = validateFailure({ reason, note });
     if (!v.ok) { setError({ text: v.errors.reason || v.errors.note }); return; }
-    Alert.alert('Report failed delivery?', 'The parcel goes back to the sender. This cannot be undone.', [
-      { text: 'Go back', style: 'cancel' },
-      { text: 'Report', style: 'destructive', onPress: () => run(async () => {
+    Alert.alert(t('ui.ProofOfDeliveryPanel.reportFailedDelivery'), t('ui.ProofOfDeliveryPanel.theParcelGoesBackTo'), [
+      { text: t('ui.ProofOfDeliveryPanel.goBack'), style: 'cancel' },
+      { text: t('ui.ProofOfDeliveryPanel.report'), style: 'destructive', onPress: () => run(async () => {
         try {
           const ref = photo ? await ensureUploaded() : undefined;
           await deliveryAPI.failDelivery(delivery.id, { reason, ...(note.trim() ? { note: note.trim() } : {}), ...(ref ? { photoUrl: ref } : {}) });
@@ -100,7 +102,7 @@ export default function ProofOfDeliveryPanel({ delivery, theme, accent = '#00C2A
   const photoRow = (
     <View style={{ marginBottom: 10 }}>
       <TouchableOpacity onPress={takePhoto} disabled={busy} accessibilityRole="button" style={[st.photoBtn, { borderColor: theme.border, backgroundColor: theme.background }]}>
-        {photo ? <Image source={{ uri: photo.uri }} style={st.thumb} accessibilityLabel="Proof photo preview" /> : <Ionicons name="camera-outline" size={22} color={accent} />}
+        {photo ? <Image source={{ uri: photo.uri }} style={st.thumb} accessibilityLabel={t('ui.ProofOfDeliveryPanel.proofPhotoPreview')} /> : <Ionicons name="camera-outline" size={22} color={accent} />}
         <Text style={{ color: theme.foreground, fontWeight: '700', flex: 1 }}>{photo ? 'Retake proof photo' : 'Take proof photo'}</Text>
         {upload === 'uploading' ? <ActivityIndicator size="small" color={accent} /> : upload === 'done' ? <Ionicons name="checkmark-circle" size={20} color={accent} /> : upload === 'failed' ? <Ionicons name="refresh" size={20} color={RED} /> : null}
       </TouchableOpacity>
@@ -108,42 +110,42 @@ export default function ProofOfDeliveryPanel({ delivery, theme, accent = '#00C2A
   );
   const errView = error ? <Text accessibilityLiveRegion="polite" style={{ color: RED, fontSize: 13, marginBottom: 8 }}>{error.text || error}</Text> : null;
 
-  if (state === 'VERIFIED') return <View style={card}><Text style={[st.title, { color: theme.foreground }]}><Ionicons name="checkmark-circle" size={16} color={accent} /> Hand-over confirmed</Text><Text style={{ color: theme.hint }}>You can now mark the parcel as delivered.</Text></View>;
+  if (state === 'VERIFIED') return <View style={card}><Text style={[st.title, { color: theme.foreground }]}><Ionicons name="checkmark-circle" size={16} color={accent} /> Hand-over confirmed</Text><Text style={{ color: theme.hint }}>{t('ui.ProofOfDeliveryPanel.youCanNowMarkThe')}</Text></View>;
 
   if (state === 'FAILED_RETURNING' || state === 'RETURNED') return (
     <View style={card}>
-      <Text style={[st.title, { color: theme.foreground }]}>Delivery failed: return to sender</Text>
+      <Text style={[st.title, { color: theme.foreground }]}>{t('ui.ProofOfDeliveryPanel.deliveryFailedReturnToSender')}</Text>
       <Text style={{ color: theme.hint, marginBottom: 10 }}>{state === 'RETURNED' ? 'The parcel has been returned. Thank you.' : 'Take the parcel back to the pickup address, hand it to the sender, then confirm below.'}</Text>
       {errView}
-      {state === 'FAILED_RETURNING' ? <TouchableOpacity onPress={returned} disabled={busy} accessibilityRole="button" style={[st.cta, { backgroundColor: accent }]}>{busy ? <ActivityIndicator color="#080C18" /> : <Text style={st.ctaTxt}>Parcel returned to sender</Text>}</TouchableOpacity> : null}
+      {state === 'FAILED_RETURNING' ? <TouchableOpacity onPress={returned} disabled={busy} accessibilityRole="button" style={[st.cta, { backgroundColor: accent }]}>{busy ? <ActivityIndicator color="#080C18" /> : <Text style={st.ctaTxt}>{t('ui.ProofOfDeliveryPanel.parcelReturnedToSender')}</Text>}</TouchableOpacity> : null}
     </View>
   );
 
-  if (state === 'LOCKED') return <View style={card}><Text style={[st.title, { color: RED }]}>Delivery locked</Text><Text style={{ color: theme.hint }}>Too many wrong codes. Contact Runserv support to continue or report a failed delivery.</Text></View>;
+  if (state === 'LOCKED') return <View style={card}><Text style={[st.title, { color: RED }]}>{t('ui.ProofOfDeliveryPanel.deliveryLocked')}</Text><Text style={{ color: theme.hint }}>{t('ui.ProofOfDeliveryPanel.tooManyWrongCodesContact')}</Text></View>;
 
   return (
     <View style={card}>
       <Text style={[st.title, { color: theme.foreground }]}>{mode === 'code' ? 'Proof of delivery' : 'Report failed delivery'}</Text>
       {mode === 'code' ? (
         <>
-          <Text style={{ color: theme.hint, marginBottom: 10 }}>Ask the recipient for their 6-digit code, then take a photo of the hand-over.</Text>
+          <Text style={{ color: theme.hint, marginBottom: 10 }}>{t('ui.ProofOfDeliveryPanel.askTheRecipientForTheir')}</Text>
           <View style={[st.box, { backgroundColor: theme.background, borderColor: error ? RED : theme.border }]}>
             <Ionicons name="keypad-outline" size={16} color={theme.hint} />
             <TextInput value={code} onChangeText={(v) => { setCode(cleanCode(v)); setError(null); setConfirming(false); }} keyboardType="number-pad" maxLength={6} placeholder="••••••" placeholderTextColor={theme.hint}
-              style={{ flex: 1, color: theme.foreground, fontSize: 20, letterSpacing: 6, fontWeight: '800', paddingVertical: 10 }} accessibilityLabel="Recipient code" editable={!busy} />
+              style={{ flex: 1, color: theme.foreground, fontSize: 20, letterSpacing: 6, fontWeight: '800', paddingVertical: 10 }} accessibilityLabel={t('ui.ProofOfDeliveryPanel.recipientCode')} editable={!busy} />
           </View>
           {photoRow}
           {errView}
           {!confirming ? (
-            <TouchableOpacity onPress={() => setConfirming(true)} disabled={!isRecipientCode(code) || busy} accessibilityRole="button" style={[st.cta, { backgroundColor: accent, opacity: isRecipientCode(code) ? 1 : 0.45 }]}><Text style={st.ctaTxt}>Review hand-over</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => setConfirming(true)} disabled={!isRecipientCode(code) || busy} accessibilityRole="button" style={[st.cta, { backgroundColor: accent, opacity: isRecipientCode(code) ? 1 : 0.45 }]}><Text style={st.ctaTxt}>{t('ui.ProofOfDeliveryPanel.reviewHandOver')}</Text></TouchableOpacity>
           ) : (
             <View style={[st.summary, { borderColor: theme.border }]}>
-              <Text style={{ color: theme.foreground, fontWeight: '700' }}>Confirm hand-over</Text>
+              <Text style={{ color: theme.foreground, fontWeight: '700' }}>{t('ui.ProofOfDeliveryPanel.confirmHandOver')}</Text>
               <Text style={{ color: theme.hint, fontSize: 12, marginVertical: 4 }}>Code {code.replace(/^(\d{3})(\d{3})$/, '$1 $2')} · {photo ? 'photo attached' : 'no photo'}</Text>
               <TouchableOpacity onPress={confirmHandover} disabled={busy} accessibilityRole="button" style={[st.cta, { backgroundColor: accent }]}>{busy ? <ActivityIndicator color="#080C18" /> : <Text style={st.ctaTxt}>{upload === 'failed' ? 'Retry upload and confirm' : 'Confirm hand-over'}</Text>}</TouchableOpacity>
             </View>
           )}
-          <TouchableOpacity onPress={() => { setMode('failed'); setError(null); }} accessibilityRole="button" style={{ marginTop: 12 }}><Text style={{ color: RED, fontWeight: '700' }}>Could not deliver the parcel?</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => { setMode('failed'); setError(null); }} accessibilityRole="button" style={{ marginTop: 12 }}><Text style={{ color: RED, fontWeight: '700' }}>{t('ui.ProofOfDeliveryPanel.couldNotDeliverTheParcel')}</Text></TouchableOpacity>
         </>
       ) : (
         <>
@@ -155,12 +157,12 @@ export default function ProofOfDeliveryPanel({ delivery, theme, accent = '#00C2A
             </TouchableOpacity>
           ))}
           <View style={[st.box, { backgroundColor: theme.background, borderColor: theme.border, marginTop: 6 }]}>
-            <TextInput value={note} onChangeText={setNote} placeholder="Note for support (optional)" placeholderTextColor={theme.hint} style={{ flex: 1, color: theme.foreground, paddingVertical: 10 }} maxLength={300} accessibilityLabel="Note" editable={!busy} />
+            <TextInput value={note} onChangeText={setNote} placeholder={t('ui.ProofOfDeliveryPanel.noteForSupportOptional')} placeholderTextColor={theme.hint} style={{ flex: 1, color: theme.foreground, paddingVertical: 10 }} maxLength={300} accessibilityLabel={t('ui.ProofOfDeliveryPanel.note')} editable={!busy} />
           </View>
           {photoRow}
           {errView}
-          <TouchableOpacity onPress={submitFailure} disabled={busy || !reason} accessibilityRole="button" style={[st.cta, { backgroundColor: RED, opacity: reason ? 1 : 0.45 }]}>{busy ? <ActivityIndicator color="#fff" /> : <Text style={[st.ctaTxt, { color: '#fff' }]}>Report failed delivery</Text>}</TouchableOpacity>
-          <TouchableOpacity onPress={() => { setMode('code'); setError(null); }} accessibilityRole="button" style={{ marginTop: 12 }}><Text style={{ color: theme.hint, fontWeight: '700' }}>Back to code entry</Text></TouchableOpacity>
+          <TouchableOpacity onPress={submitFailure} disabled={busy || !reason} accessibilityRole="button" style={[st.cta, { backgroundColor: RED, opacity: reason ? 1 : 0.45 }]}>{busy ? <ActivityIndicator color="#fff" /> : <Text style={[st.ctaTxt, { color: '#fff' }]}>{t('ui.ProofOfDeliveryPanel.reportFailedDelivery2')}</Text>}</TouchableOpacity>
+          <TouchableOpacity onPress={() => { setMode('code'); setError(null); }} accessibilityRole="button" style={{ marginTop: 12 }}><Text style={{ color: theme.hint, fontWeight: '700' }}>{t('ui.ProofOfDeliveryPanel.backToCodeEntry')}</Text></TouchableOpacity>
         </>
       )}
     </View>

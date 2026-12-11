@@ -1,5 +1,4 @@
 {
-  "_comment": "Drafted translation, not yet reviewed by a native Danish speaker. Per the plan discussed earlier: generate with an API/service at build time, then have a native speaker proofread before this ships to real users — especially anything involving money, legal terms, or safety features. Adding a new language: copy this file's key structure exactly, translate every value, then add an entry to SUPPORTED_LANGUAGES in i18n/index.js.",
   "profile": {
     "appearance": "UDSEENDE",
     "dark": "Mørk",
@@ -84,6 +83,33 @@
     "getStarted": "Kom i gang",
     "haveAccount": "Har du allerede en konto?",
     "signIn": "Log ind"
+  },
+  "tripPreview": {
+    "hop": "Kort hop",
+    "across": "Gennem {{city}}",
+    "cross": "På tværs af byer",
+    "distance": "AFSTAND",
+    "seeRides": "Se ture og priser",
+    "skip": "Spring over, opret min konto",
+    "getPass": "Få mit boardingkort",
+    "activate": "Aktivér og opret konto",
+    "cheapest": "BILLIGST",
+    "step1Eyebrow": "PLANLÆG DIN TUR",
+    "step1Title": "Hvor skal du hen i dag?",
+    "step1Sub": "Træk for at indstille afstanden. Ingen konto nødvendig, se bare hvad det ville koste.",
+    "step2Eyebrow": "VÆLG DIN TUR",
+    "step2Title": "Hvordan vil du køre?",
+    "step2Sub": "Priserne kommer direkte fra Runservs takstkort.",
+    "step3Eyebrow": "DIT BOARDINGKORT",
+    "step3Title": "Din tur er klar.",
+    "step3Sub": "Opret din konto for at aktivere den. Vi har gemt alt.",
+    "fineLive": "Estimat for en typisk tur. Din endelige pris bekræftes, når du bestiller.",
+    "fineOffline": "Offline-estimat. Din endelige pris bekræftes, når du bestiller.",
+    "notActivated": "Endnu ikke aktiveret",
+    "estFare": "ESTIMERET PRIS",
+    "resumeEyebrow": "DIT PAS ER AKTIVT",
+    "resumeTitle": "Fortsæt din tur, hvor du slap",
+    "resumeCta": "Vælg destination og bestil"
   },
   "otp": {
     "eyebrowVerification": "BEKRÆFTELSE",
@@ -552,6 +578,8 @@
     "dropoff": "AFLEVERING",
     "rideCancelledTitle": "Tur annulleret",
     "rideCancelledBody": "Din tur er blevet annulleret.",
+    "driverDidNotAcceptTitle": "Chaufføren accepterede ikke",
+    "driverDidNotAcceptBody": "Den chauffør er ikke tilgængelig lige nu. Vælg en anden chauffør.",
     "ok": "OK",
     "noActiveRideFound": "Ingen aktiv tur fundet.",
     "cancelRideTitle": "Annuller tur?",
@@ -1623,33 +1651,6 @@
     "cancelled": "Annulleret"
   },
   "poweredBy": "Drevet af {{company}}",
-  "tripPreview": {
-    "hop": "Kort hop",
-    "across": "Gennem {{city}}",
-    "cross": "På tværs af byer",
-    "distance": "AFSTAND",
-    "seeRides": "Se ture og priser",
-    "skip": "Spring over, opret min konto",
-    "getPass": "Få mit boardingkort",
-    "activate": "Aktivér og opret konto",
-    "cheapest": "BILLIGST",
-    "step1Eyebrow": "PLANLÆG DIN TUR",
-    "step1Title": "Hvor skal du hen i dag?",
-    "step1Sub": "Træk for at indstille afstanden. Ingen konto nødvendig, se bare hvad det ville koste.",
-    "step2Eyebrow": "VÆLG DIN TUR",
-    "step2Title": "Hvordan vil du køre?",
-    "step2Sub": "Priserne kommer direkte fra Runservs takstkort.",
-    "step3Eyebrow": "DIT BOARDINGKORT",
-    "step3Title": "Din tur er klar.",
-    "step3Sub": "Opret din konto for at aktivere den. Vi har gemt alt.",
-    "fineLive": "Estimat for en typisk tur. Din endelige pris bekræftes, når du bestiller.",
-    "fineOffline": "Offline-estimat. Din endelige pris bekræftes, når du bestiller.",
-    "notActivated": "Endnu ikke aktiveret",
-    "estFare": "ESTIMERET PRIS",
-    "resumeEyebrow": "DIT PAS ER AKTIVT",
-    "resumeTitle": "Fortsæt din tur, hvor du slap",
-    "resumeCta": "Vælg destination og bestil"
-  },
   "offers": {
     "title": "Banktilbud",
     "intro": "Tilbud fra vores partnerbanker. De leveres af bankerne, ikke af Runserv.",
@@ -2034,5 +2035,409 @@
   "google": {
     "or": "eller",
     "continue": "Fortsæt med Google"
+  },
+  "_comment": "Drafted translation, not yet reviewed by a native Danish speaker. Per the plan discussed earlier: generate with an API/service at build time, then have a native speaker proofread before this ships to real users — especially anything involving money, legal terms, or safety features. Adding a new language: copy this file's key structure exactly, translate every value, then add an entry to SUPPORTED_LANGUAGES in i18n/index.js.",
+  "ui": {
+    "ErrorBoundary": {
+      "somethingWentWrong": "Noget gik galt",
+      "tryAgain": "Prøv igen"
+    },
+    "HandoverCodeCard": {
+      "handOverCodeEmailedNotice": "Besked om overdragelseskode sendt på e-mail",
+      "handOverCodeCard": "Kort med overdragelseskode",
+      "theRecipientGivesThisCode": "Modtageren giver kuren denne kode, når pakken ankommer. Fortæl den kun til modtageren."
+    },
+    "LocationPickerSheet": {
+      "search": "Søg",
+      "map": "Kort",
+      "placePinOnMap": "Placér en nål på kortet",
+      "dragTheMapToSet": "Træk i kortet for at angive din præcise placering",
+      "searchForALocation": "Søg efter et sted",
+      "typeAnAddressLandmarkOr": "Skriv en adresse, et vartegn eller et område",
+      "keepTypingToSeeResults": "Fortsæt med at skrive for at se resultater…",
+      "tryADifferentSearchOr": "Prøv en anden søgning, eller brug kortnålen"
+    },
+    "MomoPayModal": {
+      "enterAValidMtnNumber": "Indtast et gyldigt MTN-nummer.",
+      "weHaveNotSeenYour": "Vi har endnu ikke set din godkendelse. Godkend anmodningen på din telefon, og tryk derefter på “Tjek igen”.",
+      "stillWaitingForYourApproval": "Venter stadig på din godkendelse.",
+      "payWithMtnMomo": "Betal med MTN MoMo",
+      "mtnPhoneNumber": "MTN-telefonnummer",
+      "approveThePaymentPromptOn": "Godkend betalingsanmodningen på din telefon…"
+    },
+    "OrgBilledStrip": {
+      "noWalletBalanceNeededDon": "Ingen saldo i tegnebogen er nødvendig. Tag ikke kontanter – du får betaling via virksomhedens månedlige afregning."
+    },
+    "OrgEarningsCard": {
+      "companyRides": "Virksomhedsture",
+      "paidMonthlyAfterEachCompany": "Udbetales månedligt, efter hver virksomhed har betalt sin faktura",
+      "comingToYourWallet": "PÅ VEJ TIL DIN TEGNEBOG",
+      "alreadyPaid": "ALLEREDE BETALT",
+      "monthlyPayouts": "MÅNEDLIGE UDBETALINGER"
+    },
+    "PayLaterBanner": {
+      "bestRate": "Bedste pris",
+      "rideNowPayLater": "Kør nu, betal senere"
+    },
+    "PayerSelector": {
+      "myself": "Mig selv",
+      "requestWeekendAccess": "Anmod om weekendadgang →"
+    },
+    "PaymentSelector": {
+      "paymentMethod": "BETALINGSMETODE",
+      "payNow": "BETAL NU",
+      "afterYouBookWeLl": "Efter bestilling spørger vi efter dit MTN-nummer og sender en godkendelsesanmodning til din telefon.",
+      "completePayment": "Gennemfør betaling",
+      "completePayment2": "Gennemfør betaling 💳",
+      "verifyConfirm": "Bekræft og godkend",
+      "iVePaidConfirm": "Jeg har betalt – bekræft"
+    },
+    "ProofOfDeliveryPanel": {
+      "cameraPermissionIsOffAllow": "Kameraadgang er slået fra. Tillad det i Indstillinger for at tage bevisfotoet.",
+      "reportFailedDelivery": "Rapportér mislykket levering?",
+      "theParcelGoesBackTo": "Pakken sendes tilbage til afsenderen. Det kan ikke fortrydes.",
+      "goBack": "Gå tilbage",
+      "report": "Rapportér",
+      "proofPhotoPreview": "Forhåndsvisning af bevisfoto",
+      "youCanNowMarkThe": "Du kan nu markere pakken som leveret.",
+      "deliveryFailedReturnToSender": "Levering mislykkedes: retur til afsender",
+      "parcelReturnedToSender": "Pakken er sendt retur til afsender",
+      "deliveryLocked": "Levering låst",
+      "tooManyWrongCodesContact": "For mange forkerte koder. Kontakt Runserv-support for at fortsætte eller rapportere en mislykket levering.",
+      "askTheRecipientForTheir": "Bed modtageren om vedkommendes 6-cifrede kode, og tag derefter et foto af overdragelsen.",
+      "recipientCode": "Modtagerkode",
+      "reviewHandOver": "Gennemgå overdragelsen",
+      "confirmHandOver": "Bekræft overdragelsen",
+      "couldNotDeliverTheParcel": "Kunne du ikke levere pakken?",
+      "noteForSupportOptional": "Note til support (valgfri)",
+      "note": "Note",
+      "reportFailedDelivery2": "Rapportér mislykket levering",
+      "backToCodeEntry": "Tilbage til kodeindtastning"
+    },
+    "RideDeliveryShared": {
+      "placePinOnMap": "Placér en nål på kortet",
+      "dragTheMapToSet": "Træk i kortet for at angive din præcise placering",
+      "searchForALocation": "Søg efter et sted",
+      "typeAnAddressLandmarkOr": "Skriv en adresse, et vartegn eller et område",
+      "keepTypingToSeeResults": "Fortsæt med at skrive for at se resultater…",
+      "noResultsFound": "Ingen resultater fundet",
+      "tryADifferentSearchOr": "Prøv en anden søgning, eller brug kortnålen"
+    },
+    "ApplyToEarn": {
+      "application": "Ansøgning",
+      "thereIsOneLastStep": "Der mangler ét sidste trin, i Runserv Driver-appen. Log ind der med samme e-mail eller telefon og adgangskode, og tilføj derefter dit køretøj og dine dokumenter. Vi gennemgår dem og giver dig besked, når du er godkendt.",
+      "getRunservDriver": "Hent Runserv Driver",
+      "youCanKeepBookingRides": "Du kan fortsat bestille ture og sende pakker i denne app som sædvanligt.",
+      "sameAccountSameSignIn": "Samme konto, samme login. Derefter tilføjer du dit køretøj og dine dokumenter, og du kan først tage opgaver, når vi har godkendt dig.",
+      "startMyApplication": "Start min ansøgning"
+    },
+    "AuthContext": {
+      "signedOut": "Logget ud",
+      "couldNotSignYouIn": "Kunne ikke logge dig ind. Prøv igen.",
+      "weCouldNotSaveYour": "Vi kunne ikke gemme din bekræftelse sikkert på denne enhed. Intet er gået tabt: Prøv igen.",
+      "yourAccountWasCreatedBut": "Din konto er oprettet, men vi kunne ikke logge dig ind. Log ind med din e-mail og adgangskode."
+    },
+    "AppNavigator": {
+      "loading": "Indlæser…"
+    },
+    "AddPhoneScreen": {
+      "couldNotSendTheCode": "Kunne ikke sende koden",
+      "wrongCode": "Forkert kode",
+      "useADifferentNumber": "Brug et andet nummer",
+      "signOut": "Log ud"
+    },
+    "LoginScreen": {
+      "signInFasterNextTime": "Log hurtigere ind næste gang uden at skrive din adgangskode.",
+      "notNow": "Ikke nu",
+      "enable": "Aktivér",
+      "emailSent": "E-mail sendt ✉️",
+      "couldNotSend": "Kunne ikke sende",
+      "email": "E-mail",
+      "password": "Adgangskode"
+    },
+    "RegisterScreen": {
+      "iHaveReadAndAgree": "Jeg har læst og accepterer",
+      "closeWithoutAgreeing": "Luk uden at acceptere",
+      "youAlreadyHaveAnAccount": "Du har allerede en konto",
+      "signIn": "Log ind",
+      "checkYourEmail": "Tjek din e-mail 📧",
+      "read": "Læs"
+    },
+    "TripPlannerScreen": {
+      "pickupMapOrMyLocation": "Afhentning: kort eller min placering",
+      "destinationMap": "Destination: kort",
+      "weightInKg": "Vægt i kg",
+      "parcelWeightInKilograms": "Pakkens vægt i kilogram",
+      "bookWithoutAnAccount": "Book uden konto"
+    },
+    "WrongAppScreen": {
+      "wantToDriveOrDeliver": "Vil du køre eller levere?",
+      "signOut": "Log ud"
+    },
+    "ApplyToEarnScreen": {
+      "back": "Tilbage",
+      "earnWithRunserv": "TJEN MED RUNSERV",
+      "ownACarBikeOr": "Har du en bil, cykel eller varevogn?",
+      "applyToBeARunserv": "Ansøg om at blive Runserv-chauffør og tjen penge i dit eget tempo. Du bruger den konto, du allerede har."
+    },
+    "HistoryScreen": {
+      "completed": "Gennemført",
+      "total": "I alt",
+      "spent": "Brugt",
+      "delivered": "Leveret"
+    },
+    "HomeScreen": {
+      "signOut": "Log ud"
+    },
+    "MyOrganisationScreen": {
+      "organisationNotFound": "Organisation ikke fundet",
+      "couldNotSendRequest": "Kunne ikke sende anmodningen",
+      "cancelRequest": "Annullér anmodningen?",
+      "youCanSendANew": "Du kan når som helst sende en ny.",
+      "keepIt": "Behold den",
+      "cancelRequest2": "Annullér anmodning",
+      "leaveOrganisation": "Forlad organisationen?",
+      "youWillNoLongerBe": "Du kan ikke længere køre på virksomhedens konto.",
+      "stay": "Bliv",
+      "leave": "Forlad",
+      "cannotLeave": "Kan ikke forlade",
+      "requestSent": "Anmodning sendt",
+      "yourCompanyAdminWillApprove": "Din virksomheds administrator godkender eller afviser den. Du får en notifikation.",
+      "myOrganisation": "Min organisation",
+      "rideOnYourCompany": "Kør på din virksomheds regning",
+      "askYourCompanyToList": "Bed din virksomhed om at oprette dig på Runserv med dit medarbejder-ID. Når HR har godkendt, kan du bestille ture og leveringer, og din virksomhed betaler – ingen kontanter, ingen udlægsbilag. Du forbliver en almindelig Runserv-kunde.",
+      "companyRidesAreSwitchedOff": "Virksomhedsture er slået fra for dig. Din Runserv-konto fungerer som normalt – betal selv for dine ture, eller tilmeld dig en anden organisation nedenfor.",
+      "checkYourDetailsWithYour": "Tjek dine oplysninger hos din virksomheds administrator, og send en ny anmodning nedenfor.",
+      "organisationCode": "ORGANISATIONSKODE",
+      "find": "Find",
+      "askYourCompanyAdminFor": "Bed din virksomheds administrator om koden.",
+      "yourStaffId": "DIT MEDARBEJDER-ID",
+      "theIdYourCompanyGave": "Det ID, din virksomhed har givet dig, så HR kan matche dig med deres medarbejderregistre.",
+      "sendRequest": "Send anmodning",
+      "waitingForApproval": "Afventer godkendelse",
+      "ridingOn": "KØRER PÅ KONTO HOS",
+      "signInToYourOrganisation": "Log ind på din organisations webdashboard med denne e-mail for at administrere medarbejdere, godkendelser og omkostninger.",
+      "tripsWaitingForYourManager": "TURE DER VENTER PÅ DIN LEDER",
+      "thisMonth": "DENNE MÅNED",
+      "whenYouCanRideOn": "HVORNÅR DU KAN KØRE PÅ VIRKSOMHEDENS REGNING",
+      "mondayFriday": "Mandag – fredag",
+      "saturdaySunday": "Lørdag / søndag",
+      "requestAWeekendDay": "ANMOD OM EN WEEKENDDAG",
+      "whyDoYouNeedTo": "Hvorfor har du brug for turen? (f.eks. kundearrangement, Lekki)",
+      "yourWeekendRequests": "DINE WEEKENDANMODNINGER",
+      "yourCompanyTripsThisMonth": "DINE VIRKSOMHEDSTURE DENNE MÅNED",
+      "leaveOrganisation2": "Forlad organisationen"
+    },
+    "NearbyDriversScreen": {
+      "carPhoto": "Billede af bilen",
+      "reviewConfirm": "Gennemgå og bekræft",
+      "findingDriversNearYou": "Finder chauffører i nærheden…",
+      "someDriversHaveFloorRates": "Nogle chauffører har minimumspriser"
+    },
+    "NearbyPartnersScreen": {
+      "reviewConfirm": "Gennemgå og bekræft",
+      "weEmailThemTheHand": "Vi sender dem overdragelseskoden på e-mail",
+      "estTime": "Est. tid",
+      "finalFeeMayVaryBased": "Den endelige pris kan variere afhængigt af den faktiske afstand og tid. Betaling sker kontant ved levering, medmindre andet er aftalt.",
+      "findingCouriersNearYou": "Finder kurerer i nærheden…"
+    },
+    "PayLaterOfferScreen": {
+      "enterYour10DigitAccount": "Indtast dit 10-cifrede kontonummer. Tjek det for tastefejl.",
+      "back": "Tilbage",
+      "rideNowPayLater": "Kør nu, betal senere",
+      "youAreEligible": "Du er berettiget",
+      "theBankIsReviewingYour": "Banken gennemgår din anmodning. Det kan tage et par minutter. Vi giver dig besked, og du kan forlade denne skærm.",
+      "notEligibleRightNow": "Ikke berettiget lige nu",
+      "s10DigitAccountNumber": "10-cifret kontonummer",
+      "accountNumber": "Kontonummer",
+      "code": "Kode",
+      "oneTimeCode": "Engangskode",
+      "bookARide": "Bestil en tur",
+      "verify": "Bekræft",
+      "useADifferentAccount": "Brug en anden konto"
+    },
+    "RequestDeliveryScreen": {
+      "contactPackage": "KONTAKT OG PAKKE",
+      "weEmailThemTheHand": "Vi sender dem overdragelseskoden på e-mail"
+    },
+    "RequestRideScreen": {
+      "carPhoto": "Billede af bilen"
+    },
+    "RideTrackingScreen": {
+      "shareRideDetailsWithA": "Del turens detaljer med en betroet kontakt af hensyn til sikkerheden"
+    },
+    "WalletScreen": {
+      "viewFullHistoryWithDate": "Se hele historikken med datofilter og eksport"
+    },
+    "ActiveRideScreen": {
+      "iVeArrivedAtPickup": "Jeg er ankommet til afhentningsstedet"
+    },
+    "DriverDocumentsScreen": {
+      "uploadClearUnobstructedPhotosO": "Upload tydelige, uhindrede billeder af hvert dokument for at fremskynde godkendelsen.",
+      "couldNotOpen": "Kunne ikke åbne",
+      "pleaseTryAgain": "Prøv igen.",
+      "documentsAreStoredSecurelyAnd": "Dokumenter opbevares sikkert og gennemgås kun af vores administrationsteam. Du får en notifikation, når din ansøgning er godkendt."
+    },
+    "EarningsScreen": {
+      "export": "& Eksport",
+      "fullHistoryDateFilterPdf": "Hele historikken · datofilter · PDF-eksport"
+    },
+    "IncomingRideQueueScreen": {
+      "checkingWallet": "Tjekker tegnebog…",
+      "timerExpiredRideMayStill": "Timeren er udløbet – turen kan stadig være ledig. Prøv at acceptere!",
+      "highestPayingRidesAreShown": "De bedst betalte ture vises først. Tryk på et kort for at se alle detaljer.",
+      "newRideRequestsWillAppear": "Nye turanmodninger vises her",
+      "acceptingRide": "Accepterer tur…"
+    },
+    "GuestConfirmScreen": {
+      "confirmBooking": "Bekræft bestilling",
+      "service": "Tjeneste",
+      "vehicle": "Køretøj",
+      "pickup": "Afhentning",
+      "distance": "Afstand",
+      "fare": "Pris",
+      "payment": "Betaling",
+      "theFareIsThePrice": "Prisen er den pris, vi har oplyst for denne rute. Du får en bestillingsreference og kan dele sporingslinket på næste skærm.",
+      "eGDocumentsAPhone": "f.eks. dokumenter, en telefonoplader",
+      "whoReceivesIt": "Hvem modtager det",
+      "theCourierMayCallThis": "Kureren kan ringe til dette nummer",
+      "weEmailThemTheHand": "Vi sender dem overdragelseskoden og sporingslinket på e-mail",
+      "theRecipientGivesTheCourier": "Modtageren giver kuren denne kode, når pakken ankommer. Den går til modtageren, ikke til dig.",
+      "soTheDriverKnowsWho": "Så chaufføren ved, hvem han skal lede efter",
+      "yourName": "Dit navn",
+      "gateColourLandmark": "Portens farve, vartegn…",
+      "note": "Note",
+      "getAFreshPrice": "Hent en ny pris",
+      "pleaseContactRunservSupportFro": "Kontakt Runserv-support fra appens Hjælp-afsnit."
+    },
+    "GuestConvertScreen": {
+      "yourPhoneVerificationHasEnded": "Din telefonbekræftelse er udløbet. Bekræft dit nummer igen for at oprette en konto.",
+      "createYourAccount": "Opret din konto",
+      "createAccount": "Opret konto",
+      "keepYourTripsInOne": "Saml dine ture ét sted, bestil hurtigere igen og top en tegnebog op. Dit bekræftede nummer og denne bestilling flyttes til din konto. Du kan springe det over."
+    },
+    "GuestStatusScreen": {
+      "cancelThisBooking": "Annullér denne bestilling?",
+      "youCanBookAgainAny": "Du kan når som helst bestille igen.",
+      "keepBooking": "Behold bestilling",
+      "cancelBooking": "Annullér bestilling",
+      "yourBooking": "Din bestilling",
+      "yourPhoneVerificationHasEnded": "Din telefonbekræftelse er udløbet",
+      "verifyAgainToSeeThis": "Bekræft igen for at se denne bestilling. Din bestilling er upåvirket.",
+      "verifyAgain": "Bekræft igen",
+      "weCouldNotFindThis": "Vi kunne ikke finde denne bestilling",
+      "itMayBelongToA": "Den tilhører måske et andet telefonnummer.",
+      "planATrip": "Planlæg en tur",
+      "noConnectionShowingTheLast": "Ingen forbindelse. Viser seneste opdatering; prøver igen…",
+      "yourVerificationHasEndedSo": "Din bekræftelse er udløbet, så opdateringerne er stoppet. Din bestilling er upåvirket: Bekræft igen for at se den.",
+      "theyGiveItToThe": "De giver den til kureren ved levering. Af hensyn til deres sikkerhed kan du ikke se koden.",
+      "reference": "Reference",
+      "pickup": "Afhentning",
+      "destination": "Destination",
+      "fare": "Pris",
+      "theRecipientAlsoGetsThis": "Modtageren får også denne kode. Vedkommende giver den til kureren ved levering. Del den ikke med andre.",
+      "trackingLink": "SPORINGSLINK",
+      "theLinkIsTurnedOff": "Linket er slået fra. Opret et nyt for at dele din tur igen.",
+      "createANewLink": "Opret et nyt link",
+      "anyoneWithTheLinkCan": "Alle med linket kan se turens status og køretøjet. De kan ikke se dit telefonnummer.",
+      "shareLink": "Del link",
+      "turnOff": "Slå fra",
+      "planAnotherTrip": "Planlæg en tur til",
+      "createAFreeAccountTo": "Opret en gratis konto for at beholde dine ture"
+    },
+    "GuestVerifyScreen": {
+      "verifyYourEmail": "Bekræft din e-mail",
+      "sendCode": "Send kode",
+      "verifyAndContinue": "Bekræft og fortsæt",
+      "emailAddress": "E-MAILADRESSE",
+      "emailAddress2": "E-mailadresse",
+      "contactPhoneNumber": "KONTAKTTELEFONNUMMER",
+      "phoneNumber": "Telefonnummer",
+      "verificationCode": "Bekræftelseskode",
+      "signIn": "Log ind",
+      "weUseYourEmailOnly": "Vi bruger kun din e-mail til at bekræfte dig og kun din telefon til at koordinere denne bestilling."
+    },
+    "LocationPickerScreen": {
+      "back": "Tilbage",
+      "useMyCurrentLocation": "Brug min nuværende placering",
+      "usedOnceToFillThis": "Bruges én gang til at udfylde dette felt. Vi sporer dig ikke.",
+      "searchAnAddressOrPlace": "Søg efter en adresse eller et sted",
+      "noPlacesFoundTryA": "Ingen steder fundet. Prøv et vartegn i nærheden, eller skift til “Nål på kort”.",
+      "moveTheMapSoThe": "Flyt kortet, så nålen sidder præcis det rigtige sted.",
+      "findingTheAddress": "Finder adressen…",
+      "openSettings": "Åbn indstillinger",
+      "confirmLocation": "Bekræft placering"
+    },
+    "guestUi": {
+      "back": "Tilbage"
+    },
+    "ActiveDeliveryScreen": {
+      "noConnectionToRunservWe": "Ingen forbindelse til Runserv. Vi kunne ikke bekræfte, om leveringen blev gennemført. Tjek dit netværk, åbn derefter “Markér som leveret”, og prøv igen."
+    },
+    "PartnerDocumentsScreen": {
+      "insuranceCertificate": "Forsikringsbevis",
+      "thirdPartyOrComprehensiveInsur": "Ansvars- eller kaskoforsikring",
+      "roadWorthinessCert": "Syns- og godkendelsesattest",
+      "issuedByMvaaOrYour": "Udstedt af MVAA eller din delstatsmyndighed",
+      "couldNotOpen": "Kunne ikke åbne",
+      "pleaseTryAgain": "Prøv igen."
+    },
+    "ProfileScreen": {
+      "chooseVerificationMethod": "Vælg bekræftelsesmetode",
+      "anOtpWillBeSent": "En engangskode sendes for at bekræfte opsætningen.",
+      "email": "E-mail",
+      "yourRatings": "DINE BEDØMMELSER",
+      "noRatingsYet": "Ingen bedømmelser endnu",
+      "ratingsFromCustomersWillAppear": "Kundernes bedømmelser vises her",
+      "recentReviews": "SENESTE ANMELDELSER",
+      "signOut": "Log ud",
+      "areYouSure": "Er du sikker?",
+      "s2faEnabled": "2FA aktiveret",
+      "twoFactorAuthenticationIsOn": "To-faktor-godkendelse er slået til. Fra nu af får du en kode på e-mail hver gang, du logger ind.",
+      "s2faDisabled": "2FA deaktiveret",
+      "twoFactorAuthenticationHasBeen": "To-faktor-godkendelse er slået fra.",
+      "notAvailable": "Ikke tilgængelig",
+      "biometricAuthenticationIsNotSe": "Biometrisk godkendelse er ikke sat op på denne enhed. Aktivér det først i enhedens indstillinger.",
+      "failed": "Mislykkedes",
+      "couldNotEnableBiometricLogin": "Kunne ikke aktivere biometrisk login. Prøv igen.",
+      "disableBiometricLogin": "Deaktivér biometrisk login",
+      "youWillNeedToEnter": "Du skal indtaste din adgangskode næste gang, du logger ind.",
+      "disable": "Deaktivér",
+      "somethingWentWrongPleaseTry": "Noget gik galt. Prøv igen.",
+      "profile": "Profil",
+      "rides": "Ture",
+      "packages": "Pakker",
+      "wallet": "Tegnebog ›",
+      "rating": "Bedømmelse",
+      "earned": "Tjent ›",
+      "personalInformation": "PERSONLIGE OPLYSNINGER",
+      "memberSince": "MEDLEM SIDEN",
+      "vehicleDocuments": "KØRETØJ OG DOKUMENTER",
+      "licence": "Kørekort",
+      "registration": "Registrering",
+      "insurance": "Forsikring",
+      "accountUnderReviewApprovalTake": "Konto under gennemgang – godkendelse tager 24–48 timer.",
+      "vehicleType": "KØRETØJSTYPE",
+      "idDocument": "Id-dokument",
+      "vehiclePhoto": "Billede af køretøjet",
+      "awaitingApprovalUploadYourId": "Afventer godkendelse. Upload dit id for at fremskynde processen.",
+      "myOrganisation": "Min organisation"
+    },
+    "guestAuth": {
+      "missingVerificationSession": "Bekræftelsessession mangler.",
+      "invalidVerificationSession": "Ugyldig bekræftelsessession.",
+      "thisNumberAlreadyHasAn": "Dette nummer har allerede en konto. Log ind.",
+      "yourVerificationHasExpiredPlea": "Din bekræftelse er udløbet. Bekræft igen."
+    },
+    "orgErrors": {
+      "managerApprovalNeeded": "Lederens godkendelse påkrævet",
+      "notNow": "Ikke nu",
+      "payMyself": "Betal selv",
+      "askMyManager": "Spørg min leder",
+      "sent": "Sendt",
+      "yourManagerHasBeenAsked": "Din leder er blevet bedt om at godkende denne tur.",
+      "couldNotSendTheRequest": "Kunne ikke sende anmodningen",
+      "canTUseTheCompany": "Virksomhedens konto kan ikke bruges til denne tur"
+    }
   }
 }

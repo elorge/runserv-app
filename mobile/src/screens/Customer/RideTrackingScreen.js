@@ -637,7 +637,7 @@ const handleCancel = () => {
             <View style={[s.safetyChip, { backgroundColor: '#5DAA7212', borderColor: '#5DAA7230' }]}>
               <Ionicons name="shield-checkmark-outline" size={13} color="#5DAA72" />
               <Text style={[s.safetyTxt, { color: '#5DAA72' }]}>
-                Share ride details with a trusted contact for safety
+                {t('ui.RideTrackingScreen.shareRideDetailsWithA')}
               </Text>
             </View>
 

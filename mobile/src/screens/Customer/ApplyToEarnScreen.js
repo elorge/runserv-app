@@ -7,19 +7,21 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../context/ThemeContext';
 import ApplyToEarn from '../../components/earn/ApplyToEarn';
 
+import { useTranslation } from 'react-i18next';
 export default function ApplyToEarnScreen({ navigation }) {
+  const { t } = useTranslation();
   const { theme, mode } = useTheme();
   const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
       <StatusBar barStyle={mode === 'dark' ? 'light-content' : 'dark-content'} />
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 28, paddingHorizontal: 20 }} showsVerticalScrollIndicator={false}>
-        <TouchableOpacity onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Back" style={s.back}>
+        <TouchableOpacity onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel={t('ui.ApplyToEarnScreen.back')} style={s.back}>
           <Ionicons name="chevron-back" size={24} color={theme.foreground} />
         </TouchableOpacity>
-        <Text style={[s.eyebrow, { color: theme.accent }]}>EARN WITH RUNSERV</Text>
-        <Text style={[s.title, { color: theme.foreground }]}>Own a car, bike or van?</Text>
-        <Text style={[s.sub, { color: theme.hint }]}>Apply to be a Runserv driver and earn on your own schedule. You use the account you already have.</Text>
+        <Text style={[s.eyebrow, { color: theme.accent }]}>{t('ui.ApplyToEarnScreen.earnWithRunserv')}</Text>
+        <Text style={[s.title, { color: theme.foreground }]}>{t('ui.ApplyToEarnScreen.ownACarBikeOr')}</Text>
+        <Text style={[s.sub, { color: theme.hint }]}>{t('ui.ApplyToEarnScreen.applyToBeARunserv')}</Text>
         <View style={{ height: 18 }} />
         <ApplyToEarn />
       </ScrollView>

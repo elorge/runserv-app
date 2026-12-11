@@ -11,6 +11,8 @@ import { clearEarnerSignup } from '../services/earnerSignup';
 import { loadGuestSession, saveGuestSession, clearAllGuestState, clearCredential } from '../services/guestSession';
 import { validateGuestSession, isRegisteredPayload } from '../utils/guestAuth';
 
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 const AuthContext = createContext();
 
 const getOrCreateDeviceId = async () => {
@@ -30,6 +32,7 @@ const getOrCreateDeviceId = async () => {
 };
 
 export const AuthProvider = ({ children }) => {
+  const { t } = useTranslation();
   const [user,            setUserRaw]         = useState(null);
   // One account, two apps: a driver/courier signed in to the customer app is treated as a customer everywhere in the UI
   // (their real role is kept as user.accountRole). Done once here so no screen has to know.
@@ -55,7 +58,7 @@ export const AuthProvider = ({ children }) => {
         reason === 'device_conflict'
           ? 'Your account was signed in on another device. You have been signed out.'
           : 'Your session has expired. Please sign in again.';
-      Alert.alert('Signed Out', message);
+      Alert.alert(t('ui.AuthContext.signedOut'), message);
     });
     return unsubscribe;
   }, []);
@@ -86,7 +89,7 @@ export const AuthProvider = ({ children }) => {
     try {
       const response = await authAPI.biometricLogin(credential);
       const { user: u, token: t, biometricToken } = response?.data ?? {};
-      if (!u || !t) return { success: false, invalid: false, message: 'Could not sign you in. Please try again.' };
+      if (!u || !t) return { success: false, invalid: false, message: i18n.t('ui.AuthContext.couldNotSignYouIn') };
       await _persistSession(u, t);
       return { success: true, biometricToken };
     } catch (error) {
@@ -269,7 +272,7 @@ export const AuthProvider = ({ children }) => {
     } catch {
       // Fail closed: the credential was not stored, so the guest is NOT treated as verified and keeps their place in the flow.
       setGuestSession(null);
-      return { success: false, message: 'We could not save your verification securely on this device. Nothing was lost: please try again.' };
+      return { success: false, message: t('ui.AuthContext.weCouldNotSaveYour') };
     }
   };
 
@@ -280,7 +283,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const completeConversion = async (payload) => {
-    if (!isRegisteredPayload(payload)) return { success: false, message: 'Your account was created but we could not sign you in. Please sign in with your email and password.' };
+    if (!isRegisteredPayload(payload)) return { success: false, message: t('ui.AuthContext.yourAccountWasCreatedBut') };
     await _persistSession(payload.user, payload.token);
     setGuestSession(null);
     try { await clearAllGuestState(); } catch { /* the account exists; leftovers are harmless */ }   // server-confirmed conversion: booking context goes too

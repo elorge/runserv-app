@@ -17,6 +17,7 @@ import { useCurrency } from '../../context/CurrencyContext';
 import { corporateAPI } from '../../services/api';
 import { useOrgAccount, clearOrgCache } from '../../hooks/useOrgAccount';
 
+import { useTranslation } from 'react-i18next';
 const BLUE = '#2563EB';
 const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -53,6 +54,7 @@ const Btn = ({ title, onPress, busy, disabled, theme, outline, danger }) => (
 );
 
 export default function MyOrganisationScreen({ navigation }) {
+  const { t } = useTranslation();
   const { theme, mode } = useTheme();
   const { formatMoney } = useCurrency();
   const insets = useSafeAreaInsets();
@@ -79,7 +81,7 @@ export default function MyOrganisationScreen({ navigation }) {
     if (!code.trim()) return;
     setBusy(true);
     try { const r = await corporateAPI.lookup(code.trim()); setFound((r?.data ?? r).organisation); }
-    catch (e) { setFound(null); Alert.alert('Organisation not found', e?.message ?? 'Check the code with your company.'); }
+    catch (e) { setFound(null); Alert.alert(t('ui.MyOrganisationScreen.organisationNotFound'), e?.message ?? 'Check the code with your company.'); }
     finally { setBusy(false); }
   };
   const submit = async () => {
@@ -87,25 +89,25 @@ export default function MyOrganisationScreen({ navigation }) {
     try {
       await corporateAPI.requestToJoin({ orgCode: found?.orgCode ?? code.trim(), staffNumber: staffNumber.trim() });
       setFound(null); setCode(''); await reload();
-    } catch (e) { Alert.alert('Could not send request', e?.message ?? 'Please try again.'); }
+    } catch (e) { Alert.alert(t('ui.MyOrganisationScreen.couldNotSendRequest'), e?.message ?? 'Please try again.'); }
     finally { setBusy(false); }
   };
-  const cancelReq = () => Alert.alert('Cancel request?', 'You can send a new one any time.', [
-    { text: 'Keep it', style: 'cancel' },
-    { text: 'Cancel request', style: 'destructive', onPress: async () => { try { await corporateAPI.cancelJoinRequest(); await reload(); } catch (e) { Alert.alert('Error', e?.message); } } },
+  const cancelReq = () => Alert.alert(t('ui.MyOrganisationScreen.cancelRequest'), t('ui.MyOrganisationScreen.youCanSendANew'), [
+    { text: t('ui.MyOrganisationScreen.keepIt'), style: 'cancel' },
+    { text: t('ui.MyOrganisationScreen.cancelRequest2'), style: 'destructive', onPress: async () => { try { await corporateAPI.cancelJoinRequest(); await reload(); } catch (e) { Alert.alert(t('common.error'), e?.message); } } },
   ]);
-  const leave = () => Alert.alert('Leave organisation?', 'You will no longer be able to ride on the company account.', [
-    { text: 'Stay', style: 'cancel' },
-    { text: 'Leave', style: 'destructive', onPress: async () => { try { await corporateAPI.leave(); await reload(); } catch (e) { Alert.alert('Cannot leave', e?.message); } } },
+  const leave = () => Alert.alert(t('ui.MyOrganisationScreen.leaveOrganisation'), t('ui.MyOrganisationScreen.youWillNoLongerBe'), [
+    { text: t('ui.MyOrganisationScreen.stay'), style: 'cancel' },
+    { text: t('ui.MyOrganisationScreen.leave'), style: 'destructive', onPress: async () => { try { await corporateAPI.leave(); await reload(); } catch (e) { Alert.alert(t('ui.MyOrganisationScreen.cannotLeave'), e?.message); } } },
   ]);
   const sendWeekend = async () => {
     setBusy(true);
     try { await corporateAPI.requestWeekend({ date: wkDate, reason: wkReason.trim() }); setWkDate(null); setWkReason(''); await reload();
-      Alert.alert('Request sent', 'Your company admin will approve or decline it. You’ll get a notification.'); }
-    catch (e) { Alert.alert('Could not send request', e?.message ?? 'Please try again.'); }
+      Alert.alert(t('ui.MyOrganisationScreen.requestSent'), t('ui.MyOrganisationScreen.yourCompanyAdminWillApprove')); }
+    catch (e) { Alert.alert(t('ui.MyOrganisationScreen.couldNotSendRequest'), e?.message ?? 'Please try again.'); }
     finally { setBusy(false); }
   };
-  const cancelWeekend = async (id) => { try { await corporateAPI.cancelWeekend(id); await reload(); } catch (e) { Alert.alert('Error', e?.message); } };
+  const cancelWeekend = async (id) => { try { await corporateAPI.cancelWeekend(id); await reload(); } catch (e) { Alert.alert(t('common.error'), e?.message); } };
 
   const weekendDays = useMemo(() => upcomingWeekendDays(org?.weekendPolicy), [org?.weekendPolicy]);
   const takenDates = new Set((org?.weekendRequests ?? []).map((r) => r.date));
@@ -115,7 +117,7 @@ export default function MyOrganisationScreen({ navigation }) {
       <TouchableOpacity onPress={() => navigation.goBack()} style={st.back} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
         <Ionicons name="chevron-back" size={24} color={theme.foreground} />
       </TouchableOpacity>
-      <Text style={[st.title, { color: theme.foreground }]}>My organisation</Text>
+      <Text style={[st.title, { color: theme.foreground }]}>{t('ui.MyOrganisationScreen.myOrganisation')}</Text>
       <View style={{ width: 24 }} />
     </View>
   );
@@ -138,16 +140,16 @@ export default function MyOrganisationScreen({ navigation }) {
             <>
               <Card theme={theme} style={{ alignItems: 'center' }}>
                 <View style={[st.badge, { backgroundColor: BLUE + '18' }]}><Ionicons name="business" size={26} color={BLUE} /></View>
-                <Text style={[st.h1, { color: theme.foreground }]}>Ride on your company</Text>
+                <Text style={[st.h1, { color: theme.foreground }]}>{t('ui.MyOrganisationScreen.rideOnYourCompany')}</Text>
                 <Text style={[st.p, { color: theme.hint, textAlign: 'center' }]}>
-                  Ask your company to list you on Runserv with your staff ID. Once your HR approves, you can book rides and deliveries and your company pays — no cash, no expense claims. You stay a normal Runserv customer.
+                  {t('ui.MyOrganisationScreen.askYourCompanyToList')}
                 </Text>
               </Card>
 
               {status === 'DELISTED' && (
                 <Card theme={theme} style={{ borderColor: '#F59E0B88', backgroundColor: '#F59E0B14' }}>
                   <Text style={{ color: '#92400E', fontWeight: '700' }}>You’re no longer listed under {org?.organisation?.name}.</Text>
-                  <Text style={[st.p, { color: '#92400E', marginTop: 4 }]}>Company rides are switched off for you. Your Runserv account works as normal — pay for rides yourself, or join another organisation below.</Text>
+                  <Text style={[st.p, { color: '#92400E', marginTop: 4 }]}>{t('ui.MyOrganisationScreen.companyRidesAreSwitchedOff')}</Text>
                 </Card>)}
 
               {status === 'REJECTED' && (
@@ -159,19 +161,19 @@ export default function MyOrganisationScreen({ navigation }) {
                   </Text>
                   {!!org?.reviewNote && !['Left the organisation', 'Cancelled by the staff member'].includes(org.reviewNote) &&
                     <Text style={[st.p, { color: theme.hint, marginTop: 4 }]}>“{org.reviewNote}”</Text>}
-                  <Text style={[st.p, { color: theme.hint, marginTop: 6 }]}>Check your details with your company admin and send a new request below.</Text>
+                  <Text style={[st.p, { color: theme.hint, marginTop: 6 }]}>{t('ui.MyOrganisationScreen.checkYourDetailsWithYour')}</Text>
                 </Card>)}
 
               <Card theme={theme}>
-                <Label theme={theme}>ORGANISATION CODE</Label>
+                <Label theme={theme}>{t('ui.MyOrganisationScreen.organisationCode')}</Label>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   <Field theme={theme} style={{ flex: 1 }} value={code} onChangeText={(v) => { setCode(v.toUpperCase()); setFound(null); }}
                     placeholder="RS-XXXXXX" autoCapitalize="characters" autoCorrect={false} maxLength={12} />
                   <TouchableOpacity onPress={lookup} disabled={busy || !code.trim()} style={[st.find, { backgroundColor: BLUE, opacity: code.trim() ? 1 : 0.45 }]}>
-                    {busy && !found ? <ActivityIndicator color="#fff" size="small" /> : <Text style={{ color: '#fff', fontWeight: '700' }}>Find</Text>}
+                    {busy && !found ? <ActivityIndicator color="#fff" size="small" /> : <Text style={{ color: '#fff', fontWeight: '700' }}>{t('ui.MyOrganisationScreen.find')}</Text>}
                   </TouchableOpacity>
                 </View>
-                <Text style={[st.p, { color: theme.hint, marginTop: 6 }]}>Ask your company admin for the code.</Text>
+                <Text style={[st.p, { color: theme.hint, marginTop: 6 }]}>{t('ui.MyOrganisationScreen.askYourCompanyAdminFor')}</Text>
 
                 {found && (
                   <View style={[st.found, { borderColor: '#16A34A66', backgroundColor: '#16A34A12' }]}>
@@ -181,11 +183,11 @@ export default function MyOrganisationScreen({ navigation }) {
 
                 {/* The staff ID is always on screen, so nobody has to guess it exists. Sending needs the company found first. */}
                 <View style={{ marginTop: 14 }}>
-                  <Label theme={theme}>YOUR STAFF ID</Label>
+                  <Label theme={theme}>{t('ui.MyOrganisationScreen.yourStaffId')}</Label>
                   <Field theme={theme} value={staffNumber} onChangeText={setStaffNumber} placeholder="e.g. EMP-0042" autoCapitalize="characters" maxLength={40} />
-                  <Text style={[st.p, { color: theme.hint, marginTop: 6 }]}>The ID your company gave you, so HR can match you to their staff records.</Text>
+                  <Text style={[st.p, { color: theme.hint, marginTop: 6 }]}>{t('ui.MyOrganisationScreen.theIdYourCompanyGave')}</Text>
                   <View style={{ height: 14 }} />
-                  <Btn theme={theme} title="Send request" busy={busy} disabled={!found || !staffNumber.trim()} onPress={submit} />
+                  <Btn theme={theme} title={t('ui.MyOrganisationScreen.sendRequest')} busy={busy} disabled={!found || !staffNumber.trim()} onPress={submit} />
                   <Text style={[st.p, { color: theme.hint, marginTop: 8 }]}>
                     {found ? 'HR checks your staff ID and name against the company’s staff records, then assigns your department and supervisor.' : 'Enter your company code above and tap Find first.'}
                   </Text>
@@ -199,7 +201,7 @@ export default function MyOrganisationScreen({ navigation }) {
             <>
               <Card theme={theme} style={{ alignItems: 'center' }}>
                 <View style={[st.badge, { backgroundColor: '#F59E0B22' }]}><Ionicons name="hourglass-outline" size={26} color="#F59E0B" /></View>
-                <Text style={[st.h1, { color: theme.foreground }]}>Waiting for approval</Text>
+                <Text style={[st.h1, { color: theme.foreground }]}>{t('ui.MyOrganisationScreen.waitingForApproval')}</Text>
                 <Text style={[st.p, { color: theme.hint, textAlign: 'center' }]}>
                   {org.organisation?.name} will review your request. We’ll notify you as soon as they respond.
                 </Text>
@@ -208,7 +210,7 @@ export default function MyOrganisationScreen({ navigation }) {
                 {[['Organisation', org.organisation?.name], ['Code', org.organisation?.orgCode], ['Staff ID', org.staffNumber]].map(([k, v]) => (
                   <View key={k} style={st.row}><Text style={{ color: theme.hint }}>{k}</Text><Text style={{ color: theme.foreground, fontWeight: '600' }}>{v}</Text></View>))}
               </Card>
-              <Btn theme={theme} outline danger title="Cancel request" onPress={cancelReq} />
+              <Btn theme={theme} outline danger title={t('ui.MyOrganisationScreen.cancelRequest2')} onPress={cancelReq} />
             </>
           )}
 
@@ -216,7 +218,7 @@ export default function MyOrganisationScreen({ navigation }) {
           {status === 'ACTIVE' && (
             <>
               <Card theme={theme} style={{ backgroundColor: BLUE, borderColor: BLUE }}>
-                <Text style={{ color: '#ffffffAA', fontSize: 12, fontWeight: '700', letterSpacing: 0.8 }}>RIDING ON</Text>
+                <Text style={{ color: '#ffffffAA', fontSize: 12, fontWeight: '700', letterSpacing: 0.8 }}>{t('ui.MyOrganisationScreen.ridingOn')}</Text>
                 <Text style={{ color: '#fff', fontSize: 22, fontWeight: '800', marginTop: 2 }}>{org.organisation?.name}</Text>
                 <Text style={{ color: '#ffffffCC', marginTop: 2 }}>Staff ID {org.staffNumber}{org.jobTitle ? ` · ${org.jobTitle}` : ''}</Text>
                 <Text style={{ color: '#ffffffCC', marginTop: 2 }}>{org.department ?? '—'}{org.costCenter ? ` · cost centre ${org.costCenter}` : ''}</Text>
@@ -235,12 +237,12 @@ export default function MyOrganisationScreen({ navigation }) {
               {org.hasPortal && (
                 <Card theme={theme} style={{ borderColor: BLUE + '55', backgroundColor: BLUE + '10' }}>
                   <Text style={{ color: theme.foreground, fontWeight: '700' }}>You have {org.role.replace('_', ' ').toLowerCase()} access</Text>
-                  <Text style={[st.p, { color: theme.hint, marginTop: 2 }]}>Sign in to your organisation’s web dashboard with this email to manage staff, approvals and costs.</Text>
+                  <Text style={[st.p, { color: theme.hint, marginTop: 2 }]}>{t('ui.MyOrganisationScreen.signInToYourOrganisation')}</Text>
                 </Card>)}
 
               {(org.approvals ?? []).length > 0 && (
                 <Card theme={theme}>
-                  <Label theme={theme}>TRIPS WAITING FOR YOUR MANAGER</Label>
+                  <Label theme={theme}>{t('ui.MyOrganisationScreen.tripsWaitingForYourManager')}</Label>
                   {org.approvals.map((a) => (
                     <View key={a.id} style={st.row}>
                       <View style={{ flex: 1 }}><Text style={{ color: theme.foreground, fontWeight: '600' }} numberOfLines={1}>{a.dropoff}</Text><Text style={{ color: theme.hint, fontSize: 12 }}>{formatMoney(a.fare)}</Text></View>
@@ -249,7 +251,7 @@ export default function MyOrganisationScreen({ navigation }) {
                 </Card>)}
 
               <Card theme={theme}>
-                <Label theme={theme}>THIS MONTH</Label>
+                <Label theme={theme}>{t('ui.MyOrganisationScreen.thisMonth')}</Label>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
                   {[['Spent', formatMoney(org.usage?.spend ?? 0)], ['Trips', String(org.usage?.trips ?? 0)], ['Distance', `${org.usage?.distanceKm ?? 0} km`]].map(([k, v]) => (
                     <View key={k}><Text style={{ color: theme.hint, fontSize: 12 }}>{k}</Text><Text style={{ color: theme.foreground, fontSize: 18, fontWeight: '800', marginTop: 2 }}>{v}</Text></View>))}
@@ -264,10 +266,10 @@ export default function MyOrganisationScreen({ navigation }) {
               </Card>
 
               <Card theme={theme}>
-                <Label theme={theme}>WHEN YOU CAN RIDE ON THE COMPANY</Label>
+                <Label theme={theme}>{t('ui.MyOrganisationScreen.whenYouCanRideOn')}</Label>
                 <Text style={{ color: theme.foreground, lineHeight: 20 }}>
-                  <Text style={{ fontWeight: '700' }}>Monday – Friday</Text> — always.{'\n'}
-                  <Text style={{ fontWeight: '700' }}>Saturday / Sunday</Text> — {{
+                  <Text style={{ fontWeight: '700' }}>{t('ui.MyOrganisationScreen.mondayFriday')}</Text> — always.{'\n'}
+                  <Text style={{ fontWeight: '700' }}>{t('ui.MyOrganisationScreen.saturdaySunday')}</Text> — {{
                     APPROVAL_REQUIRED: 'with your company’s approval for that day.',
                     OPEN_SATURDAY: 'Saturdays are open; Sundays need approval.',
                     OPEN_WEEKEND: 'open, same as weekdays.',
@@ -277,7 +279,7 @@ export default function MyOrganisationScreen({ navigation }) {
 
                 {['APPROVAL_REQUIRED', 'OPEN_SATURDAY'].includes(org.weekendPolicy) && (
                   <View style={{ marginTop: 14 }}>
-                    <Label theme={theme}>REQUEST A WEEKEND DAY</Label>
+                    <Label theme={theme}>{t('ui.MyOrganisationScreen.requestAWeekendDay')}</Label>
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
                       {weekendDays.map((d) => {
                         const on = wkDate === d.date; const taken = takenDates.has(d.date);
@@ -290,7 +292,7 @@ export default function MyOrganisationScreen({ navigation }) {
                     </ScrollView>
                     {wkDate && (
                       <>
-                        <Field theme={theme} value={wkReason} onChangeText={setWkReason} placeholder="Why do you need to ride? (e.g. Client event, Lekki)" maxLength={300} />
+                        <Field theme={theme} value={wkReason} onChangeText={setWkReason} placeholder={t('ui.MyOrganisationScreen.whyDoYouNeedTo')} maxLength={300} />
                         <View style={{ height: 10 }} />
                         <Btn theme={theme} title={`Send request for ${prettyDate(wkDate)}`} busy={busy} disabled={wkReason.trim().length < 5} onPress={sendWeekend} />
                       </>)}
@@ -298,7 +300,7 @@ export default function MyOrganisationScreen({ navigation }) {
 
                 {(org.weekendRequests ?? []).length > 0 && (
                   <View style={{ marginTop: 14 }}>
-                    <Label theme={theme}>YOUR WEEKEND REQUESTS</Label>
+                    <Label theme={theme}>{t('ui.MyOrganisationScreen.yourWeekendRequests')}</Label>
                     {org.weekendRequests.map((r) => (
                       <View key={r.id} style={st.row}>
                         <View style={{ flex: 1 }}><Text style={{ color: theme.foreground, fontWeight: '600' }}>{prettyDate(r.date)}</Text>
@@ -310,7 +312,7 @@ export default function MyOrganisationScreen({ navigation }) {
               </Card>
 
               <Card theme={theme}>
-                <Label theme={theme}>YOUR COMPANY TRIPS THIS MONTH</Label>
+                <Label theme={theme}>{t('ui.MyOrganisationScreen.yourCompanyTripsThisMonth')}</Label>
                 {!trips ? <ActivityIndicator color={BLUE} /> : trips.trips.length === 0 ? (
                   <Text style={{ color: theme.hint }}>No completed company trips yet. Choose “{org.organisation?.name}” as the payer when you book.</Text>
                 ) : trips.trips.map((t) => (
@@ -325,7 +327,7 @@ export default function MyOrganisationScreen({ navigation }) {
                   </View>))}
               </Card>
 
-              {org.role === 'STAFF' && <Btn theme={theme} outline danger title="Leave organisation" onPress={leave} />}
+              {org.role === 'STAFF' && <Btn theme={theme} outline danger title={t('ui.MyOrganisationScreen.leaveOrganisation2')} onPress={leave} />}
             </>
           )}
         </ScrollView>

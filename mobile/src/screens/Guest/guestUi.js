@@ -4,15 +4,17 @@ import { View, Text, TouchableOpacity, ActivityIndicator, StyleSheet } from 'rea
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useTranslation } from 'react-i18next';
 export const RED = '#DC2626';
 
 export function Screen({ theme, title, onBack, children, footer }) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
       <View style={[ui.top, { paddingTop: insets.top + 8 }]}>
         {onBack ? (
-          <TouchableOpacity onPress={onBack} accessibilityRole="button" accessibilityLabel="Back" style={[ui.back, { borderColor: theme.border, backgroundColor: theme.backgroundAlt }]}>
+          <TouchableOpacity onPress={onBack} accessibilityRole="button" accessibilityLabel={t('ui.guestUi.back')} style={[ui.back, { borderColor: theme.border, backgroundColor: theme.backgroundAlt }]}>
             <Ionicons name="chevron-back" size={18} color={theme.foreground} />
           </TouchableOpacity>
         ) : <View style={{ width: 36 }} />}

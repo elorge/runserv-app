@@ -549,7 +549,7 @@ export default function ActiveRideScreen({ route, navigation }) {
               {acting ? <ActivityIndicator color="#080C18" /> : (
                 <>
                   <Ionicons name="location-outline" size={18} color="#080C18" />
-                  <Text style={s.actionBtnTxt}>I've Arrived at Pickup</Text>
+                  <Text style={s.actionBtnTxt}>{t('ui.ActiveRideScreen.iVeArrivedAtPickup')}</Text>
                 </>
               )}
             </TouchableOpacity>

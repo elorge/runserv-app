@@ -3,14 +3,15 @@
 // registered `authToken` / `user` keys and never connects the authenticated socket.
 import { sessionUsable } from './guestBooking';
 
+import i18n from '../i18n';
 /** @returns {{ ok: boolean, message?: string, session?: object }} the cleaned session, or why it was refused. */
 export function validateGuestSession(gs, now = Date.now()) {
-  if (!gs || typeof gs !== 'object') return { ok: false, message: 'Missing verification session.' };
-  if (typeof gs.session !== 'string' || gs.session.length < 16) return { ok: false, message: 'Invalid verification session.' };
-  if (!gs.expiresAt || Number.isNaN(new Date(gs.expiresAt).getTime())) return { ok: false, message: 'Invalid verification session.' };
-  if (gs.converted === true) return { ok: false, message: 'This number already has an account. Please sign in.' };
+  if (!gs || typeof gs !== 'object') return { ok: false, message: i18n.t('ui.guestAuth.missingVerificationSession') };
+  if (typeof gs.session !== 'string' || gs.session.length < 16) return { ok: false, message: i18n.t('ui.guestAuth.invalidVerificationSession') };
+  if (!gs.expiresAt || Number.isNaN(new Date(gs.expiresAt).getTime())) return { ok: false, message: i18n.t('ui.guestAuth.invalidVerificationSession') };
+  if (gs.converted === true) return { ok: false, message: i18n.t('ui.guestAuth.thisNumberAlreadyHasAn') };
   const clean = { session: gs.session, expiresAt: gs.expiresAt, phone: String(gs.phone || ''), countryCode: String(gs.countryCode || '').toUpperCase().slice(0, 2) };
-  if (!sessionUsable(clean, now)) return { ok: false, message: 'Your verification has expired. Please verify again.' };
+  if (!sessionUsable(clean, now)) return { ok: false, message: i18n.t('ui.guestAuth.yourVerificationHasExpiredPlea') };
   return { ok: true, session: clean };
 }
 

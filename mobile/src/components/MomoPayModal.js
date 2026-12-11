@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Modal, View, Text, TextInput, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
 import { newIdempotencyKey, startMomoPayment, waitForMomo } from '../services/momoPayment';
 
+import { useTranslation } from 'react-i18next';
 const FINAL_COPY = {
   COMPLETED: { title: 'Payment received', body: 'Your MTN MoMo payment was successful.' },
   FAILED: { title: 'Payment not completed', body: 'The payment was declined or cancelled. You have not been charged. You can try again.' },
@@ -14,6 +15,7 @@ const FINAL_COPY = {
 };
 
 const MomoPayModal = ({ visible, onClose, rideId, deliveryId, defaultPhone = '', amountLabel, theme, onPaid }) => {
+  const { t } = useTranslation();
   const [phone, setPhone] = useState(defaultPhone);
   const [phase, setPhase] = useState('enter');          // enter | waiting | done
   const [error, setError] = useState('');
@@ -25,7 +27,7 @@ const MomoPayModal = ({ visible, onClose, rideId, deliveryId, defaultPhone = '',
 
   const pay = async () => {
     setError('');
-    if (phone.replace(/\D/g, '').length < 7) { setError('Enter a valid MTN number.'); return; }
+    if (phone.replace(/\D/g, '').length < 7) { setError(t('ui.MomoPayModal.enterAValidMtnNumber')); return; }
     setPhase('waiting');
     try {
       // Re-tapping after a dropped connection reuses the same key, so the customer is never charged twice.
@@ -34,7 +36,7 @@ const MomoPayModal = ({ visible, onClose, rideId, deliveryId, defaultPhone = '',
       attempt.current = { ...attempt.current, paymentId: started.paymentId, reference: started.reference };
       const r = await waitForMomo({ paymentId: started.paymentId });
       if (!alive.current) return;
-      if (r.timedOut) { setPhase('enter'); setError('We have not seen your approval yet. Approve the prompt on your phone, then tap “Check again”.'); return; }
+      if (r.timedOut) { setPhase('enter'); setError(t('ui.MomoPayModal.weHaveNotSeenYour')); return; }
       setOutcome(r.status); setPhase('done');
       if (r.status === 'COMPLETED') onPaid?.();
     } catch (e) {
@@ -50,7 +52,7 @@ const MomoPayModal = ({ visible, onClose, rideId, deliveryId, defaultPhone = '',
     const r = await waitForMomo({ paymentId: attempt.current.paymentId, attempts: 10 }).catch((e) => ({ error: e }));
     if (!alive.current) return;
     if (r.error) { setError(r.error.message); setPhase('enter'); return; }
-    if (r.timedOut) { setPhase('enter'); setError('Still waiting for your approval.'); return; }
+    if (r.timedOut) { setPhase('enter'); setError(t('ui.MomoPayModal.stillWaitingForYourApproval')); return; }
     setOutcome(r.status); setPhase('done'); if (r.status === 'COMPLETED') onPaid?.();
   };
 
@@ -59,19 +61,19 @@ const MomoPayModal = ({ visible, onClose, rideId, deliveryId, defaultPhone = '',
     <Modal visible={visible} transparent animationType="slide" onRequestClose={phase === 'waiting' ? undefined : onClose}>
       <View style={s.backdrop}>
         <View style={[s.sheet, { backgroundColor: theme?.background ?? '#fff' }]}>
-          <Text style={[s.title, { color: theme?.foreground ?? '#111' }]}>Pay with MTN MoMo</Text>
+          <Text style={[s.title, { color: theme?.foreground ?? '#111' }]}>{t('ui.MomoPayModal.payWithMtnMomo')}</Text>
           {phase === 'enter' && (<>
             {!!amountLabel && <Text style={[s.sub, { color: theme?.hint ?? '#666' }]}>Amount: {amountLabel}</Text>}
-            <TextInput style={[s.input, { borderColor: theme?.border ?? '#ccc', color: theme?.foreground ?? '#111' }]} keyboardType="phone-pad" value={phone} onChangeText={setPhone} placeholder="MTN phone number" placeholderTextColor={theme?.hint ?? '#999'} maxLength={20} />
+            <TextInput style={[s.input, { borderColor: theme?.border ?? '#ccc', color: theme?.foreground ?? '#111' }]} keyboardType="phone-pad" value={phone} onChangeText={setPhone} placeholder={t('ui.MomoPayModal.mtnPhoneNumber')} placeholderTextColor={theme?.hint ?? '#999'} maxLength={20} />
             {!!error && <Text style={s.error}>{error}</Text>}
             <TouchableOpacity style={s.btn} onPress={attempt.current?.paymentId ? checkAgain : pay} accessibilityRole="button"><Text style={s.btnTxt}>{attempt.current?.paymentId ? 'Check again' : 'Send payment request'}</Text></TouchableOpacity>
-            <TouchableOpacity onPress={onClose}><Text style={[s.link, { color: theme?.hint ?? '#666' }]}>Cancel</Text></TouchableOpacity>
+            <TouchableOpacity onPress={onClose}><Text style={[s.link, { color: theme?.hint ?? '#666' }]}>{t('common.cancel')}</Text></TouchableOpacity>
           </>)}
-          {phase === 'waiting' && (<View style={{ alignItems: 'center', paddingVertical: 24 }}><ActivityIndicator /><Text style={[s.sub, { marginTop: 12, color: theme?.hint ?? '#666' }]}>Approve the payment prompt on your phone…</Text></View>)}
+          {phase === 'waiting' && (<View style={{ alignItems: 'center', paddingVertical: 24 }}><ActivityIndicator /><Text style={[s.sub, { marginTop: 12, color: theme?.hint ?? '#666' }]}>{t('ui.MomoPayModal.approveThePaymentPromptOn')}</Text></View>)}
           {phase === 'done' && (<>
             <Text style={[s.doneTitle, { color: theme?.foreground ?? '#111' }]}>{copy.title}</Text>
             <Text style={[s.sub, { color: theme?.hint ?? '#666' }]}>{copy.body}</Text>
-            <TouchableOpacity style={s.btn} onPress={onClose}><Text style={s.btnTxt}>Done</Text></TouchableOpacity>
+            <TouchableOpacity style={s.btn} onPress={onClose}><Text style={s.btnTxt}>{t('common.done')}</Text></TouchableOpacity>
           </>)}
         </View>
       </View>

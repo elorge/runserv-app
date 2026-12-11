@@ -10,7 +10,9 @@ import { loadGuestSession } from '../../services/guestSession';
 import { cleanPhoneInput, cleanEmailInput, looksLikeEmail, looksLikePhone, isOtpCode, otpErrorMessage, formatCountdown } from '../../utils/guestBooking';
 import { Screen, Cta, Msg, ui } from './guestUi';
 
+import { useTranslation } from 'react-i18next';
 export default function GuestVerifyScreen({ navigation, route }) {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const { adoptSession } = useAuth();
   const bundle = route.params?.bundle || {};
@@ -74,13 +76,13 @@ export default function GuestVerifyScreen({ navigation, route }) {
     } catch (e) { fail(e); }
   });
 
-  if (checking) return <Screen theme={theme} title="Verify your email" onBack={() => navigation.goBack()}><View /></Screen>;
+  if (checking) return <Screen theme={theme} title={t('ui.GuestVerifyScreen.verifyYourEmail')} onBack={() => navigation.goBack()}><View /></Screen>;
 
   return (
-    <Screen theme={theme} title="Verify your email" onBack={() => (stage === 'code' ? setStage('details') : navigation.goBack())}
+    <Screen theme={theme} title={t('ui.GuestVerifyScreen.verifyYourEmail')} onBack={() => (stage === 'code' ? setStage('details') : navigation.goBack())}
       footer={stage === 'details'
-        ? <Cta theme={theme} label="Send code" onPress={send} busy={busy} disabled={!looksLikeEmail(email) || !looksLikePhone(phone)} />
-        : <Cta theme={theme} label="Verify and continue" onPress={verify} busy={busy} disabled={!isOtpCode(code) || expiresIn === 0} />}>
+        ? <Cta theme={theme} label={t('ui.GuestVerifyScreen.sendCode')} onPress={send} busy={busy} disabled={!looksLikeEmail(email) || !looksLikePhone(phone)} />
+        : <Cta theme={theme} label={t('ui.GuestVerifyScreen.verifyAndContinue')} onPress={verify} busy={busy} disabled={!isOtpCode(code) || expiresIn === 0} />}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}>
         <Text style={{ color: theme.muted, marginBottom: 16 }}>
           {stage === 'details' ? 'We email a 6-digit code to confirm it is you. No account or password needed. Your phone number is only used to contact you about this booking.' : `If ${masked || 'that address'} is valid, a code is on its way. Check your inbox and spam or junk folder. It can take a minute.`}
@@ -88,17 +90,17 @@ export default function GuestVerifyScreen({ navigation, route }) {
 
         {stage === 'details' ? (
           <>
-            <Text style={[ui.label, { color: theme.hint }]}>EMAIL ADDRESS</Text>
+            <Text style={[ui.label, { color: theme.hint }]}>{t('ui.GuestVerifyScreen.emailAddress')}</Text>
             <View style={[ui.box, { backgroundColor: theme.backgroundAlt, borderColor: error ? '#DC2626' : theme.border }]}>
               <Ionicons name="mail-outline" size={18} color={theme.muted} />
               <TextInput value={email} onChangeText={(v) => { setEmail(v.trim()); setError(null); }} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="emailAddress"
-                placeholder="you@example.com" placeholderTextColor={theme.hint} style={[ui.input, { color: theme.foreground }]} accessibilityLabel="Email address" maxLength={254} editable={!busy} />
+                placeholder="you@example.com" placeholderTextColor={theme.hint} style={[ui.input, { color: theme.foreground }]} accessibilityLabel={t('ui.GuestVerifyScreen.emailAddress2')} maxLength={254} editable={!busy} />
             </View>
-            <Text style={[ui.label, { color: theme.hint, marginTop: 14 }]}>CONTACT PHONE NUMBER</Text>
+            <Text style={[ui.label, { color: theme.hint, marginTop: 14 }]}>{t('ui.GuestVerifyScreen.contactPhoneNumber')}</Text>
             <View style={[ui.box, { backgroundColor: theme.backgroundAlt, borderColor: error ? '#DC2626' : theme.border }]}>
               <Ionicons name="call-outline" size={18} color={theme.muted} />
               <TextInput value={phone} onChangeText={(v) => { setPhone(cleanPhoneInput(v)); setError(null); }} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber"
-                placeholder="e.g. 0801 234 5678" placeholderTextColor={theme.hint} style={[ui.input, { color: theme.foreground }]} accessibilityLabel="Phone number" maxLength={20} editable={!busy} />
+                placeholder="e.g. 0801 234 5678" placeholderTextColor={theme.hint} style={[ui.input, { color: theme.foreground }]} accessibilityLabel={t('ui.GuestVerifyScreen.phoneNumber')} maxLength={20} editable={!busy} />
             </View>
           </>
         ) : (
@@ -107,7 +109,7 @@ export default function GuestVerifyScreen({ navigation, route }) {
             <View style={[ui.box, { backgroundColor: theme.backgroundAlt, borderColor: error ? '#DC2626' : theme.border }]}>
               <Ionicons name="keypad-outline" size={18} color={theme.muted} />
               <TextInput value={code} onChangeText={(v) => { setCode(v.replace(/\D/g, '').slice(0, 6)); setError(null); }} keyboardType="number-pad" autoComplete="sms-otp" textContentType="oneTimeCode"
-                placeholder="••••••" placeholderTextColor={theme.hint} style={[ui.input, { color: theme.foreground, letterSpacing: 6, fontWeight: '800' }]} accessibilityLabel="Verification code" maxLength={6} editable={!busy} secureTextEntry={false} />
+                placeholder="••••••" placeholderTextColor={theme.hint} style={[ui.input, { color: theme.foreground, letterSpacing: 6, fontWeight: '800' }]} accessibilityLabel={t('ui.GuestVerifyScreen.verificationCode')} maxLength={6} editable={!busy} secureTextEntry={false} />
             </View>
             <Text style={{ color: expiresIn > 0 ? theme.hint : '#DC2626', fontSize: 12 }}>{expiresIn > 0 ? `Code expires in ${formatCountdown(expiresIn)}` : 'This code has expired. Request a new one.'}</Text>
             <TouchableOpacity onPress={send} disabled={busy || cooldown > 0} accessibilityRole="button" style={{ marginTop: 14, opacity: busy || cooldown > 0 ? 0.5 : 1 }}>
@@ -117,8 +119,8 @@ export default function GuestVerifyScreen({ navigation, route }) {
         )}
 
         <Msg text={error?.text} theme={theme} />
-        {error?.action === 'SIGNIN' ? <TouchableOpacity onPress={() => navigation.navigate('Login')} accessibilityRole="button"><Text style={{ color: theme.accent, fontWeight: '800', marginTop: 10 }}>Sign in</Text></TouchableOpacity> : null}
-        <Text style={{ color: theme.hint, fontSize: 11, marginTop: 20 }}>We use your email only to verify you, and your phone only to coordinate this booking.</Text>
+        {error?.action === 'SIGNIN' ? <TouchableOpacity onPress={() => navigation.navigate('Login')} accessibilityRole="button"><Text style={{ color: theme.accent, fontWeight: '800', marginTop: 10 }}>{t('ui.GuestVerifyScreen.signIn')}</Text></TouchableOpacity> : null}
+        <Text style={{ color: theme.hint, fontSize: 11, marginTop: 20 }}>{t('ui.GuestVerifyScreen.weUseYourEmailOnly')}</Text>
       </ScrollView>
     </Screen>
   );

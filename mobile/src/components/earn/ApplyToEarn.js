@@ -12,6 +12,7 @@ import { APP_VARIANT } from '../../config/variant';
 import { otherAppStoreUrl } from '../../utils/otherAppLink';
 import { PrimaryButton } from '../auth/AuthKit';
 
+import { useTranslation } from 'react-i18next';
 const OPTIONS = [
   { id: 'DRIVER',           title: 'Drive passengers', sub: 'Own a car? Give rides and earn.',               icon: 'car-sport-outline', accent: '#10B981' },
   { id: 'DELIVERY_PARTNER', title: 'Deliver packages', sub: 'Own a bike, motorbike or van? Deliver and earn.', icon: 'bicycle-outline',   accent: '#F59E0B' },
@@ -19,6 +20,7 @@ const OPTIONS = [
 const NAME = { DRIVER: 'driver', DELIVERY_PARTNER: 'courier' };
 
 export default function ApplyToEarn() {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const { user, updateUser } = useAuth();
   const inDriverApp = APP_VARIANT.id === 'driver';
@@ -38,7 +40,7 @@ export default function ApplyToEarn() {
       setDone(true);
     } catch (err) {
       const msg = err?.message || (Array.isArray(err?.errors) && err.errors.map((e) => e.msg).join('\n')) || 'Could not start your application. Please try again.';
-      Alert.alert('Application', msg);
+      Alert.alert(t('ui.ApplyToEarn.application'), msg);
     } finally { setBusy(false); }
   };
 
@@ -49,12 +51,11 @@ export default function ApplyToEarn() {
           <Ionicons name="checkmark-circle" size={30} color="#10B981" />
           <Text style={[s.h, { color: theme.foreground }]}>Your {NAME[choice || applied] || 'driver'} application has started</Text>
           <Text style={[s.p, { color: theme.hint }]}>
-            There is one last step, in the Runserv Driver app. Sign in there with the same email or phone and password,
-            then add your vehicle and documents. We review them and tell you when you are approved.
+            {t('ui.ApplyToEarn.thereIsOneLastStep')}
           </Text>
         </View>
-        {!!store && <PrimaryButton theme={theme} label="Get Runserv Driver" icon="open-outline" onPress={() => Linking.openURL(store).catch(() => {})} style={{ marginTop: 14 }} />}
-        <Text style={[s.fine, { color: theme.hint }]}>You can keep booking rides and sending packages in this app as usual.</Text>
+        {!!store && <PrimaryButton theme={theme} label={t('ui.ApplyToEarn.getRunservDriver')} icon="open-outline" onPress={() => Linking.openURL(store).catch(() => {})} style={{ marginTop: 14 }} />}
+        <Text style={[s.fine, { color: theme.hint }]}>{t('ui.ApplyToEarn.youCanKeepBookingRides')}</Text>
       </View>
     );
   }
@@ -76,9 +77,9 @@ export default function ApplyToEarn() {
         );
       })}
       <Text style={[s.fine, { color: theme.hint, textAlign: 'left', marginTop: 6 }]}>
-        Same account, same sign-in. You will add your vehicle and documents next, and you can only take jobs once we approve you.
+        {t('ui.ApplyToEarn.sameAccountSameSignIn')}
       </Text>
-      <PrimaryButton theme={theme} label="Start my application" icon="arrow-forward" busy={busy} disabled={!choice} onPress={submit} style={{ marginTop: 14 }} />
+      <PrimaryButton theme={theme} label={t('ui.ApplyToEarn.startMyApplication')} icon="arrow-forward" busy={busy} disabled={!choice} onPress={submit} style={{ marginTop: 14 }} />
     </View>
   );
 }

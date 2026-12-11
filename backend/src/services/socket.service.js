@@ -325,6 +325,25 @@ logger.info(`[Socket] ${socket.userName} (${socket.userId}) joined room user:${s
         // Keep a durable record: the live alert below is lost if no staff member is connected at that moment.
         require('../utils/auditLog').logActivity({ userId: socket.userId, action: 'emergency_triggered', entityType: 'User', entityId: socket.userId, details: { location, role: socket.userRole } });
 
+        // Durable bell alert for the control room (live pop-up above only reaches staff who are online right now).
+        (async () => {
+          let rideId = null; let deliveryId = null;
+          try {
+            const who = { OR: [{ customerId: socket.userId }, { driverId: socket.userId }] };
+            const ride = await prisma.ride.findFirst({ where: { ...who, status: { in: ['ACCEPTED', 'ARRIVED', 'IN_PROGRESS'] } }, orderBy: { createdAt: 'desc' }, select: { id: true } });
+            rideId = ride?.id || null;
+            if (!rideId) {
+              const d = await prisma.delivery.findFirst({ where: { OR: [{ customerId: socket.userId }, { partnerId: socket.userId }], status: { in: ['ASSIGNED', 'PICKED_UP', 'IN_TRANSIT'] } }, orderBy: { createdAt: 'desc' }, select: { id: true } });
+              deliveryId = d?.id || null;
+            }
+          } catch { /* the alert still goes out, just pointing at the person */ }
+          await require('./staffNotify').notifyStaff({
+            title: '🚨 SOS: someone needs help now', message: `${socket.userName || 'A user'} (${String(socket.userRole || '').toLowerCase().replace('_', ' ')}) pressed the emergency button${rideId ? ' during a ride' : deliveryId ? ' during a delivery' : ''}. Call them and check on them straight away.`,
+            type: 'emergency_sos', roles: ['ADMIN', 'SUPER_ADMIN', 'SUPPORT', 'MODERATOR'],
+            data: { userId: socket.userId, rideId, deliveryId, location, adminPath: rideId ? `/rides/${rideId}` : deliveryId ? `/deliveries/${deliveryId}` : `/users/${socket.userId}` },
+          });
+        })();
+
         io.to('admins:online').emit('emergency:alert', {
           userId:    socket.userId,
           userName:  socket.userName,

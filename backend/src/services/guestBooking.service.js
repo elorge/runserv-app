@@ -354,6 +354,12 @@ async function cancelBooking({ guest, bookingId, reason, ip, io, now = Date.now(
   const res = b.service === 'RIDE'
     ? await prisma.ride.updateMany({ where: { id: b.rideId, status: 'REQUESTED' }, data: { status: 'CANCELLED', cancelledAt: new Date(now), cancellationReason: why } })
     : await prisma.delivery.updateMany({ where: { id: b.deliveryId, status: 'PENDING' }, data: { status: 'CANCELLED', cancelledAt: new Date(now), cancellationReason: why } });
+  if (res.count !== 1) {
+    require('./staffNotify').notifyStaff({
+      title: 'Guest needs help with a booking', message: `A guest tried to cancel booking ${b.reference} but it has already been accepted or finished. Contact them and sort it out.`,
+      type: 'guest_booking_help', roles: ['ADMIN', 'SUPER_ADMIN', 'SUPPORT'], data: { bookingId: b.id, reference: b.reference, adminPath: `/guest-bookings/${b.id}` },
+    });
+  }
   if (res.count !== 1) throw err('This booking can no longer be cancelled here because it has been accepted or has finished. Please contact support with your reference.', 409, 'NOT_CANCELLABLE', { reference: b.reference });
   await identity.audit('BOOKING_CANCELLED', { identityId: guest.identityId, bookingId: b.id, ip, meta: { reference: b.reference } });
   try { if (io) io.to(b.service === 'RIDE' ? `ride:${b.rideId}` : `delivery:${b.deliveryId}`).emit(b.service === 'RIDE' ? 'ride:cancelled' : 'delivery:cancelled', { [b.service === 'RIDE' ? 'rideId' : 'deliveryId']: b.rideId || b.deliveryId, reason: why }); } catch { /* best effort */ }

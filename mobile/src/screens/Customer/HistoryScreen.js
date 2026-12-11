@@ -321,24 +321,24 @@ const ListHeader = ({
         />
         {tab === 'rides' ? (
           <>
-            <StatPill value={rideStats.completed} label="Completed" color={GREEN} />
+            <StatPill value={rideStats.completed} label={t('ui.HistoryScreen.completed')} color={GREEN} />
             <View style={[lh.statDiv, { backgroundColor: G.border(mode) }]} />
-            <StatPill value={rideStats.total}     label="Total"     color={GREEN} />
+            <StatPill value={rideStats.total}     label={t('ui.HistoryScreen.total')}     color={GREEN} />
             <View style={[lh.statDiv, { backgroundColor: G.border(mode) }]} />
             <StatPill
               value={formatMoney(rideStats.spent)}
-              label="Spent" color={GREEN}
+              label={t('ui.HistoryScreen.spent')} color={GREEN}
             />
           </>
         ) : (
           <>
-            <StatPill value={delStats.delivered} label="Delivered" color={TEAL} />
+            <StatPill value={delStats.delivered} label={t('ui.HistoryScreen.delivered')} color={TEAL} />
             <View style={[lh.statDiv, { backgroundColor: G.border(mode) }]} />
-            <StatPill value={delStats.total}     label="Total"     color={TEAL} />
+            <StatPill value={delStats.total}     label={t('ui.HistoryScreen.total')}     color={TEAL} />
             <View style={[lh.statDiv, { backgroundColor: G.border(mode) }]} />
             <StatPill
               value={formatMoney(delStats.spent)}
-              label="Spent" color={TEAL}
+              label={t('ui.HistoryScreen.spent')} color={TEAL}
             />
           </>
         )}

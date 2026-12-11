@@ -17,6 +17,7 @@ import {
 import { Marker } from '../components/SmartMapView'; // ← fixed import
 import { Ionicons } from '@expo/vector-icons';
 
+import { useTranslation } from 'react-i18next';
 // ─────────────────────────────────────────────────────────────────────────────
 // useRadarPulse — imperative hook
 //
@@ -189,6 +190,7 @@ export const LocationSearchModal = ({
   onChangeText, onSelect, onClose, onSwitchToPin,
   accentColor, theme,
 }) => {
+  const { t } = useTranslation();
   const inputRef = useRef(null);
 
   useEffect(() => {
@@ -239,8 +241,8 @@ export const LocationSearchModal = ({
             <Ionicons name="map-outline" size={16} color={pinColor} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={[lsm.mapPinLabel, { color: pinColor }]}>Place pin on map</Text>
-            <Text style={[lsm.mapPinSub, { color: theme.muted }]}>Drag the map to set your exact location</Text>
+            <Text style={[lsm.mapPinLabel, { color: pinColor }]}>{t('ui.RideDeliveryShared.placePinOnMap')}</Text>
+            <Text style={[lsm.mapPinSub, { color: theme.muted }]}>{t('ui.RideDeliveryShared.dragTheMapToSet')}</Text>
           </View>
           <Ionicons name="chevron-forward" size={16} color={theme.muted} />
         </TouchableOpacity>
@@ -277,16 +279,16 @@ export const LocationSearchModal = ({
             query.length === 0 ? (
               <View style={lsm.emptyWrap}>
                 <Ionicons name="search-outline" size={40} color={theme.border} />
-                <Text style={[lsm.emptyTitle, { color: theme.muted }]}>Search for a location</Text>
-                <Text style={[lsm.emptySub, { color: theme.muted }]}>Type an address, landmark, or area</Text>
+                <Text style={[lsm.emptyTitle, { color: theme.muted }]}>{t('ui.RideDeliveryShared.searchForALocation')}</Text>
+                <Text style={[lsm.emptySub, { color: theme.muted }]}>{t('ui.RideDeliveryShared.typeAnAddressLandmarkOr')}</Text>
               </View>
             ) : query.length < 3 ? (
-              <Text style={[lsm.hintTxt, { color: theme.muted }]}>Keep typing to see results…</Text>
+              <Text style={[lsm.hintTxt, { color: theme.muted }]}>{t('ui.RideDeliveryShared.keepTypingToSeeResults')}</Text>
             ) : !loading ? (
               <View style={lsm.emptyWrap}>
                 <Ionicons name="alert-circle-outline" size={36} color={theme.border} />
-                <Text style={[lsm.emptyTitle, { color: theme.muted }]}>No results found</Text>
-                <Text style={[lsm.emptySub, { color: theme.muted }]}>Try a different search or use the map pin</Text>
+                <Text style={[lsm.emptyTitle, { color: theme.muted }]}>{t('ui.RideDeliveryShared.noResultsFound')}</Text>
+                <Text style={[lsm.emptySub, { color: theme.muted }]}>{t('ui.RideDeliveryShared.tryADifferentSearchOr')}</Text>
               </View>
             ) : null
           }

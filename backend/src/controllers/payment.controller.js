@@ -772,6 +772,10 @@ exports.requestRefund = async (req, res) => {
       );
     }
 
+    require('../services/staffNotify').notifyStaff({
+      title: 'Refund paid to a wallet 💸', message: `${req.user.firstName} ${req.user.lastName} refunded ${formatMoney(refundAmount, wallet.currency)} to their wallet. Check it if the amount looks unusual.`,
+      type: 'refund_processed', countryCode: req.user.countryCode, data: { paymentId: id, userId: req.user.id, refundAmount, adminPath: '/payments' },
+    });
     return res.status(200).json({ success: true, message: 'Refund credited to wallet', data: { refundAmount } });
   }
 
@@ -811,6 +815,10 @@ exports.requestRefund = async (req, res) => {
     );
   }
 
+  require('../services/staffNotify').notifyStaff({
+    title: 'Card refund sent 💸', message: `${req.user.firstName} ${req.user.lastName} refunded ${formatMoney(refundAmount, payment.currency)} to their ${payment.method === 'CARD' ? 'card' : 'payment method'}. Check it if the amount looks unusual.`,
+    type: 'refund_processed', countryCode: req.user.countryCode, data: { paymentId: id, userId: req.user.id, refundAmount, adminPath: '/payments' },
+  });
   res.status(200).json({ success: true, message: 'Refund processed successfully', data: { refund } });
 };
 

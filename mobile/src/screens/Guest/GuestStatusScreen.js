@@ -14,6 +14,7 @@ import { smsNotices, recipientCodeNotice } from '../../utils/guestNotices';
 import { formatMoneyFor } from '../../utils/tripEstimate';
 import { Screen, Cta, Msg, Row, ui } from './guestUi';
 
+import { useTranslation } from 'react-i18next';
 /** Distinct failure kinds (the guide asks for each to be handled differently). */
 const kindOf = (e) => {
   const p = parseApiError(e);
@@ -24,6 +25,7 @@ const kindOf = (e) => {
 };
 
 export default function GuestStatusScreen({ navigation, route }) {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const { endGuestSession } = useAuth();
   const { bookingId, initial = null, justBooked = false } = route.params || {};
@@ -66,9 +68,9 @@ export default function GuestStatusScreen({ navigation, route }) {
     finally { if (alive.current) setBusy(false); }
   };
 
-  const cancel = () => Alert.alert('Cancel this booking?', 'You can book again any time.', [
-    { text: 'Keep booking', style: 'cancel' },
-    { text: 'Cancel booking', style: 'destructive', onPress: () => withSession(async (s) => { await guestBookingAPI.cancel(s, bookingId, 'Cancelled by guest'); await clearAttempt(); await load(); }) },
+  const cancel = () => Alert.alert(t('ui.GuestStatusScreen.cancelThisBooking'), t('ui.GuestStatusScreen.youCanBookAgainAny'), [
+    { text: t('ui.GuestStatusScreen.keepBooking'), style: 'cancel' },
+    { text: t('ui.GuestStatusScreen.cancelBooking'), style: 'destructive', onPress: () => withSession(async (s) => { await guestBookingAPI.cancel(s, bookingId, 'Cancelled by guest'); await clearAttempt(); await load(); }) },
   ]);
   const share = () => data?.tracking?.url && !data.tracking.revoked && Share.share({ message: `Track my Runserv trip: ${data.tracking.url}` }).catch(() => {});
   const rotate = () => withSession(async (s) => { await guestBookingAPI.rotateTracking(s, bookingId); await load(); });
@@ -84,17 +86,17 @@ export default function GuestStatusScreen({ navigation, route }) {
   const codeVisible = showHandoverCode(data, view);
 
   if (fail === 'SESSION' && !data) return (
-    <Screen theme={theme} title="Your booking"><View style={{ padding: 20 }}>
-      <Text style={{ color: theme.foreground, fontWeight: '800', fontSize: 16 }}>Your phone verification has ended</Text>
-      <Text style={{ color: theme.muted, marginVertical: 10 }}>Verify again to see this booking. Your booking is not affected.</Text>
-      <Cta theme={theme} label="Verify again" onPress={reverify} />
+    <Screen theme={theme} title={t('ui.GuestStatusScreen.yourBooking')}><View style={{ padding: 20 }}>
+      <Text style={{ color: theme.foreground, fontWeight: '800', fontSize: 16 }}>{t('ui.GuestStatusScreen.yourPhoneVerificationHasEnded')}</Text>
+      <Text style={{ color: theme.muted, marginVertical: 10 }}>{t('ui.GuestStatusScreen.verifyAgainToSeeThis')}</Text>
+      <Cta theme={theme} label={t('ui.GuestStatusScreen.verifyAgain')} onPress={reverify} />
     </View></Screen>
   );
   if (fail === 'UNKNOWN' && !data) return (
-    <Screen theme={theme} title="Your booking"><View style={{ padding: 20 }}>
-      <Text style={{ color: theme.foreground, fontWeight: '800', fontSize: 16 }}>We could not find this booking</Text>
-      <Text style={{ color: theme.muted, marginVertical: 10 }}>It may belong to a different phone number.</Text>
-      <Cta theme={theme} label="Plan a trip" onPress={done} />
+    <Screen theme={theme} title={t('ui.GuestStatusScreen.yourBooking')}><View style={{ padding: 20 }}>
+      <Text style={{ color: theme.foreground, fontWeight: '800', fontSize: 16 }}>{t('ui.GuestStatusScreen.weCouldNotFindThis')}</Text>
+      <Text style={{ color: theme.muted, marginVertical: 10 }}>{t('ui.GuestStatusScreen.itMayBelongToA')}</Text>
+      <Cta theme={theme} label={t('ui.GuestStatusScreen.planATrip')} onPress={done} />
     </View></Screen>
   );
 
@@ -102,8 +104,8 @@ export default function GuestStatusScreen({ navigation, route }) {
     <Screen theme={theme} title={data?.booking?.reference || 'Your booking'}>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 28 }}>
         {justBooked ? <Text style={{ color: theme.accent, fontWeight: '800', marginBottom: 8 }}>Booked. We are finding {data?.booking?.service === 'PARCEL' ? 'a courier' : 'a driver'} now.</Text> : null}
-        {fail === 'NETWORK' ? <Text accessibilityLiveRegion="polite" style={{ color: '#B45309', marginBottom: 8 }}>No connection. Showing the last update; retrying…</Text> : null}
-        {fail === 'SESSION' ? <Text accessibilityLiveRegion="polite" style={{ color: '#B45309', marginBottom: 8 }}>Your verification has ended, so updates have stopped. Your booking is unaffected: verify again to see it.</Text> : null}
+        {fail === 'NETWORK' ? <Text accessibilityLiveRegion="polite" style={{ color: '#B45309', marginBottom: 8 }}>{t('ui.GuestStatusScreen.noConnectionShowingTheLast')}</Text> : null}
+        {fail === 'SESSION' ? <Text accessibilityLiveRegion="polite" style={{ color: '#B45309', marginBottom: 8 }}>{t('ui.GuestStatusScreen.yourVerificationHasEndedSo')}</Text> : null}
 
         <View style={[ui.card, { borderColor: theme.border, backgroundColor: theme.backgroundAlt }]}>
           <Text accessibilityLiveRegion="polite" style={{ color: theme.foreground, fontWeight: '900', fontSize: 20 }}>{statusLabel(status)}</Text>
@@ -117,17 +119,17 @@ export default function GuestStatusScreen({ navigation, route }) {
             <View style={[ui.card, { borderColor: theme.accent, backgroundColor: theme.accent + '12' }]}>
               <Text style={[ui.label, { color: theme.hint }]}>HAND-OVER CODE</Text>
               <Text accessibilityLiveRegion="polite" style={{ color: theme.foreground, fontSize: 13 }}>{rn.line}</Text>
-              <Text style={{ color: theme.muted, fontSize: 12, marginTop: 4 }}>They give it to the courier on delivery. For their safety, you do not see the code.</Text>
+              <Text style={{ color: theme.muted, fontSize: 12, marginTop: 4 }}>{t('ui.GuestStatusScreen.theyGiveItToThe')}</Text>
             </View>
           ) : null}
         </>); })()}
         {smsNotices(data?.notices, data?.booking?.service).map((n) => <Text key={n.key} accessibilityLiveRegion="polite" style={{ color: '#B45309', marginBottom: 8 }}>{n.text}</Text>)}
 
         <View style={[ui.card, { borderColor: theme.border, backgroundColor: theme.backgroundAlt }]}>
-          <Row theme={theme} label="Reference" value={data?.booking?.reference} />
-          <Row theme={theme} label="Pickup" value={view.pickupAddress} />
-          <Row theme={theme} label="Destination" value={view.dropoffAddress} />
-          <Row theme={theme} label="Fare" value={data?.booking ? money(data.booking.fare, data.booking.currency) : ''} />
+          <Row theme={theme} label={t('ui.GuestStatusScreen.reference')} value={data?.booking?.reference} />
+          <Row theme={theme} label={t('ui.GuestStatusScreen.pickup')} value={view.pickupAddress} />
+          <Row theme={theme} label={t('ui.GuestStatusScreen.destination')} value={view.dropoffAddress} />
+          <Row theme={theme} label={t('ui.GuestStatusScreen.fare')} value={data?.booking ? money(data.booking.fare, data.booking.currency) : ''} />
           {view.paymentNote ? <Text style={{ color: theme.hint, fontSize: 12, marginTop: 6 }}>{view.paymentNote}</Text> : null}
           {feeLine ? <Text style={{ color: '#B45309', fontSize: 12, marginTop: 6 }}>{feeLine}</Text> : null}
         </View>
@@ -135,7 +137,7 @@ export default function GuestStatusScreen({ navigation, route }) {
         {codeVisible ? (
           <View style={[ui.card, { borderColor: theme.accent, backgroundColor: theme.accent + '12' }]}>
             <Text style={[ui.label, { color: theme.hint }]}>HAND-OVER CODE (FOR THE RECIPIENT)</Text>
-            <Text style={{ color: theme.muted, fontSize: 12, marginBottom: 6 }}>The recipient also gets this. They give it to the courier on delivery. Do not share it with anyone else.</Text>
+            <Text style={{ color: theme.muted, fontSize: 12, marginBottom: 6 }}>{t('ui.GuestStatusScreen.theRecipientAlsoGetsThis')}</Text>
             <TouchableOpacity onPress={() => setReveal((v) => !v)} accessibilityRole="button" accessibilityLabel={reveal ? 'Hide code' : 'Show code'} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Text style={{ color: theme.foreground, fontSize: 28, fontWeight: '900', letterSpacing: 4 }}>{reveal ? spacedCode(data.podCode) : '••• •••'}</Text>
               <Ionicons name={reveal ? 'eye-off-outline' : 'eye-outline'} size={20} color={theme.muted} />
@@ -145,30 +147,30 @@ export default function GuestStatusScreen({ navigation, route }) {
 
         {data?.tracking ? (
           <View style={[ui.card, { borderColor: theme.border, backgroundColor: theme.backgroundAlt }]}>
-            <Text style={[ui.label, { color: theme.hint }]}>TRACKING LINK</Text>
+            <Text style={[ui.label, { color: theme.hint }]}>{t('ui.GuestStatusScreen.trackingLink')}</Text>
             {data.tracking.revoked ? (
               <>
-                <Text style={{ color: theme.muted }}>The link is turned off. Create a new one to share your trip again.</Text>
-                <Cta theme={theme} tone="secondary" label="Create a new link" onPress={rotate} busy={busy} />
+                <Text style={{ color: theme.muted }}>{t('ui.GuestStatusScreen.theLinkIsTurnedOff')}</Text>
+                <Cta theme={theme} tone="secondary" label={t('ui.GuestStatusScreen.createANewLink')} onPress={rotate} busy={busy} />
               </>
             ) : (
               <>
-                <Text style={{ color: theme.muted, fontSize: 12, marginBottom: 8 }}>Anyone with the link can see this trip’s status and the vehicle. They cannot see your phone number.</Text>
+                <Text style={{ color: theme.muted, fontSize: 12, marginBottom: 8 }}>{t('ui.GuestStatusScreen.anyoneWithTheLinkCan')}</Text>
                 <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <View style={{ flex: 1 }}><Cta theme={theme} tone="secondary" label="Share link" onPress={share} /></View>
-                  <View style={{ flex: 1 }}><Cta theme={theme} tone="secondary" label="Turn off" onPress={revoke} busy={busy} /></View>
+                  <View style={{ flex: 1 }}><Cta theme={theme} tone="secondary" label={t('ui.GuestStatusScreen.shareLink')} onPress={share} /></View>
+                  <View style={{ flex: 1 }}><Cta theme={theme} tone="secondary" label={t('ui.GuestStatusScreen.turnOff')} onPress={revoke} busy={busy} /></View>
                 </View>
               </>
             )}
           </View>
         ) : null}
 
-        {view.cancellable && !finalNow ? <Cta theme={theme} tone="secondary" label="Cancel booking" onPress={cancel} busy={busy} /> : null}
+        {view.cancellable && !finalNow ? <Cta theme={theme} tone="secondary" label={t('ui.GuestStatusScreen.cancelBooking')} onPress={cancel} busy={busy} /> : null}
         <Msg text={message} theme={theme} />
 
-        {finalNow ? <View style={{ marginTop: 12 }}><Cta theme={theme} label="Plan another trip" onPress={done} /></View> : null}
+        {finalNow ? <View style={{ marginTop: 12 }}><Cta theme={theme} label={t('ui.GuestStatusScreen.planAnotherTrip')} onPress={done} /></View> : null}
         <TouchableOpacity onPress={() => navigation.navigate('GuestConvert', { bookingId })} accessibilityRole="button" style={{ marginTop: 18, alignItems: 'center' }}>
-          <Text style={{ color: theme.accent, fontWeight: '800' }}>Create a free account to keep your trips</Text>
+          <Text style={{ color: theme.accent, fontWeight: '800' }}>{t('ui.GuestStatusScreen.createAFreeAccountTo')}</Text>
         </TouchableOpacity>
       </ScrollView>
     </Screen>

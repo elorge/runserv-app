@@ -107,9 +107,9 @@ const DrawerMenu = ({ visible, onClose, navigation, user, theme, mode, userCoord
     onClose();
     setTimeout(async () => {
       Alert.alert(t('home.signOutTitle'), t('home.signOutBody'), [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Sign Out', style: 'destructive',
+          text: t('ui.HomeScreen.signOut'), style: 'destructive',
           onPress: async () => {
             await logout();
             const rootNav = navigation.getParent()?.getParent();

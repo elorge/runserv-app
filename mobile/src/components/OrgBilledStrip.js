@@ -5,13 +5,14 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
+import i18n from '../i18n';
 export const OrgBilledStrip = ({ theme, name, color = '#2563EB' }) => (
   <View style={[st.wrap, { borderColor: color + '40', backgroundColor: color + '12' }]}>
     <Ionicons name="business" size={18} color={color} />
     <View style={{ flex: 1 }}>
       <Text style={[st.title, { color: theme.foreground }]}>Company ride{name ? ` · ${name}` : ''}</Text>
       <Text style={[st.sub, { color: theme.hint }]}>
-        No wallet balance needed. Don’t collect cash — you’re paid with the company’s monthly settlement.
+        {i18n.t('ui.OrgBilledStrip.noWalletBalanceNeededDon')}
       </Text>
     </View>
   </View>

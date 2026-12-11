@@ -10,7 +10,9 @@ import { feeLabel, termLabel, unwrap } from '../../utils/payLater';
 import { isValidNuban, normaliseAccount } from '../../utils/nuban';
 import { AuthHead, PrimaryButton, GhostButton } from '../../components/auth/AuthKit';
 
+import { useTranslation } from 'react-i18next';
 export default function PayLaterOfferScreen({ navigation, route }) {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const { formatMoney } = useCurrency();
   const insets = useSafeAreaInsets();
@@ -43,7 +45,7 @@ export default function PayLaterOfferScreen({ navigation, route }) {
     finally { setBusy(false); }
   };
   const sendAccount = () => {
-    if (!acctOk) return setError('Enter your 10-digit account number. Check it for typing mistakes.');
+    if (!acctOk) return setError(t('ui.PayLaterOfferScreen.enterYour10DigitAccount'));
     call(() => payLaterAPI.check(offer.offerId, { accountNumber: normaliseAccount(account) }), () => setAccount(''));   // never kept on the phone after sending
   };
   const sendCode = () => call(() => payLaterAPI.verify(offer.offerId, { code: code.trim() }), () => setCode(''));
@@ -57,10 +59,10 @@ export default function PayLaterOfferScreen({ navigation, route }) {
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
       <ScrollView contentContainerStyle={{ padding: 24, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 }} keyboardShouldPersistTaps="handled">
-        <TouchableOpacity onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Back" style={s.back}>
+        <TouchableOpacity onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel={t('ui.PayLaterOfferScreen.back')} style={s.back}>
           <Ionicons name="arrow-back" size={22} color={theme.foreground} />
         </TouchableOpacity>
-        <AuthHead theme={theme} eyebrow={offer.isTest ? 'Test bank · simulation' : offer.bankName} title="Ride now, pay later"
+        <AuthHead theme={theme} eyebrow={offer.isTest ? 'Test bank · simulation' : offer.bankName} title={t('ui.PayLaterOfferScreen.rideNowPayLater')}
           sub={offer.description || `${offer.bankName} pays for your ride now. You repay the bank later.`} />
 
         <View style={[s.box, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}>
@@ -74,7 +76,7 @@ export default function PayLaterOfferScreen({ navigation, route }) {
           <View style={[s.result, { borderColor: theme.accent, backgroundColor: theme.accent + '14' }]} accessibilityLiveRegion="polite">
             <Ionicons name="checkmark-circle" size={22} color={theme.accent} />
             <View style={{ flex: 1 }}>
-              <Text style={[s.rt, { color: theme.foreground }]}>You are eligible</Text>
+              <Text style={[s.rt, { color: theme.foreground }]}>{t('ui.PayLaterOfferScreen.youAreEligible')}</Text>
               <Text style={[s.rs, { color: theme.hint }]}>{offer.available != null ? `${formatMoney(offer.available)} available for rides.` : 'Choose Pay later when you book.'}{offer.accountLast4 ? ` Account ending ${offer.accountLast4}.` : ''}</Text>
             </View>
           </View>)}
@@ -83,14 +85,14 @@ export default function PayLaterOfferScreen({ navigation, route }) {
             <ActivityIndicator color={theme.accent} />
             <View style={{ flex: 1 }}>
               <Text style={[s.rt, { color: theme.foreground }]}>Waiting for {offer.bankName}</Text>
-              <Text style={[s.rs, { color: theme.hint }]}>The bank is reviewing your request. This can take a few minutes. We will notify you, and you can leave this screen.</Text>
+              <Text style={[s.rs, { color: theme.hint }]}>{t('ui.PayLaterOfferScreen.theBankIsReviewingYour')}</Text>
             </View>
           </View>)}
         {declined && (
           <View style={[s.result, { borderColor: theme.border, backgroundColor: theme.backgroundAlt }]} accessibilityLiveRegion="polite">
             <Ionicons name="information-circle" size={22} color={theme.hint} />
             <View style={{ flex: 1 }}>
-              <Text style={[s.rt, { color: theme.foreground }]}>Not eligible right now</Text>
+              <Text style={[s.rt, { color: theme.foreground }]}>{t('ui.PayLaterOfferScreen.notEligibleRightNow')}</Text>
               <Text style={[s.rs, { color: theme.hint }]}>{offer.reason || 'The bank could not approve you at this time. You can still pay another way.'}</Text>
             </View>
           </View>)}
@@ -99,7 +101,7 @@ export default function PayLaterOfferScreen({ navigation, route }) {
         {!eligible && !waiting && !needCode && (
           <View style={{ marginBottom: 12 }}>
             <Text style={[s.label, { color: theme.foreground }]}>Your {offer.bankName} account number</Text>
-            <Field value={account} onChange={setAccount} placeholder="10-digit account number" max={10} label="Account number" />
+            <Field value={account} onChange={setAccount} placeholder={t('ui.PayLaterOfferScreen.s10DigitAccountNumber')} max={10} label={t('ui.PayLaterOfferScreen.accountNumber')} />
             <Text style={[s.consent, { color: theme.hint }]}>
               We send your account number, name, phone number and email to {offer.bankName} so it can check your eligibility. {offer.verification === 'NONE' ? '' : `${offer.bankName} then texts a one-time code to the phone registered on that account. `}We do not keep your account number. The bank decides, and it is subject to the bank's approval.
             </Text>
@@ -111,20 +113,20 @@ export default function PayLaterOfferScreen({ navigation, route }) {
           <View style={{ marginBottom: 12 }}>
             <Text style={[s.label, { color: theme.foreground }]}>Enter the code from {offer.bankName}</Text>
             <Text style={[s.consent, { color: theme.hint }]}>We asked {offer.bankName} to text a code to the phone registered on the account{offer.accountLast4 ? ` ending ${offer.accountLast4}` : ''}. It expires in 10 minutes.</Text>
-            <Field value={code} onChange={setCode} placeholder="Code" max={8} label="One-time code" />
+            <Field value={code} onChange={setCode} placeholder={t('ui.PayLaterOfferScreen.code')} max={8} label={t('ui.PayLaterOfferScreen.oneTimeCode')} />
             {offer.isTest && <Text style={[s.consent, { color: theme.accent }]}>Test Bank: the code is 123456.</Text>}
           </View>)}
 
         {!!error && <Text style={s.err} accessibilityLiveRegion="polite">{error}</Text>}
 
         {eligible
-          ? <PrimaryButton theme={theme} label="Book a ride" onPress={() => navigation.navigate('RequestRide', { payLaterLineId: offer.creditLineId })} />
+          ? <PrimaryButton theme={theme} label={t('ui.PayLaterOfferScreen.bookARide')} onPress={() => navigation.navigate('RequestRide', { payLaterLineId: offer.creditLineId })} />
           : waiting ? null
           : needCode
-            ? <PrimaryButton theme={theme} label="Verify" busy={busy} disabled={code.trim().length < 4} onPress={sendCode} />
+            ? <PrimaryButton theme={theme} label={t('ui.PayLaterOfferScreen.verify')} busy={busy} disabled={code.trim().length < 4} onPress={sendCode} />
             : <PrimaryButton theme={theme} label={offer.verification === 'NONE' ? 'I agree, check my eligibility' : 'I agree, send me a code'} busy={busy} disabled={!acctOk} onPress={sendAccount} />}
-        {eligible && <GhostButton theme={theme} onPress={() => setOffer({ ...offer, state: 'UNCHECKED' })} style={{ marginTop: 10 }}><Text style={{ color: theme.foreground, fontWeight: '700' }}>Use a different account</Text></GhostButton>}
-        {needCode && <GhostButton theme={theme} onPress={() => setOffer({ ...offer, state: 'UNCHECKED' })} style={{ marginTop: 10 }}><Text style={{ color: theme.foreground, fontWeight: '700' }}>Use a different account</Text></GhostButton>}
+        {eligible && <GhostButton theme={theme} onPress={() => setOffer({ ...offer, state: 'UNCHECKED' })} style={{ marginTop: 10 }}><Text style={{ color: theme.foreground, fontWeight: '700' }}>{t('ui.PayLaterOfferScreen.useADifferentAccount')}</Text></GhostButton>}
+        {needCode && <GhostButton theme={theme} onPress={() => setOffer({ ...offer, state: 'UNCHECKED' })} style={{ marginTop: 10 }}><Text style={{ color: theme.foreground, fontWeight: '700' }}>{t('ui.PayLaterOfferScreen.useADifferentAccount')}</Text></GhostButton>}
 
         <Text style={[s.fine, { color: theme.hint }]}>{offer.disclaimer}</Text>
       </ScrollView>

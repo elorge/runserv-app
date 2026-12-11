@@ -9,6 +9,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useCurrency } from '../context/CurrencyContext';
 import { corporateAPI } from '../services/api';
 
+import { useTranslation } from 'react-i18next';
 const BLUE = '#2563EB';
 const STATUS = {
   NOT_BILLED:       { label: 'Awaiting invoice',       color: '#6B7280' },
@@ -18,6 +19,7 @@ const STATUS = {
 };
 
 export const OrgEarningsCard = ({ theme, accent = BLUE }) => {
+  const { t } = useTranslation();
   const { formatMoney } = useCurrency();
   const [sum, setSum] = useState(null);
   const [open, setOpen] = useState(null);       // companyId whose trips are expanded
@@ -49,18 +51,18 @@ export const OrgEarningsCard = ({ theme, accent = BLUE }) => {
       <View style={st.head}>
         <View style={[st.icon, { backgroundColor: BLUE + '18' }]}><Ionicons name="business" size={18} color={BLUE} /></View>
         <View style={{ flex: 1 }}>
-          <Text style={[st.title, { color: theme.foreground }]}>Company rides</Text>
-          <Text style={[st.sub, { color: theme.hint }]}>Paid monthly, after each company settles its invoice</Text>
+          <Text style={[st.title, { color: theme.foreground }]}>{t('ui.OrgEarningsCard.companyRides')}</Text>
+          <Text style={[st.sub, { color: theme.hint }]}>{t('ui.OrgEarningsCard.paidMonthlyAfterEachCompany')}</Text>
         </View>
       </View>
 
       <View style={st.kpis}>
         <View style={[st.kpi, { backgroundColor: theme.backgroundAlt }]}>
-          <Text style={[st.kpiLbl, { color: theme.hint }]}>COMING TO YOUR WALLET</Text>
+          <Text style={[st.kpiLbl, { color: theme.hint }]}>{t('ui.OrgEarningsCard.comingToYourWallet')}</Text>
           <Text style={[st.kpiVal, { color: '#B45309' }]}>{formatMoney(coming)}</Text>
         </View>
         <View style={[st.kpi, { backgroundColor: theme.backgroundAlt }]}>
-          <Text style={[st.kpiLbl, { color: theme.hint }]}>ALREADY PAID</Text>
+          <Text style={[st.kpiLbl, { color: theme.hint }]}>{t('ui.OrgEarningsCard.alreadyPaid')}</Text>
           <Text style={[st.kpiVal, { color: '#16A34A' }]}>{formatMoney(totals.paid)}</Text>
         </View>
       </View>
@@ -100,7 +102,7 @@ export const OrgEarningsCard = ({ theme, accent = BLUE }) => {
 
       {sum.payouts.length > 0 && (
         <View style={{ marginTop: 10 }}>
-          <Text style={[st.kpiLbl, { color: theme.hint, marginBottom: 6 }]}>MONTHLY PAYOUTS</Text>
+          <Text style={[st.kpiLbl, { color: theme.hint, marginBottom: 6 }]}>{t('ui.OrgEarningsCard.monthlyPayouts')}</Text>
           {sum.payouts.slice(0, 4).map((p) => (
             <View key={p.id} style={st.payout}>
               <Text style={{ color: theme.foreground, flex: 1 }} numberOfLines={1}>{p.organisation} · {p.period}</Text>

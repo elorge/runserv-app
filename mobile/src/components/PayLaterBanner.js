@@ -4,9 +4,11 @@ import { View, Text, FlatList, TouchableOpacity, Image, StyleSheet, Dimensions }
 import { Ionicons } from '@expo/vector-icons';
 import { feeLabel, termLabel } from '../utils/payLater';
 
+import { useTranslation } from 'react-i18next';
 const CARD_W = Dimensions.get('window').width - 72;
 
 const Card = ({ o, best, theme, onPress, formatMoney }) => {
+  const { t } = useTranslation();
   const eligible = o.state === 'ELIGIBLE';
   const no = o.state === 'INELIGIBLE';
   const waiting = o.state === 'PENDING';
@@ -25,7 +27,7 @@ const Card = ({ o, best, theme, onPress, formatMoney }) => {
           <Text style={[s.bank, { color: theme.foreground }]} numberOfLines={1}>{o.bankName}</Text>
           <Text style={[s.sub, { color: theme.hint }]} numberOfLines={1}>{o.title}</Text>
         </View>
-        {best && <View style={[s.chip, { backgroundColor: theme.accent }]}><Text style={[s.chipTxt, { color: theme.accentFg }]}>Best rate</Text></View>}
+        {best && <View style={[s.chip, { backgroundColor: theme.accent }]}><Text style={[s.chipTxt, { color: theme.accentFg }]}>{t('ui.PayLaterBanner.bestRate')}</Text></View>}
         {o.isTest && <View style={[s.chip, { backgroundColor: '#E0A800' }]}><Text style={[s.chipTxt, { color: '#111' }]}>TEST</Text></View>}
       </View>
       <View style={s.meta}>
@@ -43,11 +45,12 @@ const Card = ({ o, best, theme, onPress, formatMoney }) => {
 };
 
 export default function PayLaterBanner({ offers, theme, onPressOffer, formatMoney }) {
+  const { t } = useTranslation();
   if (!offers?.length) return null;
   return (
     <View style={{ marginBottom: 14 }}>
       <View style={s.head}>
-        <Text accessibilityRole="header" style={[s.h, { color: theme.foreground }]}>Ride now, pay later</Text>
+        <Text accessibilityRole="header" style={[s.h, { color: theme.foreground }]}>{t('ui.PayLaterBanner.rideNowPayLater')}</Text>
         {offers.length > 1 && <Text style={[s.sub, { color: theme.hint }]}>{offers.length} banks · best rate first</Text>}
       </View>
       <FlatList horizontal data={offers} keyExtractor={(o) => o.offerId} showsHorizontalScrollIndicator={false}

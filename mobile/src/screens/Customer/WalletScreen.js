@@ -258,7 +258,7 @@ export default function WalletScreen({ navigation }) {
                   >
                     <Ionicons name="calendar-outline" size={14} color={theme.accent} />
                     <Text style={[s.historyLinkTxt, { color: theme.accent }]}>
-                      View full history with date filter & export
+                      {t('ui.WalletScreen.viewFullHistoryWithDate')}
                     </Text>
                     <Ionicons name="chevron-forward" size={13} color={theme.accent} />
                   </TouchableOpacity>

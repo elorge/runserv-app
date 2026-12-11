@@ -375,7 +375,7 @@ useEffect(() => {
         let outcome = 'UNKNOWN';
         try { outcome = completionOutcome(await deliveryAPI.getActiveDelivery(), delivery.id); } catch { /* still offline */ }
         if (outcome === 'DONE') { navigation.reset({ index: 0, routes: [{ name: 'Dashboard' }] }); return; }
-        Alert.alert(t('common.error'), 'No connection to Runserv. We could not confirm whether the delivery was completed. Check your network, then open Mark as delivered and try again.');
+        Alert.alert(t('common.error'), t('ui.ActiveDeliveryScreen.noConnectionToRunservWe'));
         return;
       }
       Alert.alert(t('common.error'), parseApiError(err).message ?? t('activeDeliveryPartner.completeDeliveryError'));

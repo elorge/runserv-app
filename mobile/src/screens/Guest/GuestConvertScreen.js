@@ -9,9 +9,11 @@ import { loadGuestSession } from '../../services/guestSession';
 import { convertErrorMessage } from '../../utils/guestBooking';
 import { Screen, Cta, Msg, ui } from './guestUi';
 
+import { useTranslation } from 'react-i18next';
 const validEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(e || '').trim());
 
 export default function GuestConvertScreen({ navigation }) {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const { completeConversion, endGuestSession } = useAuth();
   const [first, setFirst] = useState(''); const [last, setLast] = useState('');
@@ -25,7 +27,7 @@ export default function GuestConvertScreen({ navigation }) {
     pending.current = true; setBusy(true); setError(null);
     try {
       const s = await loadGuestSession();
-      if (!s) { setError('Your phone verification has ended. Verify your number again to create an account.'); await endGuestSession(); return; }
+      if (!s) { setError(t('ui.GuestConvertScreen.yourPhoneVerificationHasEnded')); await endGuestSession(); return; }
       const res = await guestBookingAPI.convert(s.session, { email: email.trim(), password, firstName: first.trim() || undefined, lastName: last.trim() || undefined });
       const r = await completeConversion(res?.data);
       if (!r.success) setError(r.message);                   // success: RootScreen swaps to the signed-in app on its own
@@ -43,9 +45,9 @@ export default function GuestConvertScreen({ navigation }) {
   );
 
   return (
-    <Screen theme={theme} title="Create your account" onBack={() => navigation.goBack()} footer={<Cta theme={theme} label="Create account" onPress={submit} busy={busy} disabled={!ok} />}>
+    <Screen theme={theme} title={t('ui.GuestConvertScreen.createYourAccount')} onBack={() => navigation.goBack()} footer={<Cta theme={theme} label={t('ui.GuestConvertScreen.createAccount')} onPress={submit} busy={busy} disabled={!ok} />}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}>
-        <Text style={{ color: theme.muted, marginBottom: 16 }}>Keep your trips in one place, rebook faster and top up a wallet. Your verified number and this booking move to your account. You can skip this.</Text>
+        <Text style={{ color: theme.muted, marginBottom: 16 }}>{t('ui.GuestConvertScreen.keepYourTripsInOne')}</Text>
         {field('FIRST NAME', first, setFirst, { autoComplete: 'given-name', maxLength: 60 })}
         {field('LAST NAME', last, setLast, { autoComplete: 'family-name', maxLength: 60 })}
         {field('EMAIL', email, setEmail, { keyboardType: 'email-address', autoCapitalize: 'none', autoComplete: 'email', maxLength: 120 })}

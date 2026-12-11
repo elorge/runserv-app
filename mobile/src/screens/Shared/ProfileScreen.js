@@ -16,6 +16,7 @@ import { SUPPORTED_LANGUAGES, changeLanguage } from '../../i18n';
 import { userAPI, driverAPI, partnerAPI, authAPI } from '../../services/api';
 import { useBiometric } from '../../hooks/useBiometric';
 
+import i18n from '../../i18n';
 const { width, height } = Dimensions.get('window');
 
 // labelKey → i18n key (shared with the registration screen so both always read
@@ -158,12 +159,12 @@ const MethodModal = ({ visible, onSelect, onDismiss, theme }) => (
   <Modal transparent visible={visible} animationType="fade" onRequestClose={onDismiss}>
     <TouchableOpacity style={mm.overlay} activeOpacity={1} onPress={onDismiss}>
       <View style={[mm.sheet, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}>
-        <Text style={[mm.title, { color: theme.foreground }]}>Choose verification method</Text>
-        <Text style={[mm.sub, { color: theme.hint }]}>An OTP will be sent to confirm setup.</Text>
+        <Text style={[mm.title, { color: theme.foreground }]}>{i18n.t('ui.ProfileScreen.chooseVerificationMethod')}</Text>
+        <Text style={[mm.sub, { color: theme.hint }]}>{i18n.t('ui.ProfileScreen.anOtpWillBeSent')}</Text>
 
         {[
           { method: 'SMS',   icon: 'phone-portrait-outline', label: 'SMS',   desc: 'Code sent to your phone number' },
-          { method: 'EMAIL', icon: 'mail-outline',           label: 'Email', desc: 'Code sent to your email address' },
+          { method: 'EMAIL', icon: 'mail-outline',           label: i18n.t('ui.ProfileScreen.email'), desc: 'Code sent to your email address' },
         ].map(({ method, icon, label, desc }) => (
           <TouchableOpacity
             key={method}
@@ -182,7 +183,7 @@ const MethodModal = ({ visible, onSelect, onDismiss, theme }) => (
         ))}
 
         <TouchableOpacity onPress={onDismiss} style={mm.cancel}>
-          <Text style={[mm.cancelTxt, { color: theme.hint }]}>Cancel</Text>
+          <Text style={[mm.cancelTxt, { color: theme.hint }]}>{i18n.t('common.cancel')}</Text>
         </TouchableOpacity>
       </View>
     </TouchableOpacity>
@@ -203,6 +204,7 @@ const mm = StyleSheet.create({
 
 // ─── RatingBreakdown ──────────────────────────────────────────────────────────
 const RatingBreakdown = ({ stats, theme }) => {
+  const { t } = useTranslation();
   const breakdown     = stats?.ratingBreakdown ?? {};
   const totalRatings  = stats?.totalRatings    ?? 0;
   const average       = Number(stats?.rating   ?? 0);
@@ -210,18 +212,18 @@ const RatingBreakdown = ({ stats, theme }) => {
 
   if (totalRatings === 0) {
     return (
-      <Section title="YOUR RATINGS" theme={theme}>
+      <Section title={t('ui.ProfileScreen.yourRatings')} theme={theme}>
         <View style={rbd.empty}>
           <Ionicons name="star-outline" size={28} color={theme.hint} />
-          <Text style={[rbd.emptyTxt, { color: theme.hint }]}>No ratings yet</Text>
-          <Text style={[rbd.emptySub, { color: theme.hint }]}>Ratings from customers will appear here</Text>
+          <Text style={[rbd.emptyTxt, { color: theme.hint }]}>{t('ui.ProfileScreen.noRatingsYet')}</Text>
+          <Text style={[rbd.emptySub, { color: theme.hint }]}>{t('ui.ProfileScreen.ratingsFromCustomersWillAppear')}</Text>
         </View>
       </Section>
     );
   }
 
   return (
-    <Section title="YOUR RATINGS" theme={theme}>
+    <Section title={t('ui.ProfileScreen.yourRatings')} theme={theme}>
       <View style={rbd.header}>
         <View style={rbd.scoreBlock}>
           <Text style={[rbd.bigScore, { color: theme.foreground }]}>{average.toFixed(1)}</Text>
@@ -253,7 +255,7 @@ const RatingBreakdown = ({ stats, theme }) => {
       </View>
       {recentRatings.length > 0 && (
         <View style={[rbd.reviewsWrap, { borderTopColor: theme.border }]}>
-          <Text style={[rbd.reviewsTitle, { color: theme.hint }]}>RECENT REVIEWS</Text>
+          <Text style={[rbd.reviewsTitle, { color: theme.hint }]}>{t('ui.ProfileScreen.recentReviews')}</Text>
           {recentRatings.filter(r => r.comment).slice(0, 5).map((r, i) => (
             <View key={i} style={[rbd.reviewCard, { backgroundColor: theme.background, borderColor: theme.border }, i === 0 && { marginTop: 0 }]}>
               <View style={rbd.reviewStars}>
@@ -398,9 +400,9 @@ export default function ProfileScreen({ navigation }) {
     if (Platform.OS === 'web') {
       if (window.confirm('Sign out of Runserv?')) logout();
     } else {
-      Alert.alert('Sign Out', 'Are you sure?', [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Sign Out', style: 'destructive', onPress: logout },
+      Alert.alert(t('ui.ProfileScreen.signOut'), t('ui.ProfileScreen.areYouSure'), [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('ui.ProfileScreen.signOut'), style: 'destructive', onPress: logout },
       ]);
     }
   };
@@ -414,11 +416,11 @@ export default function ProfileScreen({ navigation }) {
         setTwoFaMethod('EMAIL');
         updateUser?.({ twoFactorEnabled: true, twoFactorMethod: 'EMAIL' });
         Alert.alert(
-          '2FA Enabled',
-          "Two-factor authentication is on. From now on, you'll get a code by email each time you log in."
+          t('ui.ProfileScreen.s2faEnabled'),
+          t('ui.ProfileScreen.twoFactorAuthenticationIsOn')
         );
       } catch (err) {
-        Alert.alert('Error', err?.response?.data?.message ?? 'Could not enable 2FA. Try again.');
+        Alert.alert(t('common.error'), err?.response?.data?.message ?? 'Could not enable 2FA. Try again.');
       } finally {
         setTwoFaLoading(false);
       }
@@ -443,30 +445,30 @@ export default function ProfileScreen({ navigation }) {
       setTwoFaEnabled(false);
       setTwoFaMethod(null);
       updateUser?.({ twoFactorEnabled: false, twoFactorMethod: null });
-      Alert.alert('2FA Disabled', 'Two-factor authentication has been turned off.');
+      Alert.alert(t('ui.ProfileScreen.s2faDisabled'), t('ui.ProfileScreen.twoFactorAuthenticationHasBeen'));
     } catch (err) {
-      Alert.alert('Error', err?.response?.data?.message ?? 'Incorrect password or request failed.');
+      Alert.alert(t('common.error'), err?.response?.data?.message ?? 'Incorrect password or request failed.');
     } finally { setTwoFaLoading(false); }
   };
 
   const handleBiometricToggle = async (value) => {
     if (!isAvailable) {
-      Alert.alert('Not Available', 'Biometric authentication is not set up on this device. Please enable it in your device settings first.');
+      Alert.alert(t('ui.ProfileScreen.notAvailable'), t('ui.ProfileScreen.biometricAuthenticationIsNotSe'));
       return;
     }
     setBioLoading(true);
     try {
       if (value) {
         const success = await enable();
-        if (!success) Alert.alert('Failed', 'Could not enable biometric login. Please try again.');
+        if (!success) Alert.alert(t('ui.ProfileScreen.failed'), t('ui.ProfileScreen.couldNotEnableBiometricLogin'));
       } else {
-        Alert.alert('Disable Biometric Login', 'You will need to enter your password to sign in next time.', [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Disable', style: 'destructive', onPress: async () => { await disable?.(); } },
+        Alert.alert(t('ui.ProfileScreen.disableBiometricLogin'), t('ui.ProfileScreen.youWillNeedToEnter'), [
+          { text: t('common.cancel'), style: 'cancel' },
+          { text: t('ui.ProfileScreen.disable'), style: 'destructive', onPress: async () => { await disable?.(); } },
         ]);
       }
     } catch {
-      Alert.alert('Error', 'Something went wrong. Please try again.');
+      Alert.alert(t('common.error'), t('ui.ProfileScreen.somethingWentWrongPleaseTry'));
     } finally { setBioLoading(false); }
   };
 
@@ -499,7 +501,7 @@ export default function ProfileScreen({ navigation }) {
         >
           <Ionicons name="arrow-back" size={20} color={theme.foreground} />
         </TouchableOpacity>
-        <Text style={[s.headerTitle, { color: theme.foreground }]}>Profile</Text>
+        <Text style={[s.headerTitle, { color: theme.foreground }]}>{t('ui.ProfileScreen.profile')}</Text>
         <View style={s.headerSpacer} />
       </View>
 
@@ -559,18 +561,18 @@ export default function ProfileScreen({ navigation }) {
                   <>
                     <View style={s.stripItem}>
                       <Text style={[s.stripVal, { color: theme.foreground }]}>{stats?.totalRides ?? 0}</Text>
-                      <Text style={[s.stripLbl, { color: theme.hint }]}>Rides</Text>
+                      <Text style={[s.stripLbl, { color: theme.hint }]}>{t('ui.ProfileScreen.rides')}</Text>
                     </View>
                     <View style={[s.stripDivider, { backgroundColor: theme.border }]} />
                     <View style={s.stripItem}>
                       <Text style={[s.stripVal, { color: theme.foreground }]}>{stats?.totalDeliveries ?? 0}</Text>
-                      <Text style={[s.stripLbl, { color: theme.hint }]}>Packages</Text>
+                      <Text style={[s.stripLbl, { color: theme.hint }]}>{t('ui.ProfileScreen.packages')}</Text>
                     </View>
                     <View style={[s.stripDivider, { backgroundColor: theme.border }]} />
                     {/* Tapping the wallet balance strip also jumps to the wallet tab */}
                     <TouchableOpacity style={s.stripItem} onPress={handleWalletOrEarningsPress} activeOpacity={0.7}>
                       <Text style={[s.stripVal, { color: theme.foreground }]}>{formatMoney(stats?.walletBalance ?? 0)}</Text>
-                      <Text style={[s.stripLbl, { color: theme.hint }]}>Wallet ›</Text>
+                      <Text style={[s.stripLbl, { color: theme.hint }]}>{t('ui.ProfileScreen.wallet')}</Text>
                     </TouchableOpacity>
                   </>
                 )}
@@ -585,13 +587,13 @@ export default function ProfileScreen({ navigation }) {
                     <View style={[s.stripDivider, { backgroundColor: theme.border }]} />
                     <View style={s.stripItem}>
                       <Text style={[s.stripVal, { color: theme.foreground }]}>{Number(stats?.rating ?? 0).toFixed(1)} ⭐</Text>
-                      <Text style={[s.stripLbl, { color: theme.hint }]}>Rating</Text>
+                      <Text style={[s.stripLbl, { color: theme.hint }]}>{t('ui.ProfileScreen.rating')}</Text>
                     </View>
                     <View style={[s.stripDivider, { backgroundColor: theme.border }]} />
                     {/* Tapping earnings strip jumps to the earnings tab */}
                     <TouchableOpacity style={s.stripItem} onPress={handleWalletOrEarningsPress} activeOpacity={0.7}>
                       <Text style={[s.stripVal, { color: theme.foreground }]}>{formatMoney(stats?.totalEarnings ?? 0)}</Text>
-                      <Text style={[s.stripLbl, { color: theme.hint }]}>Earned ›</Text>
+                      <Text style={[s.stripLbl, { color: theme.hint }]}>{t('ui.ProfileScreen.earned')}</Text>
                     </TouchableOpacity>
                   </>
                 )}
@@ -602,10 +604,10 @@ export default function ProfileScreen({ navigation }) {
             {isProviderRole && !loading && <RatingBreakdown stats={stats} theme={theme} />}
 
             {/* Personal info */}
-            <Section title="PERSONAL INFORMATION" theme={theme}>
+            <Section title={t('ui.ProfileScreen.personalInformation')} theme={theme}>
               <InfoRow icon="mail-outline"     label="EMAIL"        value={user?.email}   theme={theme} />
               <InfoRow icon="call-outline"     label="PHONE"        value={user?.phone}   theme={theme} />
-              <InfoRow icon="calendar-outline" label="MEMBER SINCE"
+              <InfoRow icon="calendar-outline" label={t('ui.ProfileScreen.memberSince')}
                 value={user?.createdAt ? new Date(user.createdAt).toLocaleDateString('en-NG', { year: 'numeric', month: 'long' }) : '—'}
                 theme={theme}
               />
@@ -613,18 +615,18 @@ export default function ProfileScreen({ navigation }) {
 
             {/* Driver — vehicle & docs */}
             {role === 'DRIVER' && dp && (
-              <Section title="VEHICLE & DOCUMENTS" theme={theme}>
+              <Section title={t('ui.ProfileScreen.vehicleDocuments')} theme={theme}>
                 <InfoRow icon="car-outline"           label="VEHICLE" value={`${dp.vehicleMake ?? ''} ${dp.vehicleModel ?? ''} ${dp.vehicleYear ?? ''}`.trim()} theme={theme} />
                 <InfoRow icon="document-text-outline" label="PLATE"   value={dp.vehiclePlate} theme={theme} />
                 <View style={s.docRow}>
-                  <DocBadge label="Licence"      uploaded={!!dp.licenseImageUrl} theme={theme} />
-                  <DocBadge label="Registration" uploaded={!!dp.vehicleRegUrl}   theme={theme} />
-                  <DocBadge label="Insurance"    uploaded={!!dp.insuranceUrl}    theme={theme} />
+                  <DocBadge label={t('ui.ProfileScreen.licence')}      uploaded={!!dp.licenseImageUrl} theme={theme} />
+                  <DocBadge label={t('ui.ProfileScreen.registration')} uploaded={!!dp.vehicleRegUrl}   theme={theme} />
+                  <DocBadge label={t('ui.ProfileScreen.insurance')}    uploaded={!!dp.insuranceUrl}    theme={theme} />
                 </View>
                 {!dp.isApproved && !dp.isRejected && (
                   <View style={[s.pendingNote, { borderColor: theme.border }]}>
                     <Ionicons name="time-outline" size={14} color={theme.muted} />
-                    <Text style={[s.pendingTxt, { color: theme.muted }]}>Account under review — approval takes 24–48 hours.</Text>
+                    <Text style={[s.pendingTxt, { color: theme.muted }]}>{t('ui.ProfileScreen.accountUnderReviewApprovalTake')}</Text>
                   </View>
                 )}
                 {dp.isRejected && (
@@ -638,17 +640,17 @@ export default function ProfileScreen({ navigation }) {
 
             {/* Delivery partner — vehicle & docs */}
             {role === 'DELIVERY_PARTNER' && pp && (
-              <Section title="VEHICLE & DOCUMENTS" theme={theme}>
-                <InfoRow icon="bicycle-outline"       label="VEHICLE TYPE" value={pp.vehicleType}  theme={theme} />
+              <Section title={t('ui.ProfileScreen.vehicleDocuments')} theme={theme}>
+                <InfoRow icon="bicycle-outline"       label={t('ui.ProfileScreen.vehicleType')} value={pp.vehicleType}  theme={theme} />
                 {pp.vehiclePlate && <InfoRow icon="document-text-outline" label="PLATE" value={pp.vehiclePlate} theme={theme} />}
                 <View style={s.docRow}>
-                  <DocBadge label="ID Document"   uploaded={!!pp.idImageUrl}      theme={theme} />
-                  <DocBadge label="Vehicle Photo" uploaded={!!pp.vehicleImageUrl} theme={theme} />
+                  <DocBadge label={t('ui.ProfileScreen.idDocument')}   uploaded={!!pp.idImageUrl}      theme={theme} />
+                  <DocBadge label={t('ui.ProfileScreen.vehiclePhoto')} uploaded={!!pp.vehicleImageUrl} theme={theme} />
                 </View>
                 {!pp.isApproved && !pp.isRejected && (
                   <View style={[s.pendingNote, { borderColor: theme.border }]}>
                     <Ionicons name="time-outline" size={14} color={theme.muted} />
-                    <Text style={[s.pendingTxt, { color: theme.muted }]}>Awaiting approval. Upload your ID to speed up the process.</Text>
+                    <Text style={[s.pendingTxt, { color: theme.muted }]}>{t('ui.ProfileScreen.awaitingApprovalUploadYourId')}</Text>
                   </View>
                 )}
                 {pp.isRejected && (
@@ -768,7 +770,7 @@ export default function ProfileScreen({ navigation }) {
 
               {/* ── CUSTOMER: company rides (join / status / usage) ── */}
               {role === 'CUSTOMER' && (
-                <MenuItem icon="business-outline" label="My organisation" theme={theme} onPress={() => navigation.navigate('MyOrganisation')} />
+                <MenuItem icon="business-outline" label={t('ui.ProfileScreen.myOrganisation')} theme={theme} onPress={() => navigation.navigate('MyOrganisation')} />
               )}
 
               {/* ── DRIVER / DELIVERY_PARTNER: Earnings & Payouts → switches to EarningsTab ── */}

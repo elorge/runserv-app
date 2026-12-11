@@ -185,6 +185,7 @@ const buildPrivacyContent = (countryName = 'Nigeria') => [
 // LEGAL MODAL — bottom sheet, no auth required
 // ─────────────────────────────────────────────────────────────────────────────
 const LegalModal = ({ visible, onClose, onAgree, type, darkMode, theme, mode, countryName }) => {
+  const { t } = useTranslation();
   const content = type === 'terms' ? buildTermsContent(countryName) : buildPrivacyContent(countryName);
   const slideY  = useRef(new Animated.Value(height)).current;
   const bgO     = useRef(new Animated.Value(0)).current;
@@ -279,11 +280,11 @@ const LegalModal = ({ visible, onClose, onAgree, type, darkMode, theme, mode, co
             />
             <Ionicons name="checkmark-circle" size={16} color={theme.accentFg} />
             <Text style={[lm.agreeTxt, { color: theme.accentFg }]}>
-              I have read and agree
+              {t('ui.RegisterScreen.iHaveReadAndAgree')}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity onPress={onClose} style={lm.dismissBtn}>
-            <Text style={[lm.dismissTxt, { color: theme.hint }]}>Close without agreeing</Text>
+            <Text style={[lm.dismissTxt, { color: theme.hint }]}>{t('ui.RegisterScreen.closeWithoutAgreeing')}</Text>
           </TouchableOpacity>
         </View>
       </Animated.View>
@@ -542,9 +543,9 @@ export default function RegisterScreen({ navigation, route }) {
       if (!res.success) {
         // One person, one account: the same email/phone signs in to both Runserv apps, so point them to Sign in.
         if (res.code === 'ACCOUNT_EXISTS') {
-          Alert.alert('You already have an account', res.message, [
-            { text: 'Cancel', style: 'cancel' },
-            { text: 'Sign in', onPress: () => navigation.navigate('Login') },
+          Alert.alert(t('ui.RegisterScreen.youAlreadyHaveAnAccount'), res.message, [
+            { text: t('common.cancel'), style: 'cancel' },
+            { text: t('ui.RegisterScreen.signIn'), onPress: () => navigation.navigate('Login') },
           ]);
           return;
         }
@@ -555,7 +556,7 @@ export default function RegisterScreen({ navigation, route }) {
       // ✅ Email verification required
       if (res.requiresVerification) {
         Alert.alert(
-          'Check Your Email 📧',
+          t('ui.RegisterScreen.checkYourEmail'),
           `We sent a verification link to ${res.email}. Please verify your email before logging in.`,
           [{ text: 'OK', onPress: () => navigation.navigate('Login') }]
         );
@@ -675,7 +676,7 @@ export default function RegisterScreen({ navigation, route }) {
         style={[s.readBtn, { borderColor: darkMode ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.10)' }]}
         activeOpacity={0.7}
       >
-        <Text style={[s.readTxt, { color: theme.foreground, fontSize: TINY ? 10 : 11 }]}>Read</Text>
+        <Text style={[s.readTxt, { color: theme.foreground, fontSize: TINY ? 10 : 11 }]}>{t('ui.RegisterScreen.read')}</Text>
         <Ionicons name="chevron-forward" size={10} color={theme.foreground} />
       </TouchableOpacity>
     </View>
