@@ -6,8 +6,9 @@
 // Supports 4 payment methods:
 //   CASH        — driver collects on arrival, no upfront charge
 //   WALLET      — deducted from in-app balance at trip completion
-//   PAYSTACK    — card / bank / USSD payment via Paystack, charged at booking
-//   FLUTTERWAVE — card / bank / USSD payment via Flutterwave, charged at booking
+//   PAYSTACK / FLUTTERWAVE — "Card / Bank / USSD", charged at booking. The customer sees ONE card option: which processor
+//                            carries it is the backend's decision (services/paymentGateway.js) and is never displayed.
+//   ORANGE_MONEY — a named mobile-money wallet, charged at booking
 //
 // Props:
 //   value           {string}   — 'CASH' | 'WALLET' | 'PAYSTACK' | 'FLUTTERWAVE'
@@ -18,7 +19,7 @@
 //   theme           {object}   — from useTheme()
 //   accentColor     {string}
 //
-// Card/USSD payment flow (Paystack / Flutterwave):
+// Upfront payment flow (card / bank / USSD, or a mobile-money wallet):
 //   The selector itself only records the chosen method.
 //   The CALLER (RequestRideScreen / RequestDeliveryScreen) must call
 //   handleCardPayment(method, fare) before submitting the ride/delivery request.
@@ -27,48 +28,17 @@
 import React, { useEffect } from 'react';
 import {
   View, Text, TouchableOpacity, StyleSheet,
-  ActivityIndicator, Alert, Linking, Platform,
+  ActivityIndicator, Alert,
 } from 'react-native';
-import Svg, { Path, Defs, LinearGradient, Stop } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
-import { walletAPI } from '../services/api';
+import { startTopUp, confirmTopUp, openCheckout } from '../services/paymentGateway';
 import { useCurrency } from '../context/CurrencyContext';
 import { useCountryConfig } from '../context/CountryConfigContext';
 import { useAuth } from '../context/AuthContext';
 
 import { useTranslation } from 'react-i18next';
 import i18n from '../i18n';
-// ── Paystack logomark ─────────────────────────────────────────────────────────
-const PaystackMark = ({ size = 18, style }) => (
-  <Svg width={size} height={size} viewBox="0 0 100 100" style={style}>
-    <Defs>
-      <LinearGradient id="psG" x1="0" y1="0" x2="1" y2="1">
-        <Stop offset="0" stopColor="#00E2CC" />
-        <Stop offset="1" stopColor="#00A89D" />
-      </LinearGradient>
-    </Defs>
-    <Path d="M16 0h68a16 16 0 0116 16v68a16 16 0 01-16 16H16A16 16 0 010 84V16A16 16 0 0116 0z" fill="url(#psG)" />
-    <Path d="M28 24h28c11 0 19 8 19 18s-8 18-19 18H42v16H28zm14 14v10h14c3.3 0 6-2.7 6-5s-2.7-5-6-5z" fill="#fff" />
-  </Svg>
-);
-
-// ── Flutterwave logomark ──────────────────────────────────────────────────────
-const FlutterwaveMark = ({ size = 18, style }) => (
-  <Svg width={size} height={size} viewBox="0 0 100 100" style={style}>
-    <Defs>
-      <LinearGradient id="flwG" x1="0" y1="0" x2="1" y2="1">
-        <Stop offset="0"   stopColor="#F5A623" />
-        <Stop offset="0.5" stopColor="#F07030" />
-        <Stop offset="1"   stopColor="#E8522A" />
-      </LinearGradient>
-    </Defs>
-    <Path d="M16 0h68a16 16 0 0116 16v68a16 16 0 01-16 16H16A16 16 0 010 84V16A16 16 0 0116 0z" fill="url(#flwG)" />
-    <Path d="M18 30 C26 20 42 18 50 22 C58 18 74 20 82 30 C74 26 62 24 50 28 C38 24 26 26 18 30Z" fill="#fff" opacity="0.95" />
-    <Path d="M16 50 C24 40 40 38 50 42 C60 38 76 40 84 50 C76 46 62 44 50 48 C38 44 24 46 16 50Z" fill="#fff" opacity="0.95" />
-    <Path d="M22 70 C28 62 40 58 50 62 C60 58 72 62 78 70 C72 66 62 64 50 68 C38 64 28 66 22 70Z" fill="#fff" opacity="0.90" />
-  </Svg>
-);
-
 // ── Orange Money logomark ─────────────────────────────────────────────────────
 const OrangeMark = ({ size = 18, style }) => (
   <Svg width={size} height={size} viewBox="0 0 100 100" style={style}>
@@ -113,20 +83,18 @@ const METHODS = [
   },
   {
     id:     'PAYSTACK',
-    label:  'Paystack',
+    label:  'Pay online',
     sub:    'Card / Bank / USSD',
-    icon:   null,
-    Mark:   PaystackMark,
-    color:  '#00C3B5',
+    icon:   'card-outline',
+    color:  '#0092F5',
     timing: 'Pay now',
   },
   {
     id:     'FLUTTERWAVE',
-    label:  'Flutterwave',
+    label:  'Pay online',
     sub:    'Card / Bank / USSD',
-    icon:   null,
-    Mark:   FlutterwaveMark,
-    color:  '#F5A623',
+    icon:   'card-outline',
+    color:  '#0092F5',
     timing: 'Pay now',
   },
   {
@@ -145,6 +113,9 @@ const BY_ID = Object.fromEntries(METHODS.map(m => [m.id, m]));
 // Methods that take the customer out to a hosted checkout and charge up
 // front, as opposed to CASH/WALLET which settle at trip completion.
 const UPFRONT = ['PAYSTACK', 'FLUTTERWAVE', 'ORANGE_MONEY'];
+// Card processors are interchangeable to the customer, so a country that lists more than one still shows ONE card option.
+const CARD_IDS = ['PAYSTACK', 'FLUTTERWAVE'];
+const isCard = (id) => CARD_IDS.includes(id);
 // Paid after the booking exists, so it sits with the pay-later options.
 
 // ── PaymentSelector component ─────────────────────────────────────────────────
@@ -168,10 +139,17 @@ export const PaymentSelector = ({
   const isEarnerAccount = ['DRIVER', 'DELIVERY_PARTNER'].includes(user?.accountRole || user?.role);
 
   // Only render what this user's country can actually settle. An Orange
-  // market never sees Paystack; Nigeria never sees Orange Money.
+  // market never sees a card option it cannot settle; Nigeria never sees Orange Money.
+  let cardShown = false;
   const visible = creditMethods
     .map(id => BY_ID[id])
-    .filter(Boolean);
+    .filter(Boolean)
+    .filter((m) => {
+      if (!isCard(m.id)) return true;
+      if (cardShown) return false;
+      cardShown = true;
+      return true;
+    });
   if (momoOffered) visible.push(MOMO_METHOD);
   const plLines = bankPayLater?.lines ?? [];
   const plLine  = plLines.find((l) => l.creditLineId === bankPayLater?.lineId) ?? plLines[0];
@@ -207,7 +185,7 @@ export const PaymentSelector = ({
   }
 
   const renderOption = (m) => {
-    const selected = value === m.id;
+    const selected = value === m.id || (isCard(m.id) && isCard(value));
     const isWallet = m.id === 'WALLET';
     const disabled = isWallet && walletBalance === null;
     const insuf    = isWallet && walletInsufficient;
@@ -365,78 +343,52 @@ export const useCardPayment = () => {
 
   const handleCardPayment = async (method, fare) => {
     if (method === 'CASH' || method === 'WALLET' || method === 'MTN_MOMO' || method === 'BANK_PAY_LATER') return null;   // pay later: the bank holds the fare when the ride is requested   // MoMo is paid after booking (MomoPayModal)
-    if (method === 'PAYSTACK')     return _handlePaystack(fare, formatMoney);
-    if (method === 'FLUTTERWAVE')  return _handleFlutterwave(fare, formatMoney);
-    if (method === 'ORANGE_MONEY') return _handleOrange(fare, formatMoney, config);
+    if (UPFRONT.includes(method)) return _handleUpfront(method, fare, formatMoney, config);
     return null;
   };
 
   return { handleCardPayment };
 };
 
-// ── Orange Money flow (hosted Orange Web Payment page) ────────────────────────
+// ── Upfront payment flow (every rail) ─────────────────────────────────────────
 //
-// Unlike the Paystack/Flutterwave flows above, this one POLLS rather than
-// asking the user to paste a transaction ID. Orange settles asynchronously
-// and our /verify endpoint answers 202 while the payment is still pending,
-// so we retry a bounded number of times and give the user an explicit
-// "check again" escape hatch instead of an indefinite spinner.
-const ORANGE_POLL_ATTEMPTS = 10;
-const ORANGE_POLL_DELAY_MS = 3000;
+// One flow for card / bank / USSD and for mobile money: the backend starts the payment on the right rail, the customer pays
+// in the secure window, and we CONFIRM WITH THE BACKEND before the booking goes ahead - the same check for every rail,
+// so a booking is never created on a payment that has not actually landed. Mobile money settles asynchronously, so it
+// is polled for a bounded time rather than asked once.
+const POLL_ATTEMPTS = { ORANGE_MONEY: 10 };
+const POLL_DELAY_MS = 3000;
 
-const _sleep = (ms) => new Promise(r => setTimeout(r, ms));
-
-const _pollOrange = async (orderId) => {
-  for (let attempt = 0; attempt < ORANGE_POLL_ATTEMPTS; attempt++) {
-    try {
-      const res = await walletAPI.verifyOrangeTopup({ orderId });
-      // Axios resolves 202, so a pending result arrives here, not in catch.
-      if (res?.status === 202 || res?.data?.pending) {
-        await _sleep(ORANGE_POLL_DELAY_MS);
-        continue;
-      }
-      return true;
-    } catch (e) {
-      // A real failure (Orange said FAILED/EXPIRED) — stop retrying.
-      const pending = e?.response?.status === 202 || e?.response?.data?.pending;
-      if (!pending) throw new Error(e?.response?.data?.message ?? e?.message ?? 'Orange verification failed');
-      await _sleep(ORANGE_POLL_DELAY_MS);
-    }
-  }
-  return false;
-};
-
-const _handleOrange = (fare, formatMoney, config) =>
+const _handleUpfront = (method, fare, formatMoney, config) =>
   new Promise(async (resolve, reject) => {
     try {
-      if (!config?.orangeReady) {
+      if (method === 'ORANGE_MONEY' && !config?.orangeReady) {
         throw new Error('Orange Money is not available yet. Please choose another payment method.');
       }
 
-      const res = await walletAPI.orangeTopup({ amount: Math.round(fare) });
-      const paymentUrl = res?.data?.paymentUrl ?? res?.data?.data?.paymentUrl;
-      const orderId    = res?.data?.orderId    ?? res?.data?.data?.orderId;
+      const session = await startTopUp({ amount: fare, method: isCard(method) ? 'CARD' : method });
+      await openCheckout(session.checkoutUrl);
 
-      if (!paymentUrl) throw new Error('No payment URL returned from Orange Money');
-
-      await Linking.openURL(paymentUrl);
+      const message = method === 'ORANGE_MONEY'
+        ? `Approve ${formatMoney(session.amount)} in Orange Money, then tap Continue. We'll confirm it automatically.`
+        : `Pay ${formatMoney(session.amount)} in the secure window (card, bank transfer, or USSD), then tap Verify.`;
 
       Alert.alert(
-        i18n.t('ui.PaymentSelector.completePayment'),
-        `Approve ${formatMoney(fare)} in Orange Money, then tap Continue. We'll confirm it automatically.`,
+        i18n.t('ui.PaymentSelector.completePayment2'),
+        message,
         [
           {
-            text: i18n.t('common.continue'),
+            text: method === 'ORANGE_MONEY' ? i18n.t('common.continue') : i18n.t('ui.PaymentSelector.verifyConfirm'),
             onPress: async () => {
               try {
-                const settled = await _pollOrange(orderId);
-                if (settled) {
-                  resolve({ transactionId: orderId, method: 'ORANGE_MONEY' });
+                const { status } = await confirmTopUp(session, { attempts: POLL_ATTEMPTS[method] ?? 1, intervalMs: POLL_DELAY_MS });
+                if (status === 'success') {
+                  resolve({ transactionId: session.reference, method: session.method ?? method });
                 } else {
-                  reject(new Error("Orange hasn't confirmed this payment yet. If you've paid, it will credit shortly — check your wallet before retrying."));
+                  reject(new Error("We haven't confirmed this payment yet. If you've paid, it will credit shortly — check your wallet before retrying."));
                 }
               } catch (e) {
-                reject(e);
+                reject(new Error(e?.message ?? 'We could not confirm this payment.'));
               }
             },
           },
@@ -448,101 +400,3 @@ const _handleOrange = (fare, formatMoney, config) =>
       reject(e);
     }
   });
-
-// ── Paystack flow (card / bank / USSD via Paystack checkout) ─────────────────
-const _handlePaystack = (fare, formatMoney) =>
-  new Promise(async (resolve, reject) => {
-    try {
-      const res       = await walletAPI.initializeTopUp({ amount: fare });
-      const authUrl   = res?.data?.authorizationUrl ?? res?.data?.data?.authorization_url;
-      const reference = res?.data?.reference;
-
-      if (!authUrl) throw new Error('No payment URL returned from Paystack');
-
-      await Linking.openURL(authUrl);
-
-      Alert.alert(
-        i18n.t('ui.PaymentSelector.completePayment2'),
-        `Pay ${formatMoney(fare)} in your browser (card, bank transfer, or USSD), then tap Verify.`,
-        [
-          {
-            text: i18n.t('ui.PaymentSelector.verifyConfirm'),
-            onPress: async () => {
-              try {
-                await walletAPI.verifyPaystackTopup({ reference });
-                resolve({ transactionId: reference, method: 'PAYSTACK' });
-              } catch (e) {
-                reject(new Error(e?.message ?? 'Paystack verification failed'));
-              }
-            },
-          },
-          {
-            text: i18n.t('common.cancel'),
-            style: 'cancel',
-            onPress: () => reject(new Error('CANCELLED')),
-          },
-        ],
-        { cancelable: false }
-      );
-    } catch (e) {
-      reject(e);
-    }
-  });
-
-// ── Flutterwave flow (card / bank / USSD via Flutterwave checkout) ────────────
-const _handleFlutterwave = (fare, formatMoney) =>
-  new Promise(async (resolve, reject) => {
-    try {
-      const res = await walletAPI.flutterwaveTopup({ amount: fare });
-      const paymentLink =
-        res?.data?.paymentLink ?? res?.data?.data?.link ?? res?.paymentLink ?? res?.data?.link;
-      const txRef =
-        res?.data?.txRef ?? res?.data?.tx_ref ?? res?.txRef;
-
-      if (!paymentLink) throw new Error('No payment link returned from Flutterwave');
-
-      await Linking.openURL(paymentLink);
-
-      if (Platform.OS === 'ios') {
-        Alert.prompt(
-          'Verify Flutterwave Payment',
-          `After paying ${formatMoney(fare)} (card, bank, or USSD), paste your Flutterwave transaction ID:`,
-          [
-            {
-              text: 'Verify & Confirm',
-              onPress: async (id) => {
-                if (!id?.trim()) { reject(new Error('No transaction ID entered')); return; }
-                try {
-                  await walletAPI.verifyFlutterwaveTopup({ transactionId: id.trim() });
-                  resolve({ transactionId: id.trim(), method: 'FLUTTERWAVE' });
-                } catch (e) {
-                  reject(new Error(e?.message ?? 'Flutterwave verification failed'));
-                }
-              },
-            },
-            { text: 'Cancel', style: 'cancel', onPress: () => reject(new Error('CANCELLED')) },
-          ],
-          'plain-text',
-          txRef ?? ''
-        );
-      } else {
-        // Android: webhook credits the wallet; pass txRef along
-        Alert.alert(
-          i18n.t('ui.PaymentSelector.completePayment2'),
-          `Pay ${formatMoney(fare)} in your browser (card, bank, or USSD).\n\nOnce done, tap Confirm below.`,
-          [
-            {
-              text: i18n.t('ui.PaymentSelector.iVePaidConfirm'),
-              onPress: () => resolve({ transactionId: txRef ?? `FLW-${Date.now()}`, method: 'FLUTTERWAVE' }),
-            },
-            { text: i18n.t('common.cancel'), style: 'cancel', onPress: () => reject(new Error('CANCELLED')) },
-          ],
-          { cancelable: false }
-        );
-      }
-    } catch (e) {
-      reject(e);
-    }
-  });
-
-export default PaymentSelector;

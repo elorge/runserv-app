@@ -1,503 +1,290 @@
 // mobile/src/screens/Shared/WalletTopUpScreen.js
-import React, { useState, useEffect, useRef } from 'react';
+//
+// Add money to the wallet. Used by the customer, driver and partner apps.
+//
+// Deliberately provider-free: there is no "choose a provider" step, no logos, no "via X". The country's configuration
+// decides which rail carries the payment and services/paymentGateway.js drives it (including falling over to the next rail
+// if one is switched off). The flow is:
+//   enter  – amount + quick picks + a receipt-style summary
+//   waiting – the secure checkout is open; we confirm automatically the moment the customer comes back
+//   done   – "₦5,000 added"
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity, TextInput,
-  ScrollView, StatusBar, Animated, ActivityIndicator,
-  Alert, Keyboard, Linking, Dimensions, Platform,
+  View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView, StatusBar, Animated,
+  ActivityIndicator, Alert, Keyboard, AppState, Dimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import Svg, { Path, Defs, LinearGradient, Stop } from 'react-native-svg';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../context/ThemeContext';
 import { useCurrency } from '../../context/CurrencyContext';
 import { useCountryConfig } from '../../context/CountryConfigContext';
-import { useTranslation } from 'react-i18next';
 import { walletAPI } from '../../services/api';
+import { startTopUp, confirmTopUp, openCheckout, canTopUp } from '../../services/paymentGateway';
+import { BRAND } from '../../theme/theme';
 
 const { height } = Dimensions.get('window');
-
 const QUICK_AMOUNTS = [1000, 2000, 5000, 10000, 20000, 50000];
-const formatNGN = (n) => Number(n).toLocaleString('en-NG', { maximumFractionDigits: 0 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Paystack "P" logomark — teal gradient square + white P
-// ─────────────────────────────────────────────────────────────────────────────
-const PaystackMark = ({ size = 36 }) => (
-  <Svg width={size} height={size} viewBox="0 0 100 100">
-    <Defs>
-      <LinearGradient id="psG" x1="0" y1="0" x2="1" y2="1">
-        <Stop offset="0" stopColor="#00E2CC" />
-        <Stop offset="1" stopColor="#00A89D" />
-      </LinearGradient>
-    </Defs>
-    {/* Rounded square */}
-    <Path d="M16 0h68a16 16 0 0116 16v68a16 16 0 01-16 16H16A16 16 0 010 84V16A16 16 0 0116 0z" fill="url(#psG)" />
-    {/* White P */}
-    <Path d="M28 24h28c11 0 19 8 19 18s-8 18-19 18H42v16H28zm14 14v10h14c3.3 0 6-2.7 6-5s-2.7-5-6-5z" fill="#fff" />
-  </Svg>
-);
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Flutterwave logomark — orange/red gradient square + 3 white wave arcs
-// Based on Flutterwave's actual brand wave motif
-// ─────────────────────────────────────────────────────────────────────────────
-const FlutterwaveMark = ({ size = 36 }) => (
-  <Svg width={size} height={size} viewBox="0 0 100 100">
-    <Defs>
-      <LinearGradient id="flwG" x1="0" y1="0" x2="1" y2="1">
-        <Stop offset="0"   stopColor="#F5A623" />
-        <Stop offset="0.5" stopColor="#F07030" />
-        <Stop offset="1"   stopColor="#E8522A" />
-      </LinearGradient>
-    </Defs>
-    {/* Rounded square */}
-    <Path d="M16 0h68a16 16 0 0116 16v68a16 16 0 01-16 16H16A16 16 0 010 84V16A16 16 0 0116 0z" fill="url(#flwG)" />
-    {/* Wave 1 — top, widest */}
-    <Path
-      d="M18 30 C26 20 42 18 50 22 C58 18 74 20 82 30 C74 26 62 24 50 28 C38 24 26 26 18 30Z"
-      fill="#fff"
-      opacity="0.95"
-    />
-    {/* Wave 2 — middle */}
-    <Path
-      d="M16 50 C24 40 40 38 50 42 C60 38 76 40 84 50 C76 46 62 44 50 48 C38 44 24 46 16 50Z"
-      fill="#fff"
-      opacity="0.95"
-    />
-    {/* Wave 3 — bottom, narrowest */}
-    <Path
-      d="M22 70 C28 62 40 58 50 62 C60 58 72 62 78 70 C72 66 62 64 50 68 C38 64 28 66 22 70Z"
-      fill="#fff"
-      opacity="0.90"
-    />
-  </Svg>
-);
-
-// Orange Money logomark — the brand's orange square with its white wordmark bar
-const OrangeMark = ({ size = 36 }) => (
-  <Svg width={size} height={size} viewBox="0 0 100 100">
-    <Path d="M0 0h100v100H0z" fill="#FF7900" />
-    <Path d="M18 62h64v20H18z" fill="#fff" />
-    <Path d="M30 20h12v30H30zM58 20h12v30H58z" fill="#fff" />
-  </Svg>
-);
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Provider config
-//
-// The catalogue of everything the screen CAN render. Which entries actually
-// appear is decided by the user's country (see CountryConfigContext) — an
-// Orange market never sees Paystack, and Orange stays hidden everywhere
-// until its merchant keys are live.
-// ─────────────────────────────────────────────────────────────────────────────
-const PROVIDERS = [
-  {
-    id:      'paystack',
-    name:    'Paystack',
-    taglineKey: 'walletTopUp.taglinePaystack',
-    color:   '#00C3B5',
-    Mark:    PaystackMark,
-  },
-  {
-    id:      'flutterwave',
-    name:    'Flutterwave',
-    taglineKey: 'walletTopUp.taglineFlutterwave',
-    color:   '#F5A623',
-    Mark:    FlutterwaveMark,
-  },
-  {
-    id:      'orange',
-    name:    'Orange Money',
-    taglineKey: 'walletTopUp.taglineOrange',
-    color:   '#FF7900',
-    Mark:    OrangeMark,
-  },
-];
-
-// Maps a country's creditMethods (uppercase, method-shaped) onto the
-// provider ids this screen uses. CASH and WALLET aren't top-up routes, so
-// they have no entry here.
-const METHOD_TO_PROVIDER = {
-  PAYSTACK:     'paystack',
-  FLUTTERWAVE:  'flutterwave',
-  ORANGE_MONEY: 'orange',
-};
+function Perforation({ theme }) {
+  return (
+    <View style={st.perf}>
+      <View style={[st.notch, { left: -12, backgroundColor: theme.background, borderColor: theme.border }]} />
+      <View style={[st.perfLine, { borderColor: theme.border }]} />
+      <View style={[st.notch, { right: -12, backgroundColor: theme.background, borderColor: theme.border }]} />
+    </View>
+  );
+}
 
 export default function WalletTopUpScreen({ navigation }) {
   const { theme, mode } = useTheme();
   const { formatMoney, currencySymbol } = useCurrency();
   const { creditMethods } = useCountryConfig();
-  const { t }            = useTranslation();
-  const insets          = useSafeAreaInsets();
-  const accent          = theme.accent;
+  const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const accent = theme.accent;
+  const green = mode === 'dark' ? '#34D399' : '#047857';
 
-  const [amount,   setAmount]   = useState('');
-  const [provider, setProvider] = useState('paystack');
-  const [loading,  setLoading]  = useState(false);
-  const [limits,   setLimits]   = useState({ min: 100, max: 1000000 });
-  // Defaults to both until the real list loads, so the UI doesn't flash empty.
-  const [availableProviderIds, setAvailableProviderIds] = useState(['paystack', 'flutterwave']);
+  const [amount, setAmount] = useState('');
+  const [limits, setLimits] = useState({ min: 100, max: 1000000 });
+  const [balance, setBalance] = useState(null);
+  const [starting, setStarting] = useState(false);
+  const [phase, setPhase] = useState('enter'); // 'enter' | 'waiting' | 'done'
+  const [session, setSession] = useState(null);
+  const [checking, setChecking] = useState(false);
+  const [notYet, setNotYet] = useState(false);
 
+  const sessionRef = useRef(null);
+  const checkingRef = useRef(false);
   const shakeA = useRef(new Animated.Value(0)).current;
+  const popA = useRef(new Animated.Value(0)).current;
 
-  const HEADER_INNER_H = 68;
-  const HEADER_H       = insets.top + HEADER_INNER_H;
-  const SCROLL_H       = height - HEADER_H - insets.bottom;
+  const HEADER_H = insets.top + 68;
+  const SCROLL_H = height - HEADER_H - insets.bottom;
+  const available = canTopUp(creditMethods);
+  const amtNum = parseFloat(amount) || 0;
+  const valid = amtNum >= limits.min && amtNum <= limits.max;
 
   useEffect(() => {
-    walletAPI.getDepositLimits?.()
-      .then(res => {
-        const { min, max } = res?.data ?? {};
-        if (min && max) setLimits({ min, max });
-      })
-      .catch(() => {});
+    walletAPI.getDepositLimits?.().then((res) => {
+      const { min, max } = res?.data ?? {};
+      if (min && max) setLimits({ min, max });
+    }).catch(() => {});
+    walletAPI.getWallet?.().then((res) => {
+      const b = Number(res?.data?.wallet?.balance);
+      if (Number.isFinite(b)) setBalance(b);
+    }).catch(() => {});
   }, []);
-
-  // The country config is authoritative for WHICH providers show. The old
-  // paymentProviders field on /deposit-limits didn't know about Orange and
-  // couldn't express "Orange is configured but not yet activated", so the
-  // list is derived here instead.
-  useEffect(() => {
-    const ids = creditMethods
-      .map(m => METHOD_TO_PROVIDER[m])
-      .filter(Boolean);
-    if (!ids.length) return;
-    setAvailableProviderIds(ids);
-    setProvider(prev => (ids.includes(prev) ? prev : ids[0]));
-  }, [creditMethods]);
 
   const shake = () => {
     Animated.sequence([
-      Animated.timing(shakeA, { toValue: 8,  duration: 55, useNativeDriver: true }),
+      Animated.timing(shakeA, { toValue: 8, duration: 55, useNativeDriver: true }),
       Animated.timing(shakeA, { toValue: -8, duration: 55, useNativeDriver: true }),
-      Animated.timing(shakeA, { toValue: 5,  duration: 55, useNativeDriver: true }),
-      Animated.timing(shakeA, { toValue: 0,  duration: 55, useNativeDriver: true }),
+      Animated.timing(shakeA, { toValue: 5, duration: 55, useNativeDriver: true }),
+      Animated.timing(shakeA, { toValue: 0, duration: 55, useNativeDriver: true }),
     ]).start();
   };
 
-  // ── Paystack ────────────────────────────────────────────────────────────────
-  const handlePaystack = async (num) => {
-    const res       = await walletAPI.initializeTopUp({ amount: num });
-    const authUrl   = res?.data?.authorizationUrl ?? res?.data?.data?.authorization_url;
-    const reference = res?.data?.reference;
-    if (!authUrl) throw new Error(t('walletTopUp.noPaystackUrl'));
-
-    const verify = async (ref) => {
-      try {
-        await walletAPI.verifyPaystackTopup({ reference: ref });
-        Alert.alert(t('walletTopUp.successTitle'), t('walletTopUp.successMsg'), [
-          { text: t('deleteAccount.ok'), onPress: () => navigation.goBack() },
-        ]);
-      } catch (e) {
-        Alert.alert(t('walletTopUp.verificationFailed'), e?.message ?? t('walletTopUp.contactSupport'));
-      }
-    };
-
-    await Linking.openURL(authUrl);
-    Alert.alert(
-      t('walletTopUp.paymentInitiated'),
-      t('walletTopUp.completeInBrowser', { amount: formatMoney(num) }),
-      [
-        { text: t('walletTopUp.verifyPayment'), onPress: () => verify(reference) },
-        { text: t('walletTopUp.later'),          onPress: () => navigation.goBack() },
-      ]
-    );
-  };
-
-  // ── Flutterwave ─────────────────────────────────────────────────────────────
-  const handleFlutterwave = async (num) => {
-    const res = await walletAPI.flutterwaveTopup({ amount: num });
-
-    // Handles both response shapes the backend may return
-    const paymentLink =
-      res?.data?.paymentLink ??
-      res?.data?.data?.link  ??
-      res?.paymentLink       ??
-      res?.data?.link;
-
-    const txRef =
-      res?.data?.txRef    ??
-      res?.data?.tx_ref   ??
-      res?.txRef;
-
-    if (!paymentLink) throw new Error(t('walletTopUp.noFlutterwaveLink'));
-
-    await Linking.openURL(paymentLink);
-
-    const verify = async (transactionId) => {
-      if (!transactionId?.trim()) {
-        Alert.alert(t('walletTopUp.invalidId'), t('walletTopUp.enterTransactionId'));
-        return;
-      }
-      try {
-        await walletAPI.verifyFlutterwaveTopup({ transactionId: transactionId.trim() });
-        Alert.alert(t('walletTopUp.successTitle'), t('walletTopUp.successMsg'), [
-          { text: t('deleteAccount.ok'), onPress: () => navigation.goBack() },
-        ]);
-      } catch (e) {
-        Alert.alert(t('walletTopUp.verificationFailed'), e?.message ?? t('walletTopUp.contactSupport'));
-      }
-    };
-
-    if (Platform.OS === 'ios') {
-      // iOS supports Alert.prompt for inline text input
-      Alert.prompt(
-        t('walletTopUp.verifyFlutterwaveTitle'),
-        t('walletTopUp.pasteTransactionId', { amount: formatMoney(num) }),
-        [
-          { text: t('common.cancel'), style: 'cancel', onPress: () => navigation.goBack() },
-          { text: t('walletTopUp.verify'), onPress: (id) => verify(id) },
-        ],
-        'plain-text',
-        txRef ?? ''
-      );
-    } else {
-      // Android: webhook handles crediting; inform the user
-      Alert.alert(
-        t('walletTopUp.paymentOpened'),
-        t('walletTopUp.androidCompleteMsg', { amount: formatMoney(num), ref: txRef ?? 'N/A' }),
-        [{ text: t('walletTopUp.done'), onPress: () => navigation.goBack() }]
-      );
-    }
-  };
-
-  // ── Orange Money ────────────────────────────────────────────────────────────
-  //
-  // Orange settles asynchronously, so instead of asking the user to paste a
-  // transaction reference we poll our own verify endpoint, which answers 202
-  // while Orange still reports the payment as pending.
-  const handleOrange = async (num) => {
-    // XOF/XAF/GNF have no minor unit — the backend rejects decimals outright,
-    // so round here rather than surfacing a confusing validation error.
-    const res = await walletAPI.orangeTopup({ amount: Math.round(num) });
-    const paymentUrl = res?.data?.paymentUrl ?? res?.data?.data?.paymentUrl;
-    const orderId    = res?.data?.orderId    ?? res?.data?.data?.orderId;
-
-    if (!paymentUrl) throw new Error(t('walletTopUp.noOrangeUrl'));
-
-    await Linking.openURL(paymentUrl);
-
-    const poll = async () => {
-      for (let i = 0; i < 10; i++) {
-        try {
-          const vr = await walletAPI.verifyOrangeTopup({ orderId });
-          if (vr?.status === 202 || vr?.data?.pending) {
-            await new Promise(r => setTimeout(r, 3000));
-            continue;
-          }
-          return true;
-        } catch (e) {
-          const pending = e?.response?.status === 202 || e?.response?.data?.pending;
-          if (!pending) throw e;
-          await new Promise(r => setTimeout(r, 3000));
-        }
-      }
-      return false;
-    };
-
-    Alert.alert(
-      t('walletTopUp.completePayment'),
-      t('walletTopUp.orangeApprovePrompt', { amount: formatMoney(num) }),
-      [
-        {
-          text: t('common.continue'),
-          onPress: async () => {
-            setLoading(true);
-            try {
-              const done = await poll();
-              if (done) {
-                Alert.alert(t('walletTopUp.successTitle'), t('walletTopUp.successMsg', { amount: formatMoney(num) }));
-                navigation.goBack();
-              } else {
-                // Not an error — Orange may still credit. Saying "failed"
-                // here would push the user into paying a second time.
-                Alert.alert(t('walletTopUp.stillPendingTitle'), t('walletTopUp.stillPendingMsg'));
-              }
-            } catch (e) {
-              Alert.alert(
-                t('walletTopUp.topUpFailed'),
-                e?.response?.data?.message ?? e?.message ?? t('walletTopUp.initErrorMsg')
-              );
-            } finally {
-              setLoading(false);
-            }
-          },
-        },
-        { text: t('common.cancel'), style: 'cancel' },
-      ],
-      { cancelable: false }
-    );
-  };
-
-  // ── Main ────────────────────────────────────────────────────────────────────
-  const handleTopUp = async () => {
-    Keyboard.dismiss();
-    const num = parseFloat(amount);
-    if (!num || num < limits.min) { shake(); Alert.alert(t('walletTopUp.minimumAmount'), t('walletTopUp.enterAtLeast', { amount: formatMoney(limits.min) })); return; }
-    if (num > limits.max)         { shake(); Alert.alert(t('walletTopUp.maximumExceeded'), t('walletTopUp.maxTopUpIs', { amount: formatMoney(limits.max) })); return; }
-
-    setLoading(true);
+  // Ask whether the payment landed. Safe to call repeatedly: the backend never changes anything on a "not yet" and
+  // crediting is idempotent. `patient` keeps asking for ~25s (used right after the checkout window closes).
+  const runConfirm = useCallback(async ({ patient = false } = {}) => {
+    if (checkingRef.current || !sessionRef.current) return;
+    checkingRef.current = true; setChecking(true); setNotYet(false);
     try {
-      if (provider === 'paystack')         await handlePaystack(num);
-      else if (provider === 'orange')      await handleOrange(num);
-      else                                 await handleFlutterwave(num);
-    } catch (err) {
-      Alert.alert(
-        t('walletTopUp.topUpFailed'),
-        err?.response?.data?.message ?? err?.message ?? t('walletTopUp.initErrorMsg')
-      );
+      const r = await confirmTopUp(sessionRef.current, { attempts: patient ? 8 : 1, intervalMs: 3000 });
+      if (r.status === 'success') {
+        setPhase('done');
+        Animated.spring(popA, { toValue: 1, tension: 80, friction: 7, useNativeDriver: true }).start();
+      } else {
+        setNotYet(true);
+      }
+    } catch {
+      setNotYet(true);
     } finally {
-      setLoading(false);
+      checkingRef.current = false; setChecking(false);
+    }
+  }, [popA]);
+
+  // Coming back to the app from a bank app / browser: check once, automatically.
+  useEffect(() => {
+    if (phase !== 'waiting') return undefined;
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') runConfirm(); });
+    return () => sub.remove();
+  }, [phase, runConfirm]);
+
+  const handlePay = async () => {
+    Keyboard.dismiss();
+    if (!amtNum || amtNum < limits.min) {
+      shake(); Alert.alert(t('walletTopUp.minimumAmount'), t('walletTopUp.enterAtLeast', { amount: formatMoney(limits.min) })); return;
+    }
+    if (amtNum > limits.max) {
+      shake(); Alert.alert(t('walletTopUp.maximumExceeded'), t('walletTopUp.maxTopUpIs', { amount: formatMoney(limits.max) })); return;
+    }
+    setStarting(true);
+    try {
+      const sess = await startTopUp({ amount: amtNum });
+      sessionRef.current = sess; setSession(sess); setNotYet(false); setPhase('waiting');
+      await openCheckout(sess.checkoutUrl);   // resolves when the customer closes the secure window
+      runConfirm({ patient: true });
+    } catch (err) {
+      const msg = err?.message === 'NO_PAYMENT_METHOD' || err?.message === 'NO_CHECKOUT_URL' ? t('walletTopUp.noMethod') : (err?.message ?? t('walletTopUp.initErrorMsg'));
+      Alert.alert(t('walletTopUp.topUpFailed'), msg);
+    } finally {
+      setStarting(false);
     }
   };
 
-  const amtNum         = parseFloat(amount) || 0;
-  const activeProvider = PROVIDERS.find(p => p.id === provider);
+  const backToEnter = () => { sessionRef.current = null; setSession(null); setNotYet(false); setPhase('enter'); };
 
   return (
-    <View style={[s.root, { backgroundColor: theme.background }]}>
+    <View style={[st.root, { backgroundColor: theme.background }]}>
       <StatusBar barStyle={mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={theme.background} />
 
-      {/* ── Header ── */}
-      <View style={[s.header, { paddingTop: insets.top, height: HEADER_H, backgroundColor: theme.background, borderBottomColor: theme.border }]}>
-        <TouchableOpacity style={[s.backBtn, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]} onPress={() => navigation.goBack()}>
+      <View style={[st.header, { paddingTop: insets.top, height: HEADER_H, backgroundColor: theme.background, borderBottomColor: theme.border }]}>
+        <TouchableOpacity
+          style={[st.backBtn, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}
+          onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel={t('common.back', { defaultValue: 'Back' })}
+        >
           <Ionicons name="arrow-back" size={18} color={theme.foreground} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
-          <Text style={[s.headerTitle, { color: theme.foreground }]}>{t('walletTopUp.headerTitle')}</Text>
-          <Text style={[s.headerSub, { color: theme.hint }]}>{t('walletTopUp.via', { provider: activeProvider.name })}</Text>
+          <Text style={[st.headerTitle, { color: theme.foreground }]}>{t('walletTopUp.headerTitle')}</Text>
+          <Text style={[st.headerSub, { color: theme.hint }]}>{t('walletTopUp.headerSub')}</Text>
         </View>
-        <activeProvider.Mark size={34} />
+        <View style={[st.lock, { backgroundColor: green + '1A' }]}>
+          <Ionicons name="shield-checkmark" size={18} color={green} />
+        </View>
       </View>
 
       <View style={{ height: SCROLL_H }}>
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" bounces>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={st.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" bounces>
 
-          {/* ── Provider selector ── */}
-          <Text style={[s.sectionLabel, { color: theme.hint }]}>{t('walletTopUp.paymentProvider')}</Text>
-          <View style={s.providerRow}>
-            {PROVIDERS.filter(p => availableProviderIds.includes(p.id)).map(p => {
-              const selected = provider === p.id;
-              return (
-                <TouchableOpacity
-                  key={p.id}
-                  style={[s.providerCard, { backgroundColor: selected ? p.color + '14' : theme.backgroundAlt, borderColor: selected ? p.color : theme.border, borderWidth: selected ? 2 : 1 }]}
-                  onPress={() => setProvider(p.id)}
-                  activeOpacity={0.82}
-                >
-                  <p.Mark size={42} />
-                  <Text style={[s.providerName, { color: selected ? p.color : theme.foreground }]}>{p.name}</Text>
-                  <Text style={[s.providerTagline, { color: theme.hint }]} numberOfLines={1}>{t(p.taglineKey)}</Text>
-                  {selected && (
-                    <View style={[s.providerCheck, { backgroundColor: p.color }]}>
-                      <Ionicons name="checkmark" size={10} color="#fff" />
-                    </View>
+          {phase === 'enter' && (
+            <>
+              <Text style={[st.kicker, { color: theme.hint }]}>{t('walletTopUp.enterAmount')}</Text>
+              <Animated.View style={{ transform: [{ translateX: shakeA }] }}>
+                <View style={[st.amountCard, { backgroundColor: theme.backgroundAlt, borderColor: amtNum > 0 ? accent + '88' : theme.border }]}>
+                  <Text style={[st.symbol, { color: accent }]}>{currencySymbol}</Text>
+                  <TextInput
+                    style={[st.input, { color: theme.foreground }]} value={amount} onChangeText={(v) => setAmount(v.replace(/[^0-9.]/g, ''))}
+                    keyboardType="numeric" placeholder="0" placeholderTextColor={theme.hint} returnKeyType="done"
+                    onSubmitEditing={Keyboard.dismiss} maxLength={9} accessibilityLabel={t('walletTopUp.enterAmount')}
+                  />
+                  {amtNum > 0 && (
+                    <TouchableOpacity onPress={() => setAmount('')} accessibilityRole="button" accessibilityLabel={t('common.clear', { defaultValue: 'Clear' })}>
+                      <Ionicons name="close-circle" size={20} color={theme.hint} />
+                    </TouchableOpacity>
                   )}
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+                </View>
+              </Animated.View>
+              <Text style={[st.limits, { color: theme.hint }]}>{t('walletTopUp.limitHint', { min: formatMoney(limits.min), max: formatMoney(limits.max) })}</Text>
 
-          {/* ── Info card ── */}
-          <View style={[s.infoCard, { backgroundColor: accent + '0D', borderColor: accent + '30' }]}>
-            <Ionicons name="information-circle-outline" size={18} color={accent} />
-            <View style={{ flex: 1 }}>
-              <Text style={[s.infoTitle, { color: accent }]}>{t('walletTopUp.whyTopUp')}</Text>
-              <Text style={[s.infoBody, { color: theme.hint }]}>{t('walletTopUp.whyTopUpBody')}</Text>
-            </View>
-          </View>
+              <View style={st.quick}>
+                {QUICK_AMOUNTS.map((q) => {
+                  const picked = amtNum === q;
+                  const ok = q >= limits.min && q <= limits.max;
+                  return (
+                    <TouchableOpacity
+                      key={q} disabled={!ok} onPress={() => setAmount(String(q))} activeOpacity={0.8} accessibilityRole="button"
+                      accessibilityState={{ selected: picked, disabled: !ok }}
+                      style={[st.chip, { backgroundColor: picked ? accent : theme.backgroundAlt, borderColor: picked ? accent : theme.border, opacity: ok ? 1 : 0.35 }]}
+                    >
+                      <Text style={[st.chipTxt, { color: picked ? theme.accentFg : theme.foreground }]}>{formatMoney(q)}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
 
-          {/* ── Limit hint ── */}
-          <View style={[s.limitHint, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}>
-            <Ionicons name="information-circle-outline" size={14} color={theme.hint} />
-            <Text style={[s.limitHintTxt, { color: theme.hint }]}>{t('walletTopUp.limitHint', { min: formatMoney(limits.min), max: formatMoney(limits.max) })}</Text>
-          </View>
+              {valid && (
+                <View style={[st.receipt, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}>
+                  <View style={st.rBody}>
+                    <View style={st.rRow}>
+                      <Text style={[st.rLbl, { color: theme.hint }]}>{t('walletTopUp.amount')}</Text>
+                      <Text style={[st.rVal, { color: theme.foreground }]}>{formatMoney(amtNum)}</Text>
+                    </View>
+                    <View style={st.rRow}>
+                      <Text style={[st.rLbl, { color: theme.hint }]}>{t('walletTopUp.processingFee')}</Text>
+                      <Text style={[st.rVal, { color: green }]}>{t('walletTopUp.free')}</Text>
+                    </View>
+                  </View>
+                  <Perforation theme={theme} />
+                  <View style={[st.rBody, { paddingTop: 4 }]}>
+                    <Text style={[st.rKick, { color: theme.hint }]}>{balance != null ? t('walletTopUp.newBalance') : t('walletTopUp.walletCredit')}</Text>
+                    <Text style={[st.rBig, { color: theme.foreground }]} numberOfLines={1} adjustsFontSizeToFit>
+                      {formatMoney((balance ?? 0) + amtNum, { decimals: 2 })}
+                    </Text>
+                  </View>
+                  <LinearGradient colors={[BRAND.blue, BRAND.cyan]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={st.edge} />
+                </View>
+              )}
 
-          {/* ── Amount input ── */}
-          <Text style={[s.sectionLabel, { color: theme.hint }]}>{t('walletTopUp.enterAmount')}</Text>
-          <Animated.View style={{ transform: [{ translateX: shakeA }] }}>
-            <View style={[s.inputCard, { backgroundColor: theme.backgroundAlt, borderColor: amtNum > 0 ? accent + '80' : theme.border }]}>
-              <Text style={[s.currency, { color: accent }]}>{currencySymbol}</Text>
-              <TextInput
-                style={[s.input, { color: theme.foreground }]}
-                value={amount}
-                onChangeText={setAmount}
-                keyboardType="numeric"
-                placeholder="0"
-                placeholderTextColor={theme.hint}
-                returnKeyType="done"
-                onSubmitEditing={Keyboard.dismiss}
-                maxLength={8}
-              />
-              {amtNum > 0 && (
-                <TouchableOpacity onPress={() => setAmount('')}>
-                  <Ionicons name="close-circle" size={20} color={theme.hint} />
+              <View style={st.secure}>
+                <Ionicons name="lock-closed-outline" size={14} color={theme.hint} />
+                <Text style={[st.secureTxt, { color: theme.hint }]}>{t('walletTopUp.secureLine')}</Text>
+              </View>
+
+              {!available && (
+                <Text style={[st.unavailable, { color: '#E05555' }]}>{t('walletTopUp.noMethod')}</Text>
+              )}
+
+              <TouchableOpacity
+                style={[st.pay, { backgroundColor: accent, shadowColor: accent, opacity: starting || !valid || !available ? 0.55 : 1 }]}
+                onPress={handlePay} disabled={starting || !valid || !available} activeOpacity={0.88} accessibilityRole="button"
+              >
+                {starting ? <ActivityIndicator color={theme.accentFg} /> : (
+                  <>
+                    <Ionicons name="lock-closed" size={17} color={theme.accentFg} />
+                    <Text style={[st.payTxt, { color: theme.accentFg }]}>
+                      {amtNum >= limits.min ? t('walletTopUp.addAmount', { amount: formatMoney(amtNum) }) : t('walletTopUp.minAmount', { amount: formatMoney(limits.min) })}
+                    </Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            </>
+          )}
+
+          {phase === 'waiting' && (
+            <View style={[st.state, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}>
+              <View style={[st.stateIcon, { backgroundColor: accent + '1F' }]}>
+                {checking ? <ActivityIndicator color={accent} /> : <Ionicons name="hourglass-outline" size={28} color={accent} />}
+              </View>
+              <Text style={[st.stateTitle, { color: theme.foreground }]}>{t('walletTopUp.waitingTitle')}</Text>
+              <Text style={[st.stateBody, { color: theme.muted }]}>
+                {notYet ? t('walletTopUp.notYet') : t('walletTopUp.waitingBody', { amount: formatMoney(session?.amount ?? amtNum) })}
+              </Text>
+              <TouchableOpacity
+                style={[st.pay, { backgroundColor: accent, shadowColor: accent, alignSelf: 'stretch', opacity: checking ? 0.6 : 1 }]}
+                onPress={() => runConfirm()} disabled={checking} activeOpacity={0.88} accessibilityRole="button"
+              >
+                <Text style={[st.payTxt, { color: theme.accentFg }]}>{checking ? t('walletTopUp.checking') : t('walletTopUp.checkNow')}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => navigation.goBack()} style={st.ghost} accessibilityRole="button">
+                <Text style={[st.ghostTxt, { color: theme.muted }]}>{t('walletTopUp.later')}</Text>
+              </TouchableOpacity>
+              {notYet && !checking && (
+                <TouchableOpacity onPress={backToEnter} style={st.ghost} accessibilityRole="button">
+                  <Text style={[st.ghostTxt, { color: accent }]}>{t('walletTopUp.tryAgain')}</Text>
                 </TouchableOpacity>
               )}
             </View>
-          </Animated.View>
-
-          {/* ── Quick amounts ── */}
-          <Text style={[s.sectionLabel, { color: theme.hint }]}>{t('walletTopUp.quickSelect')}</Text>
-          <View style={s.quickGrid}>
-            {QUICK_AMOUNTS.map(q => {
-              const selected     = parseFloat(amount) === q;
-              const withinLimits = q >= limits.min && q <= limits.max;
-              return (
-                <TouchableOpacity
-                  key={q}
-                  style={[s.quickBtn, { backgroundColor: selected ? accent : theme.backgroundAlt, borderColor: selected ? accent : theme.border, opacity: withinLimits ? 1 : 0.35 }]}
-                  onPress={() => withinLimits && setAmount(String(q))}
-                  disabled={!withinLimits}
-                >
-                  <Text style={[s.quickTxt, { color: selected ? theme.accentFg : theme.foreground }]}>{formatMoney(q)}</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-
-          {/* ── Breakdown ── */}
-          {amtNum >= limits.min && (
-            <View style={[s.breakdownCard, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}>
-              <View style={s.breakdownRow}>
-                <Text style={[s.breakdownLbl, { color: theme.hint }]}>{t('walletTopUp.amount')}</Text>
-                <Text style={[s.breakdownVal, { color: theme.foreground }]}>{formatMoney(amtNum)}</Text>
-              </View>
-              <View style={s.breakdownRow}>
-                <Text style={[s.breakdownLbl, { color: theme.hint }]}>{t('walletTopUp.processingFee')}</Text>
-                <Text style={[s.breakdownVal, { color: theme.accent }]}>{t('walletTopUp.free')}</Text>
-              </View>
-              <View style={[s.breakdownDivider, { backgroundColor: theme.border }]} />
-              <View style={s.breakdownRow}>
-                <Text style={[s.breakdownLbl, { color: accent, fontWeight: '800' }]}>{t('walletTopUp.walletCredit')}</Text>
-                <Text style={[s.breakdownVal, { color: accent, fontWeight: '900', fontSize: 16 }]}>{formatMoney(amtNum)}</Text>
-              </View>
-            </View>
           )}
 
-          {/* ── Security ── */}
-          <View style={[s.securityRow, { borderColor: theme.border }]}>
-            <Ionicons name="shield-checkmark-outline" size={14} color={accent} />
-            <Text style={[s.securityTxt, { color: theme.hint }]}>{t('walletTopUp.securityLine', { provider: activeProvider.name })}</Text>
-          </View>
-
-          {/* ── Pay button ── */}
-          <TouchableOpacity
-            style={[s.payBtn, { backgroundColor: activeProvider.color, opacity: loading || amtNum < limits.min ? 0.7 : 1 }]}
-            onPress={handleTopUp}
-            disabled={loading || amtNum < limits.min}
-          >
-            {loading ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <>
-                <Ionicons name="lock-closed" size={18} color="#fff" />
-                <Text style={s.payBtnTxt}>
-                  {amtNum >= limits.min ? t('walletTopUp.payVia', { amount: formatMoney(amtNum), provider: activeProvider.name }) : t('walletTopUp.minAmount', { amount: formatMoney(limits.min) })}
-                </Text>
-              </>
-            )}
-          </TouchableOpacity>
+          {phase === 'done' && (
+            <View style={[st.state, { backgroundColor: theme.backgroundAlt, borderColor: green + '55' }]}>
+              <Animated.View style={[st.stateIcon, { backgroundColor: green + '1F', transform: [{ scale: popA.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) }] }]}>
+                <Ionicons name="checkmark-circle" size={36} color={green} />
+              </Animated.View>
+              <Text style={[st.stateTitle, { color: theme.foreground }]}>{t('walletTopUp.addedTitle', { amount: formatMoney(session?.amount ?? amtNum) })}</Text>
+              <Text style={[st.stateBody, { color: theme.muted }]}>{t('walletTopUp.successMsg')}</Text>
+              <TouchableOpacity
+                style={[st.pay, { backgroundColor: accent, shadowColor: accent, alignSelf: 'stretch' }]}
+                onPress={() => navigation.goBack()} activeOpacity={0.88} accessibilityRole="button"
+              >
+                <Text style={[st.payTxt, { color: theme.accentFg }]}>{t('walletTopUp.backToWallet')}</Text>
+              </TouchableOpacity>
+            </View>
+          )}
 
           <View style={{ height: 32 }} />
         </ScrollView>
@@ -506,45 +293,49 @@ export default function WalletTopUpScreen({ navigation }) {
   );
 }
 
-const s = StyleSheet.create({
+const st = StyleSheet.create({
   root: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'flex-end', gap: 14, paddingHorizontal: 20, paddingBottom: 14, borderBottomWidth: 1 },
-  backBtn:     { width: 40, height: 40, borderRadius: 12, borderWidth: 1, justifyContent: 'center', alignItems: 'center' },
+  backBtn: { width: 40, height: 40, borderRadius: 12, borderWidth: 1, justifyContent: 'center', alignItems: 'center' },
   headerTitle: { fontSize: 17, fontWeight: '900' },
-  headerSub:   { fontSize: 11, marginTop: 1 },
+  headerSub: { fontSize: 11, marginTop: 1 },
+  lock: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
 
-  scroll: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 16 },
-  sectionLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 2.5, marginBottom: 12 },
+  scroll: { paddingHorizontal: 20, paddingTop: 22, paddingBottom: 16 },
+  kicker: { fontSize: 10, fontWeight: '800', letterSpacing: 2.5, marginBottom: 12 },
 
-  providerRow:    { flexDirection: 'row', gap: 12, marginBottom: 20 },
-  providerCard:   { flex: 1, borderRadius: 16, padding: 14, alignItems: 'center', gap: 8, position: 'relative' },
-  providerName:   { fontSize: 14, fontWeight: '800' },
-  providerTagline:{ fontSize: 10, textAlign: 'center' },
-  providerCheck:  { position: 'absolute', top: 8, right: 8, width: 18, height: 18, borderRadius: 9, justifyContent: 'center', alignItems: 'center' },
+  amountCard: { flexDirection: 'row', alignItems: 'center', borderRadius: 22, borderWidth: 1.5, paddingHorizontal: 20, paddingVertical: 6 },
+  symbol: { fontSize: 30, fontWeight: '900', marginRight: 8 },
+  input: { flex: 1, fontSize: 42, fontWeight: '900', paddingVertical: 14, letterSpacing: -1 },
+  limits: { fontSize: 11.5, fontWeight: '600', marginTop: 10, marginLeft: 4, marginBottom: 20 },
 
-  infoCard:     { flexDirection: 'row', gap: 10, borderRadius: 14, borderWidth: 1, padding: 14, marginBottom: 16 },
-  infoTitle:    { fontSize: 13, fontWeight: '800', marginBottom: 4 },
-  infoBody:     { fontSize: 12, lineHeight: 18 },
-  limitHint:    { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 10, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 20 },
-  limitHintTxt: { fontSize: 11, fontWeight: '600' },
+  quick: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 22 },
+  chip: { borderRadius: 14, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 11 },
+  chipTxt: { fontSize: 14, fontWeight: '800' },
 
-  inputCard: { flexDirection: 'row', alignItems: 'center', borderRadius: 18, borderWidth: 1.5, paddingHorizontal: 18, paddingVertical: 4, marginBottom: 24 },
-  currency:  { fontSize: 28, fontWeight: '900', marginRight: 6 },
-  input:     { flex: 1, fontSize: 40, fontWeight: '900', paddingVertical: 14 },
+  receipt: { borderRadius: 22, borderWidth: 1, overflow: 'hidden', marginBottom: 18 },
+  rBody: { paddingHorizontal: 18, paddingTop: 16, paddingBottom: 6, gap: 10 },
+  rRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  rLbl: { fontSize: 13 },
+  rVal: { fontSize: 14, fontWeight: '800' },
+  rKick: { fontSize: 10, fontWeight: '800', letterSpacing: 2.5 },
+  rBig: { fontSize: 28, fontWeight: '900', letterSpacing: -0.6, paddingBottom: 14 },
+  edge: { height: 4 },
+  perf: { height: 24, justifyContent: 'center', marginTop: 4 },
+  perfLine: { marginHorizontal: 18, borderTopWidth: 1.5, borderStyle: 'dashed' },
+  notch: { position: 'absolute', top: 0, width: 24, height: 24, borderRadius: 12, borderWidth: 1 },
 
-  quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 24 },
-  quickBtn:  { borderRadius: 12, borderWidth: 1, paddingHorizontal: 18, paddingVertical: 11 },
-  quickTxt:  { fontSize: 14, fontWeight: '700' },
+  secure: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 16, paddingHorizontal: 4 },
+  secureTxt: { flex: 1, fontSize: 11.5, lineHeight: 17 },
+  unavailable: { fontSize: 12.5, fontWeight: '700', marginBottom: 12, textAlign: 'center' },
 
-  breakdownCard:    { borderRadius: 16, borderWidth: 1, padding: 16, marginBottom: 16, gap: 10 },
-  breakdownRow:     { flexDirection: 'row', justifyContent: 'space-between' },
-  breakdownLbl:     { fontSize: 13 },
-  breakdownVal:     { fontSize: 14, fontWeight: '700' },
-  breakdownDivider: { height: 1, marginVertical: 4 },
+  pay: { height: 58, borderRadius: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.32, shadowRadius: 16, elevation: 8 },
+  payTxt: { fontSize: 16, fontWeight: '900' },
 
-  securityRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1, paddingTop: 14, marginBottom: 20 },
-  securityTxt: { flex: 1, fontSize: 11, lineHeight: 17 },
-
-  payBtn:    { borderRadius: 18, height: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
-  payBtnTxt: { fontSize: 16, fontWeight: '900', color: '#fff' },
+  state: { borderWidth: 1, borderRadius: 24, alignItems: 'center', padding: 24, marginTop: 8 },
+  stateIcon: { width: 72, height: 72, borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginBottom: 18 },
+  stateTitle: { fontSize: 20, fontWeight: '900', textAlign: 'center' },
+  stateBody: { fontSize: 14, lineHeight: 21, textAlign: 'center', marginTop: 8, marginBottom: 22 },
+  ghost: { alignItems: 'center', paddingVertical: 14, alignSelf: 'stretch' },
+  ghostTxt: { fontSize: 14, fontWeight: '700' },
 });

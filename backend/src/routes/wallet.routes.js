@@ -3,6 +3,7 @@ const express = require('express');
 const { isPhoneAcceptable } = require('../utils/phone');
 const { body, query, param } = require('express-validator');
 const walletController = require('../controllers/wallet.controller');
+const walletGateway = require('../controllers/walletGateway.controller');
 const { authenticate, authorize } = require('../middleware/auth.middleware');
 const { walletMarketGuard } = require('../middleware/marketGuard');
 
@@ -67,6 +68,30 @@ router.get(
   '/lookup-user',
   [query('phone').notEmpty().withMessage('Phone number is required')],
   walletController.lookupUser
+);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TOP-UP — provider-neutral (what the app uses). The server picks the rail per country and
+// fails over between rails; see controllers/walletGateway.controller.js.
+// The per-provider routes below stay for webhooks, older app versions and admin tooling.
+// ─────────────────────────────────────────────────────────────────────────────
+
+router.post(
+  '/topup/start',
+  [body('amount').isFloat({ min: 1 }).withMessage('Amount is required')],
+  walletGateway.startTopUp
+);
+
+router.post(
+  '/topup/confirm',
+  [body('reference').isString().notEmpty()],
+  walletGateway.confirmTopUp
+);
+
+router.get(
+  '/summary',
+  [query('monthStart').optional().isISO8601(), query('weekStart').optional().isISO8601()],
+  walletGateway.getSummary
 );
 
 // ─────────────────────────────────────────────────────────────────────────────

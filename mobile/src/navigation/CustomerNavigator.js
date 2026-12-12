@@ -35,6 +35,7 @@ import MyTicketsScreen         from '../screens/Shared/MyTicketsScreen';
 import TicketDetailScreen      from '../screens/Shared/TicketDetailScreen';
 import TransferScreen          from '../screens/Shared/TransferScreen';
 import WalletTopUpScreen       from '../screens/Shared/WalletTopUpScreen';
+import BillPayScreen           from '../screens/Customer/BillPayScreen';
 import WithdrawalScreen        from '../screens/Shared/WithdrawalScreen';
 import ApplyToEarnScreen       from '../screens/Customer/ApplyToEarnScreen';
 import AppFeedbackScreen       from '../screens/Shared/AppFeedbackScreen';
@@ -93,6 +94,7 @@ const WalletStack = () => (
   <Stack.Navigator screenOptions={{ headerShown: false }}>
     <Stack.Screen name="WalletHome"   component={WalletScreen}       />
     <Stack.Screen name="WalletTopUp"  component={WalletTopUpScreen}  />
+    <Stack.Screen name="BillPay"      component={BillPayScreen}      />
     <Stack.Screen name="Transfer"     component={TransferScreen}     />
     <Stack.Screen name="Withdraw"     component={WithdrawalScreen}   />
     <Stack.Screen name="TransactionHistory"  component={TransactionHistoryScreen}   />

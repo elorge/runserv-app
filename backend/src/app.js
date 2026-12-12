@@ -287,6 +287,7 @@ app.use('/api/admin/alerts',  require('./routes/adminAlerts.routes')); // WP-08 
 app.use('/api/admin',         adminRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/wallet',        walletRoutes);
+app.use('/api/bills',         require('./routes/bills.routes')); // provider-neutral airtime / bills, paid from the wallet (opt-in: BILLS_ENABLED=true)
 app.use('/api/calls',         callRoutes);
 app.use('/api/places',        placesRoutes); 
 app.use('/api/countries',     countriesRoutes);

@@ -79,6 +79,7 @@ model User {
   fleetPartnerMemberships FleetPartnerUser[]
   fleetDriverAssignments  FleetDriverAssignment[] @relation("FleetDriverUser")
   fleetLinkCodes          FleetLinkCode[]         @relation("FleetLinkCodeUser")
+  billOrders              BillOrder[]             @relation("BillOrderUser")
   fleetTrips              FleetTrip[]             @relation("FleetTripDriver")
   createdBankCampaigns    BankCampaign[]          @relation("BankCampaignCreator")
   bankOfferClicks         BankOfferClick[]        @relation("BankOfferClickUser")
@@ -2687,4 +2688,35 @@ model FleetLinkCode {
   user          User      @relation("FleetLinkCodeUser", fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, usedAt])
+}
+
+// Bill / airtime purchases paid from the wallet. Provider-neutral: `provider` is bookkeeping only and is never shown to customers.
+// status: PENDING (wallet charged, provider not yet called) | PROCESSING (provider accepted or unclear, being reconciled)
+//         | COMPLETED | FAILED (wallet refunded)
+model BillOrder {
+  id             String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  userId         String
+  walletId       String
+  category       String
+  billerCode     String
+  itemCode       String
+  customerRef    String
+  amount         Decimal   @db.Decimal(14, 2)
+  fee            Decimal   @default(0) @db.Decimal(14, 2)
+  currency       String
+  country        String    @default("NG")
+  status         String    @default("PENDING")
+  provider       String    @default("flutterwave")
+  reference      String    @unique
+  idempotencyKey String
+  token          String?
+  failureReason  String?
+  label          String?
+  createdAt      DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+  user           User      @relation("BillOrderUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
+  @@index([status, updatedAt])
 }

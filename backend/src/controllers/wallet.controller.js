@@ -202,7 +202,7 @@ exports.verifyPaystackTopup = async (req, res) => {
           data: {
             status:      'COMPLETED',
             amount,
-            description: 'Wallet top-up via Paystack',
+            description: 'Wallet top-up',
             reference:   realRef,
             provider:    'paystack',
           },
@@ -212,7 +212,7 @@ exports.verifyPaystackTopup = async (req, res) => {
             walletId:    wallet.id,
             type:        'CREDIT',
             amount,
-            description: 'Wallet top-up via Paystack',
+            description: 'Wallet top-up',
             status:      'COMPLETED',
             reference:   realRef,
             provider:    'paystack',
@@ -266,7 +266,7 @@ exports.initializeTopUp = async (req, res) => {
         walletId:    wallet.id,
         type:        'CREDIT',
         amount,
-        description: 'Wallet top-up via Paystack',
+        description: 'Wallet top-up',
         status:      'PENDING',
         reference,
         provider:    'paystack',
@@ -355,7 +355,7 @@ exports.verifyTopUp = async (req, res) => {
             walletId:    wallet.id,
             type:        'CREDIT',
             amount,
-            description: 'Wallet top-up via Paystack',
+            description: 'Wallet top-up',
             status:      'COMPLETED',
             reference,
             provider:    'paystack',
@@ -399,7 +399,7 @@ const assertOrangeAvailable = async (user) => {
     throw new AppError(`Orange Money is not available in ${config.countryName}.`, 400);
   }
   if (!orangeService.isOrangeConfigured()) {
-    throw new AppError('Orange Money is not activated yet. Please use another payment method.', 503);
+    throw new AppError('This payment method is not activated yet. Please use another payment method.', 503);
   }
   return config;
 };
@@ -442,7 +442,7 @@ exports.orangeTopup = async (req, res) => {
       walletId:    wallet.id,
       type:        'CREDIT',
       amount,
-      description: 'Wallet top-up via Orange Money',
+      description: 'Wallet top-up',
       status:      'PENDING',
       reference:   orderId,
       provider:    'orange',
@@ -511,7 +511,7 @@ const creditOrangeTopUp = async (orderId) => {
   await notificationService.notify({
     userId:  wallet.userId,
     title:   'Wallet Credited 💰',
-    message: `${formatMoney(pending.amount, updatedWallet.currency)} added to your wallet via Orange Money. Ref: ${orderId}`,
+    message: `${formatMoney(pending.amount, updatedWallet.currency)} added to your wallet. Ref: ${orderId}`,
     type:    notificationService.TYPES.WALLET_CREDITED,
     data:    { amount: pending.amount, reference: orderId, provider: 'orange' },
   });
@@ -601,7 +601,7 @@ exports.flutterwaveTopup = async (req, res) => {
       walletId:    wallet.id,
       type:        'CREDIT',
       amount,
-      description: 'Wallet top-up via Flutterwave',
+      description: 'Wallet top-up',
       status:      'PENDING',
       reference:   txRef,
       provider:    'flutterwave',
@@ -664,7 +664,7 @@ exports.verifyFlutterwaveTopup = async (req, res) => {
             walletId:    wallet.id,
             type:        'CREDIT',
             amount,
-            description: 'Wallet top-up via Flutterwave',
+            description: 'Wallet top-up',
             status:      'COMPLETED',
             reference:   String(transactionId),
             provider:    'flutterwave',
@@ -754,7 +754,7 @@ exports.verifyFlutterwaveWebhook = async (req, res) => {
             walletId: wallet.id,
             type: 'CREDIT',
             amount,
-            description: 'Wallet top-up via Flutterwave',
+            description: 'Wallet top-up',
             status: 'COMPLETED',
             reference: txRef,
             provider: 'flutterwave',

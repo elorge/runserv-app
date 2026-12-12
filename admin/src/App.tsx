@@ -73,6 +73,7 @@ import BankReceipts       from '@/pages/Banks/BankReceipts';
 import PayLater            from '@/pages/Banks/PayLater';
 import Approvals          from '@/pages/Banks/Approvals';
 import Reconciliation     from '@/pages/Finance/Reconciliation';
+import BillSettings       from '@/pages/Bills/BillSettings';
 import OpsAlerts          from '@/pages/Alerts/OpsAlerts';
 import AuditLog           from '@/pages/Audit/AuditLog';
 import StatementImport    from '@/pages/Banks/StatementImport';
@@ -300,6 +301,7 @@ function App() {
           <Route path="/settings/maps" element={<ProtectedRoute><MapSettings /></ProtectedRoute>} />
           <Route path="/approvals" element={<PartnershipsRoute><Approvals /></PartnershipsRoute>} />
           <Route path="/reconciliation" element={<PartnershipsRoute><Reconciliation /></PartnershipsRoute>} />
+          <Route path="/bills" element={<PartnershipsRoute><BillSettings /></PartnershipsRoute>} />
           <Route path="/audit-log" element={<PartnershipsRoute><AuditLog /></PartnershipsRoute>} />
           <Route path="/ops-alerts" element={<PartnershipsRoute><OpsAlerts /></PartnershipsRoute>} />
           <Route path="/demo-requests" element={<PartnershipsRoute><DemoRequests /></PartnershipsRoute>} />

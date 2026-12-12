@@ -450,7 +450,7 @@ exports.verifyTopUp = async (req, res) => {
   if (!reference.startsWith('ORGTOP-')) throw new AppError('Unknown payment reference', 400);
   const tx = await payments.paystackVerify(reference);
   if (tx.metadata?.companyId !== req.company.id) throw new AppError('This payment belongs to another organisation', 403);
-  const line = await wallet.topUp({ companyId: req.company.id, amount: tx.amount / 100, reference, description: 'Wallet top-up (card/bank via Paystack)', createdById: req.user.id });
+  const line = await wallet.topUp({ companyId: req.company.id, amount: tx.amount / 100, reference, description: 'Wallet top-up (card/bank)', createdById: req.user.id });
   res.json({ success: true, message: 'Wallet topped up', data: { transaction: line } });
 };
 

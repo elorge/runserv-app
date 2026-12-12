@@ -297,6 +297,11 @@ export const walletAPI = {
   getWallet:              ()       => api.get('/wallet'),
   getTransactions:        (params) => api.get('/wallet/transactions', { params }),
   lookupUser:             (phone)  => api.get('/wallet/lookup-user', { params: { phone } }),
+  // Provider-neutral (what the app uses): the backend picks and fails over between payment rails. See services/paymentGateway.js.
+  startTopUp:             (data)   => api.post('/wallet/topup/start', data),
+  confirmTopUp:           (data)   => api.post('/wallet/topup/confirm', data),
+  getSummary:             (params) => api.get('/wallet/summary', { params }),
+  // Per-provider endpoints: kept for older app builds and admin tooling. New code should not call these.
   initializeTopUp:        (data)   => api.post('/wallet/topup/initialize', data),
   paystackTopup:          (data)   => api.post('/wallet/topup/paystack', data),
   verifyPaystackTopup:    (data)   => api.post('/wallet/topup/paystack/verify', data),
@@ -312,6 +317,20 @@ export const walletAPI = {
   withdraw:               (data)   => api.post('/wallet/withdraw', data),
   getDepositLimits:       ()       => api.get('/wallet/deposit-limits'),
   emailTransactionHistory:(data)   => api.post('/wallet/transactions/email', data),
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BILLS  (airtime, data, electricity, TV …)
+// Provider-neutral on purpose: the backend decides which payment company fulfils each category per country.
+// Contract is documented in utils/billsCatalog.js. A 404 from getCatalog just means "not live yet".
+// ─────────────────────────────────────────────────────────────────────────────
+export const billsAPI = {
+  getCatalog:  ()                       => api.get('/bills/catalog'),
+  getItems:    (category)               => api.get(`/bills/catalog/${encodeURIComponent(category)}`),           // providers: networks, electricity companies, TV operators
+  getBillerItems: (category, billerId)  => api.get(`/bills/catalog/${encodeURIComponent(category)}/${encodeURIComponent(billerId)}`), // options inside one provider
+  validate:    (data)                   => api.post('/bills/validate', data),
+  pay:         (data, idempotencyKey)   => api.post('/bills/pay', data, { headers: { 'Idempotency-Key': idempotencyKey } }),
+  getOrder:    (orderId)                => api.get(`/bills/orders/${encodeURIComponent(orderId)}`),
 };
 
 // ─────────────────────────────────────────────────────────────────────────────

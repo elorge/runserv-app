@@ -5,7 +5,7 @@ import {
   LayoutDashboard, Users, Car, Package, Navigation,
   CreditCard, BarChart3, Settings, X, Truck, Globe, SlidersHorizontal,
   MessageCircle, LogOut, Building2, Wallet, Star,
-  ChevronDown, UserCog, Landmark, Building, ShieldCheck, Inbox,
+  ChevronDown, UserCog, Landmark, Building, ShieldCheck, Inbox, Receipt,
   Map as MapIcon, Megaphone,
 } from 'lucide-react';
 import { useUIStore } from '@/store/uiStore';
@@ -319,6 +319,7 @@ const Sidebar: React.FC = () => {
     { name: 'Audit log', href: '/audit-log', icon: ShieldCheck, show: can.managePartnerships },
     { name: 'Ops alerts', href: '/ops-alerts', icon: ShieldCheck, show: can.managePartnerships },
     { name: 'Payments',  href: '/payments',  icon: CreditCard, show: can.viewPayments  },
+    { name: 'Bill payments', href: '/bills', icon: Receipt, show: can.managePartnerships },
     { name: 'Payment providers', href: '/payment-providers', icon: ShieldCheck, show: can.viewPayments && can.viewGlobal },
     { name: 'Demo requests', href: '/demo-requests', icon: Inbox, show: can.managePartnerships },
     { name: 'Ads', href: '/ads', icon: Megaphone, show: can.manageAds },
@@ -333,7 +334,7 @@ const Sidebar: React.FC = () => {
   // Grouping for section labels
   const coreItems     = navigation.filter(i => i.show && ['/', '/users', '/feedback'].includes(i.href));
   const opsItems      = navigation.filter(i => i.show && ['/drivers', '/rides', '/partners', '/deliveries'].includes(i.href));
-  const financeItems  = navigation.filter(i => i.show && ['/wallets', '/payments', '/payment-providers', '/approvals', '/reconciliation', '/ops-alerts', '/audit-log'].includes(i.href));
+  const financeItems  = navigation.filter(i => i.show && ['/wallets', '/payments', '/payment-providers', '/bills', '/approvals', '/reconciliation', '/ops-alerts', '/audit-log'].includes(i.href));
   const featureItems  = navigation.filter(i => i.show && ['/corporate'].includes(i.href));
   const partnerItems  = navigation.filter(i => i.show && ['/fleets', '/banks'].includes(i.href));
   const systemItems   = navigation.filter(i => i.show && ['/support/tickets', '/demo-requests', '/ads', '/analytics', '/countries', '/country-settings', '/staff', '/settings', '/settings/maps'].includes(i.href));
