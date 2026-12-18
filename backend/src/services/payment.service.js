@@ -27,6 +27,18 @@ const flutterwaveAPI = axios.create({
 // PAYSTACK
 // ─────────────────────────────────────────────
 
+/**
+ * A processor that rejects OUR credentials (401/403), is unreachable, or errors (5xx) is a platform problem, not the
+ * customer's. Answer 502 with neutral words: the wallet gateway then fails over to the next rail, and the customer never
+ * sees a processor's name or HTTP code. The real reason stays in the server log.
+ */
+const providerUnavailable = (error, detail) => {
+  const status = error?.response?.status;
+  const ours = !status || status === 401 || status === 403 || status >= 500;
+  if (ours) return new AppError('Payments are temporarily unavailable. Please try again shortly.', 502);
+  return new AppError(detail || error?.response?.data?.message || 'Could not start the payment.', 400);
+};
+
 exports.paystackInitialize = async ({ email, amount, metadata = {}, callbackUrl, reference, currency = 'NGN' }) => {
   try {
     const { data } = await paystackAPI.post('/transaction/initialize', {
@@ -42,7 +54,8 @@ exports.paystackInitialize = async ({ email, amount, metadata = {}, callbackUrl,
     return data.data; // { authorization_url, access_code, reference }
   } catch (error) {
     if (error instanceof AppError) throw error;
-    throw new AppError('Paystack initialization failed: ' + error.message, 500);
+    console.error('[PAYSTACK] paystackInitialize error:', error?.response?.status, error?.response?.data?.message || error.message);
+    throw providerUnavailable(error);
   }
 };
 
@@ -256,7 +269,7 @@ exports.flutterwaveInitialize = async ({
     const flwMsg = error?.response?.data?.message || error.message;
     console.error('[FLW] flutterwaveInitialize error:', flwMsg, error?.response?.data);
     if (error instanceof AppError) throw error;
-    throw new AppError('Flutterwave initialization failed: ' + flwMsg, 500);
+    throw providerUnavailable(error, flwMsg);
   }
 };
 

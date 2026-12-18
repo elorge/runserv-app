@@ -578,7 +578,9 @@
     "noDriversAvailable": "Nenhum motorista disponível no momento",
     "confirmRide": "Confirmar Corrida",
     "fareLabel": "TARIFA",
-    "changeDriver": "Trocar Motorista"
+    "changeDriver": "Trocar Motorista",
+    "driversAround": "{{count}} motoristas perto de si · o mais próximo a {{min}} min",
+    "noDriversAround": "Sem motoristas perto de si neste momento"
   },
   "rideTracking": {
     "statusFindingDriver": "Procurando seu motorista",
@@ -2058,7 +2060,8 @@
     "expandMap": "Expandir mapa",
     "collapseMap": "Recolher mapa",
     "recenter": "Centrar na minha localização",
-    "requestsTitle": "Pedidos"
+    "requestsTitle": "Pedidos",
+    "minAway": "A {{min}} min"
   },
   "earnerSignup": {
     "eyebrow": "Quase lá",
@@ -2554,5 +2557,39 @@
     "priceChanged": "O preço mudou. Confira o total e tente novamente.",
     "search": "Buscar provedores",
     "noMatch": "Nenhum provedor corresponde à sua busca."
+  },
+  "tripChat": {
+    "title": "Chat",
+    "placeholder": "Escreva uma mensagem",
+    "send": "Enviar",
+    "empty": "Diga olá. Estas mensagens só são vistas por si e pela outra pessoa.",
+    "closed": "Este chat está fechado. Pode lê-lo, mas não enviar novas mensagens.",
+    "unavailable": "O chat não está disponível para esta viagem.",
+    "couldNotSend": "Mensagem não enviada. Verifique a ligação e tente novamente.",
+    "report": "Denunciar",
+    "reportTitle": "Denunciar esta mensagem?",
+    "reportBody": "A nossa equipa vai analisá-la.",
+    "reportDone": "Obrigado, vamos analisar.",
+    "cancel": "Cancelar",
+    "chat": "Chat",
+    "phoneNote": "Use o botão de chamada em vez de partilhar números de telefone.",
+    "quick": {
+      "OUTSIDE": "Estou lá fora",
+      "TWO_MIN": "Dê-me 2 minutos",
+      "CALL_ME": "Por favor ligue-me",
+      "WHICH_GATE": "Em que portão está?",
+      "COMING_DOWN": "Estou a descer",
+      "CANT_FIND": "Não consigo encontrá-lo",
+      "WAIT_PLEASE": "Por favor espere por mim",
+      "THANKS": "Obrigado!"
+    }
+  },
+  "tripSearch": {
+    "asked": "{{count}} motoristas avisados perto de si. A aguardar resposta…"
+  },
+  "requestRadar": {
+    "label": "Radar de pedidos",
+    "caption": "{{count}} à espera perto de si. Toque num ponto.",
+    "scanning": "A procurar passageiros perto de si…"
   }
 }

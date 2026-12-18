@@ -578,7 +578,9 @@
     "noDriversAvailable": "Aucun chauffeur disponible pour le moment",
     "confirmRide": "Confirmer la course",
     "fareLabel": "TARIF",
-    "changeDriver": "Changer de chauffeur"
+    "changeDriver": "Changer de chauffeur",
+    "driversAround": "{{count}} chauffeurs près de vous · le plus proche à {{min}} min",
+    "noDriversAround": "Aucun chauffeur près de vous pour le moment"
   },
   "rideTracking": {
     "statusFindingDriver": "Recherche de votre chauffeur",
@@ -2058,7 +2060,8 @@
     "expandMap": "Agrandir la carte",
     "collapseMap": "Réduire la carte",
     "recenter": "Me localiser",
-    "requestsTitle": "Demandes"
+    "requestsTitle": "Demandes",
+    "minAway": "À {{min}} min"
   },
   "earnerSignup": {
     "eyebrow": "Presque terminé",
@@ -2554,5 +2557,39 @@
     "priceChanged": "Le prix a changé. Vérifiez le total et réessayez.",
     "search": "Rechercher un opérateur",
     "noMatch": "Aucun opérateur ne correspond à votre recherche."
+  },
+  "tripChat": {
+    "title": "Chat",
+    "placeholder": "Écrire un message",
+    "send": "Envoyer",
+    "empty": "Dites bonjour. Ces messages ne sont visibles que par vous et l'autre personne.",
+    "closed": "Cette discussion est fermée. Vous pouvez la lire, mais plus envoyer de messages.",
+    "unavailable": "Le chat n'est pas disponible pour ce trajet.",
+    "couldNotSend": "Message non envoyé. Vérifiez votre connexion et réessayez.",
+    "report": "Signaler",
+    "reportTitle": "Signaler ce message ?",
+    "reportBody": "Notre équipe l'examinera.",
+    "reportDone": "Merci, nous allons examiner cela.",
+    "cancel": "Annuler",
+    "chat": "Chat",
+    "phoneNote": "Merci d'utiliser le bouton d'appel plutôt que de partager des numéros.",
+    "quick": {
+      "OUTSIDE": "Je suis dehors",
+      "TWO_MIN": "Donnez-moi 2 minutes",
+      "CALL_ME": "Appelez-moi s'il vous plaît",
+      "WHICH_GATE": "À quelle porte êtes-vous ?",
+      "COMING_DOWN": "Je descends",
+      "CANT_FIND": "Je ne vous trouve pas",
+      "WAIT_PLEASE": "Merci de m'attendre",
+      "THANKS": "Merci !"
+    }
+  },
+  "tripSearch": {
+    "asked": "{{count}} chauffeurs contactés près de vous. En attente d'une réponse…"
+  },
+  "requestRadar": {
+    "label": "Radar des demandes",
+    "caption": "{{count}} en attente près de vous. Touchez un point.",
+    "scanning": "Recherche de passagers près de vous…"
   }
 }

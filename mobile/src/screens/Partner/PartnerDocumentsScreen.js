@@ -18,6 +18,7 @@ import { partnerAPI, uploadAPI } from '../../services/api';
 import { toBase64DataUri } from '../../utils/toBase64DataUri';
 import SecureDocImage from '../../components/SecureDocImage';
 import { resolveDocUrl } from '../../services/documentAccess';
+import { contentBottomPad } from '../../utils/layoutInsets';
 
 const { height } = Dimensions.get('window');
 
@@ -316,8 +317,7 @@ export default function PartnerDocumentsScreen({ navigation }) {
 
   const TAB_H        = 54;
   const EXTRA_BOTTOM = Platform.OS === 'android' ? 16 : 0;
-  const SCROLL_H     = height - insets.top - TAB_H - insets.bottom - EXTRA_BOTTOM;
-
+  const tabClear = contentBottomPad(insets, 24); // content scrolls under the floating tab bar and clears it
   const [profile,         setProfile]         = useState(null);
   const [loading,         setLoading]         = useState(true);
   const [uploading,       setUploading]       = useState({});
@@ -472,9 +472,9 @@ export default function PartnerDocumentsScreen({ navigation }) {
       <View style={[styles.root, { backgroundColor: theme.background }]}>
         <StatusBar barStyle={mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={theme.background} />
 
-        <View style={{ height: SCROLL_H }}>
+        <View style={{ flex: 1 }}>
           <ScrollView
-            contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 24, paddingBottom: 40 }]}
+            contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 24, paddingBottom: tabClear }]}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             onScroll={(e) => { scrollY.value = e.nativeEvent.contentOffset.y; }}
@@ -593,9 +593,9 @@ export default function PartnerDocumentsScreen({ navigation }) {
     <View style={[styles.root, { backgroundColor: theme.background }]}>
       <StatusBar barStyle={mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={theme.background} />
 
-      <View style={{ height: SCROLL_H }}>
+      <View style={{ flex: 1 }}>
         <ScrollView
-          contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 24, paddingBottom: 40 }]}
+          contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 24, paddingBottom: tabClear }]}
           showsVerticalScrollIndicator={false}
           onScroll={(e) => { scrollY.value = e.nativeEvent.contentOffset.y; }}
           scrollEventThrottle={16}

@@ -1,4 +1,5 @@
 // mobile/src/screens/Partner/ActiveDeliveryScreen.js
+import TripChatButton from '../../components/TripChatButton';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import ProofOfDeliveryPanel from '../../components/ProofOfDeliveryPanel';
 import { proofBlocksCompletion, isAmbiguousFailure, completionOutcome } from '../../utils/proofOfDelivery';
@@ -456,6 +457,9 @@ return (
   >
     <View style={s.root}>
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+
+      <TripChatButton kind="delivery" tripId={delivery?.id || deliveryId} counterpartName={delivery?.customer?.firstName} navigation={navigation}
+        style={{ position: 'absolute', top: 120, right: 16, zIndex: 20 }} />
 
       {/* ── MAP — same SmartMapView import as RequestRideScreen ── */}
       <MapView

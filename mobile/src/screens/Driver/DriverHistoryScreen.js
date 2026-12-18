@@ -12,6 +12,7 @@ import { useCurrency }  from '../../context/CurrencyContext';
 import { useTranslation } from 'react-i18next';
 import { useScrollY }   from '../../context/ScrollContext';
 import { rideAPI }      from '../../services/api';
+import { contentBottomPad } from '../../utils/layoutInsets';
 
 const { width, height } = Dimensions.get('window');
 const GREEN  = '#34C759';
@@ -104,8 +105,7 @@ export default function DriverHistoryScreen({ navigation }) {
   const EXTRA_BOTTOM = Platform.OS === 'android' ? 16 : 0;
   const HEADER_INNER_H = 78;
   const HEADER_H       = insets.top + HEADER_INNER_H;
-  const SCROLL_H       = height - HEADER_H - TAB_H - insets.bottom - EXTRA_BOTTOM;
-
+  const tabClear = contentBottomPad(insets, 24); // content scrolls under the floating tab bar and clears it
   const scrollHandler = useAnimatedScrollHandler({
     onScroll: (event) => { scrollY.value = event.contentOffset.y; },
   });
@@ -235,7 +235,7 @@ export default function DriverHistoryScreen({ navigation }) {
       </SafeAreaView>
 
       {/* ── Scrollable body ── */}
-      <View style={{ height: SCROLL_H }}>
+      <View style={{ flex: 1 }}>
         {loading && rides.length === 0 ? (
           <View style={s.loadingWrap}>
             <ActivityIndicator color={GREEN} size="large" />
@@ -244,7 +244,7 @@ export default function DriverHistoryScreen({ navigation }) {
           <Animated.View style={[{ flex: 1 }, { opacity: fadeA, transform: [{ translateY: slideA }] }]}>
             <AnimatedRN.ScrollView
               showsVerticalScrollIndicator={false}
-              contentContainerStyle={s.list}
+              contentContainerStyle={[s.list, { paddingBottom: tabClear }]}
               scrollEventThrottle={16}
               onScroll={(e) => {
                 scrollHandler(e);

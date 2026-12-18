@@ -1,7 +1,7 @@
 // backend/src/services/bills/billSettings.service.js
 //
 // Admin-editable bill settings, stored in the existing SystemSettings table under key "bills.config":
-//   { fees: { ELECTRICITY: { flat, pct, min, max }, ... }, categories: ['AIRTIME', ...] }
+//   { enabled: true|false, fees: { ELECTRICITY: { flat, pct, min, max }, ... }, categories: ['AIRTIME', ...] }
 // Whatever is saved here wins; anything not saved falls back to the BILLS_FEE_* / BILLS_CATEGORIES environment values, so the
 // system works with no row at all. Reads are cached for a few seconds so a busy catalog does not hit the database each time.
 'use strict';
@@ -42,7 +42,7 @@ exports.cleanRule = (category, r) => {
   return rule;
 };
 
-/** Validate and save. `body` = { fees?: {CAT: rule}, categories?: [CAT] }. Only the parts supplied are changed. */
+/** Validate and save. `body` = { enabled?: boolean, fees?: {CAT: rule}, categories?: [CAT] }. Only the parts supplied are changed. */
 exports.save = async (adminId, body, knownCategories) => {
   const current = await exports.getOverrides();
   const next = { ...current };
@@ -53,6 +53,10 @@ exports.save = async (adminId, body, knownCategories) => {
       if (!CATEGORIES.includes(cat)) throw bad(`Unknown category ${cat}.`);
       next.fees[cat] = exports.cleanRule(cat, rule);
     }
+  }
+  if (body?.enabled !== undefined) {
+    if (typeof body.enabled !== 'boolean') throw bad('The switch must be on or off.');
+    next.enabled = body.enabled;
   }
   if (body?.categories !== undefined) {
     if (!Array.isArray(body.categories)) throw bad('Categories must be a list.');

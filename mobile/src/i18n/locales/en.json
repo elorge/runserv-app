@@ -578,7 +578,9 @@
     "noDriversAvailable": "No drivers available right now",
     "confirmRide": "Confirm Ride",
     "fareLabel": "FARE",
-    "changeDriver": "Change Driver"
+    "changeDriver": "Change Driver",
+    "driversAround": "{{count}} drivers near you · nearest {{min}} min",
+    "noDriversAround": "No drivers near you right now"
   },
   "rideTracking": {
     "statusFindingDriver": "Finding your driver",
@@ -2058,7 +2060,8 @@
     "expandMap": "Expand map",
     "collapseMap": "Collapse map",
     "recenter": "Centre on my location",
-    "requestsTitle": "Requests"
+    "requestsTitle": "Requests",
+    "minAway": "{{min}} min away"
   },
   "earnerSignup": {
     "eyebrow": "Almost there",
@@ -2553,5 +2556,43 @@
     "priceChanged": "The price changed. Please review the total and try again.",
     "search": "Search providers",
     "noMatch": "No provider matches your search."
+  },
+  "tripChat": {
+    "title": "Chat",
+    "placeholder": "Type a message",
+    "send": "Send",
+    "empty": "Say hello. Messages here are only seen by you and the other person.",
+    "closed": "This chat is closed. You can read it, but no new messages.",
+    "unavailable": "Chat is not available for this trip.",
+    "couldNotSend": "Message not sent. Check your connection and try again.",
+    "report": "Report",
+    "reportTitle": "Report this message?",
+    "reportBody": "Our team will review it.",
+    "reportDone": "Thanks, we will look into it.",
+    "cancel": "Cancel",
+    "chat": "Chat",
+    "phoneNote": "Please use the call button instead of sharing phone numbers.",
+    "quick": {
+      "OUTSIDE": "I am outside",
+      "TWO_MIN": "Give me 2 minutes",
+      "CALL_ME": "Please call me",
+      "WHICH_GATE": "Which gate are you at?",
+      "COMING_DOWN": "I am coming down",
+      "CANT_FIND": "I cannot find you",
+      "WAIT_PLEASE": "Please wait for me",
+      "THANKS": "Thank you!"
+    },
+    "headRide": "Ride chat",
+    "headDelivery": "Delivery chat"
+  },
+  "tripSearch": {
+    "asked_one": "Asked {{count}} driver near you. Waiting for a reply…",
+    "asked_other": "Asked {{count}} drivers near you. Waiting for a reply…",
+    "asked": "Asked {{count}} drivers near you. Waiting for a reply…"
+  },
+  "requestRadar": {
+    "label": "Request radar",
+    "caption": "{{count}} waiting near you. Tap a dot.",
+    "scanning": "Scanning for riders near you…"
   }
 }

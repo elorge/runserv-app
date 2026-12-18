@@ -13,6 +13,7 @@ import { useCountryConfig }  from '../../context/CountryConfigContext';
 import { useAuth }           from '../../context/AuthContext';
 import { useTranslation }    from 'react-i18next';
 import { walletAPI, driverAPI, partnerAPI, paymentAPI } from '../../services/api';
+import { contentBottomPad } from '../../utils/layoutInsets';
 const { height } = Dimensions.get('window');
 
 const formatNGN = (n) =>
@@ -121,8 +122,7 @@ export default function WithdrawalScreen({ navigation }) {
   const EXTRA_BOTTOM   = Platform.OS === 'android' ? 16 : 0;
   const HEADER_INNER_H = 64;
   const HEADER_H       = insets.top + HEADER_INNER_H;
-  const SCROLL_H       = height - HEADER_H - TAB_H - insets.bottom - EXTRA_BOTTOM;
-
+  const tabClear = contentBottomPad(insets, 24); // content scrolls under the floating tab bar and clears it
   const [walletBalance, setWalletBalance] = useState(null);
   const [amount,        setAmount]        = useState('');
   const [accountNumber, setAccountNumber] = useState('');
@@ -404,9 +404,9 @@ export default function WithdrawalScreen({ navigation }) {
       </View>
 
       {/* ── Bounded scroll container ────────────────────────────────────────── */}
-      <View style={{ height: SCROLL_H }}>
+      <View style={{ flex: 1 }}>
         <ScrollView
-          contentContainerStyle={s.scroll}
+          contentContainerStyle={[s.scroll, { paddingBottom: tabClear }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           bounces

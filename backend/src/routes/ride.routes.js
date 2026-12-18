@@ -60,6 +60,17 @@ router.get(
   ctrl.getNearbyDrivers
 );
 
+router.get(
+  '/drivers-around',
+  authorize('CUSTOMER'),
+  [
+    query('lat').isFloat({ min: -90, max: 90 }),
+    query('lng').isFloat({ min: -180, max: 180 }),
+    query('vehicleType').optional().isIn(['CAR', 'BIKE', 'VAN', 'MOTORCYCLE', 'TRICYCLE']),
+  ],
+  ctrl.getDriversAround
+);
+
 router.post(
   '/request',
   authorize('CUSTOMER'),

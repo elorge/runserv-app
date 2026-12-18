@@ -11,6 +11,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import { userAPI } from '../../services/api';
 import Constants from 'expo-constants';
+import { contentBottomPad } from '../../utils/layoutInsets';
 
 const { width, height } = Dimensions.get('window');
 
@@ -36,8 +37,7 @@ export default function AppFeedbackScreen({ navigation }) {
   // header bar, so we only subtract the status bar area + tab bar.
   const TAB_H        = 54;
   const EXTRA_BOTTOM = Platform.OS === 'android' ? 16 : 0;
-  const SCROLL_H     = height - insets.top - TAB_H - insets.bottom - EXTRA_BOTTOM;
-
+  const tabClear = contentBottomPad(insets, 24); // content scrolls under the floating tab bar and clears it
   const [rating,    setRating]    = useState(0);
   const [hovered,   setHovered]   = useState(0);
   const [category,  setCategory]  = useState('general');
@@ -134,9 +134,9 @@ export default function AppFeedbackScreen({ navigation }) {
       </TouchableOpacity>
 
       {/* ── Bounded scroll container (key: explicit pixel height) ── */}
-      <View style={{ height: SCROLL_H }}>
+      <View style={{ flex: 1 }}>
         <ScrollView
-          contentContainerStyle={[s.scroll, { paddingTop: insets.top + 70, paddingBottom: 32 }]}
+          contentContainerStyle={[s.scroll, { paddingTop: insets.top + 70, paddingBottom: tabClear }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           bounces

@@ -578,7 +578,9 @@
     "noDriversAvailable": "目前没有可用的司机",
     "confirmRide": "确认行程",
     "fareLabel": "车费",
-    "changeDriver": "更换司机"
+    "changeDriver": "更换司机",
+    "driversAround": "您附近有 {{count}} 位司机 · 最近的 {{min}} 分钟",
+    "noDriversAround": "您附近暂时没有司机"
   },
   "rideTracking": {
     "statusFindingDriver": "正在寻找司机",
@@ -2056,7 +2058,8 @@
     "expandMap": "展开地图",
     "collapseMap": "收起地图",
     "recenter": "定位到我的位置",
-    "requestsTitle": "请求"
+    "requestsTitle": "请求",
+    "minAway": "距离 {{min}} 分钟"
   },
   "earnerSignup": {
     "eyebrow": "即将完成",
@@ -2552,5 +2555,39 @@
     "priceChanged": "价格已变化，请核对合计后重试。",
     "search": "搜索服务商",
     "noMatch": "没有符合搜索的服务商。"
+  },
+  "tripChat": {
+    "title": "聊天",
+    "placeholder": "输入消息",
+    "send": "发送",
+    "empty": "打个招呼吧。这些消息只有你和对方能看到。",
+    "closed": "此聊天已关闭。你可以查看，但不能再发送新消息。",
+    "unavailable": "此行程暂不支持聊天。",
+    "couldNotSend": "消息未发送。请检查网络后重试。",
+    "report": "举报",
+    "reportTitle": "举报这条消息？",
+    "reportBody": "我们的团队会进行审核。",
+    "reportDone": "谢谢，我们会处理。",
+    "cancel": "取消",
+    "chat": "聊天",
+    "phoneNote": "请使用通话按钮，不要分享电话号码。",
+    "quick": {
+      "OUTSIDE": "我在外面",
+      "TWO_MIN": "请给我2分钟",
+      "CALL_ME": "请给我打电话",
+      "WHICH_GATE": "您在哪个门？",
+      "COMING_DOWN": "我马上下来",
+      "CANT_FIND": "我找不到您",
+      "WAIT_PLEASE": "请等一下",
+      "THANKS": "谢谢！"
+    }
+  },
+  "tripSearch": {
+    "asked": "已通知您附近的 {{count}} 位司机。等待回复…"
+  },
+  "requestRadar": {
+    "label": "订单雷达",
+    "caption": "您附近有 {{count}} 个等待中的订单。点按圆点查看。",
+    "scanning": "正在搜索您附近的乘客…"
   }
 }

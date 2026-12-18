@@ -88,6 +88,7 @@ if (require('./services/fleetTripMonitor.service').start(logger)) logger.info('[
 if (require('./services/payments/sweeper.job').start(logger)) logger.info('[Cron] Payment sweeper scheduled');
 if (require('./services/payLater/reconcile.job').start(logger)) logger.info('[Cron] Pay-later reconciliation scheduled');
 if (require('./services/bills/reconcile.job').start(logger)) logger.info('[Cron] Bill-order reconciliation scheduled');
+if (require('./services/chat.job').start(logger)) logger.info('[Cron] Chat retention clean-up scheduled');
 if (require('./services/rideRequestTimeout.job').start(logger, io)) logger.info('[Cron] Unanswered driver request timeout scheduled');
 
 // ─── Graceful shutdown ────────────────────────────────────────────────────────

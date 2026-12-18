@@ -5,7 +5,9 @@ const d = <T>(p: Promise<any>): Promise<T> => p.then((r) => r.data.data as T);
 export interface FeeRule { flat: number; pct: number; min: number; max: number }
 export interface BillCategorySetting { id: string; enabled: boolean; supported: boolean; fee: FeeRule }
 export interface BillSettings {
-  enabled: boolean;            // master switch (server environment: BILLS_ENABLED)
+  enabled: boolean;            // live for customers right now
+  switchedOn: boolean;         // what the Live/Off switch says (may be blocked by the two flags below)
+  envLocked: boolean;          // server has BILLS_ENABLED=false: the switch cannot turn bills on
   providerConfigured: boolean; // the payment provider has credentials
   limits: { min: number; max: number };
   categories: BillCategorySetting[];
@@ -17,6 +19,6 @@ export interface BillEarnings {
 
 export const billsAdminAPI = {
   settings: () => d<BillSettings>(api.get('/bills/admin/settings')),
-  save: (body: { fees?: Record<string, FeeRule>; categories?: string[] }) => d<BillSettings>(api.put('/bills/admin/settings', body)),
+  save: (body: { enabled?: boolean; fees?: Record<string, FeeRule>; categories?: string[] }) => d<BillSettings>(api.put('/bills/admin/settings', body)),
   earnings: (since?: string) => d<BillEarnings>(api.get('/bills/admin/earnings', { params: { since } })),
 };

@@ -262,6 +262,7 @@ export default function RequestRideScreen({ navigation, route }) {
   const [loadingNearby, setLoadingNearby] = useState(false);
 
   const [step,          setStep]          = useState(1);
+  const [around,        setAround]        = useState(null);   // { count, nearestEtaMin, drivers:[{lat,lng,vehicleType,etaMin}] } from the server
   const [requesting,    setRequesting]    = useState(false);
   const [pendingRideId, setPendingRideId] = useState(null);
   const [momoRideId, setMomoRideId] = useState(null);   // MTN MoMo is paid AFTER the booking exists
@@ -337,6 +338,17 @@ export default function RequestRideScreen({ navigation, route }) {
     finally { setLoadingNearby(false); }
   }, []);
 
+  // "Drivers around you": while the rider is choosing where to go, show the cars near the pickup and refresh every 15 s.
+  useEffect(() => {
+    if (step !== 1 || !pickupCoords || placingPin !== null) { return undefined; }
+    let alive = true;
+    const load = () => rideAPI.getDriversAround({ lat: pickupCoords.lat, lng: pickupCoords.lng })
+      .then((r) => { if (alive) setAround(r?.data?.data ?? null); })
+      .catch(() => { if (alive) setAround(null); });
+    load();
+    const timer = setInterval(load, 15000);
+    return () => { alive = false; clearInterval(timer); };
+  }, [step, pickupCoords?.lat, pickupCoords?.lng, placingPin]);
   useEffect(() => { if (pickupCoords) fetchNearbyPlaces(pickupCoords); }, [pickupCoords]);
 
   const reverseGeocode = useCallback(async (lat, lng, setter) => {
@@ -626,6 +638,12 @@ const cancelPendingRide = async () => {
             strokeColor={accentColor} strokeWidth={3} lineDashPattern={[8, 5]}
           />
         )}
+        {/* Drivers around you (light picture from the server: approximate cars only) */}
+        {step === 1 && !isPickingLocation && (around?.drivers || []).map((d, i) => (
+          <Marker key={`around-${i}-${d.lat}-${d.lng}`} coordinate={{ latitude: d.lat, longitude: d.lng }} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
+            <Image source={require('../../../assets/vehicles/car_blue_sm.png')} style={{ width: 30, height: 30 }} resizeMode="contain" />
+          </Marker>
+        ))}
         {/* Driver pins — revealed one-by-one */}
         {step >= 2 && visibleDrivers.map((d) => (
           <DriverPin
@@ -637,6 +655,16 @@ const cancelPendingRide = async () => {
         ))}
         {/* NOTE: No <RadarPulse> here — radar is driven imperatively via useRadarPulse */}
       </MapView>
+      {step === 1 && !isPickingLocation && around && (
+        <View pointerEvents="none" style={{ position: 'absolute', top: insets.top + 64, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(1,21,43,0.88)', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 }}>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: around.count > 0 ? '#2ECC71' : '#9AA7B8' }} />
+          <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '600' }}>
+            {around.count > 0
+              ? t('requestRide.driversAround', { count: around.count, min: around.nearestEtaMin, defaultValue: '{{count}} drivers near you · nearest {{min}} min' })
+              : t('requestRide.noDriversAround', { defaultValue: 'No drivers near you right now' })}
+          </Text>
+        </View>
+      )}
 
       <View style={s.topGradient} pointerEvents="none" />
 

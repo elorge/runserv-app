@@ -47,6 +47,9 @@ export const normalizeRequest = (kind, raw) => {
     distanceKm: Number.isFinite(km) && km > 0 ? km : null,
     amount: Number.isFinite(amount) ? amount : 0,
     targeted: !!raw.targeted,
+    ...(raw.pickupBearingDeg != null && raw.pickupDistanceKm != null && Number.isFinite(Number(raw.pickupBearingDeg)) && Number.isFinite(Number(raw.pickupDistanceKm))
+      ? { pickupBearingDeg: Number(raw.pickupBearingDeg), pickupDistanceKm: Number(raw.pickupDistanceKm) } : {}),   // where it is on the radar (list only)
+    ...(Number.isFinite(Number(raw.pickupEtaMin)) && raw.pickupEtaMin != null ? { pickupEtaMin: Number(raw.pickupEtaMin) } : {}),   // how far the rider is from this driver (list only)
   };
 };
 

@@ -578,7 +578,9 @@
     "noDriversAvailable": "Ingen chauffører tilgængelige lige nu",
     "confirmRide": "Bekræft tur",
     "fareLabel": "PRIS",
-    "changeDriver": "Skift chauffør"
+    "changeDriver": "Skift chauffør",
+    "driversAround": "{{count}} chauffører i nærheden · nærmeste om {{min}} min",
+    "noDriversAround": "Ingen chauffører i nærheden lige nu"
   },
   "rideTracking": {
     "statusFindingDriver": "Finder din chauffør",
@@ -2058,7 +2060,8 @@
     "expandMap": "Udvid kort",
     "collapseMap": "Skjul kort",
     "recenter": "Centrer på min placering",
-    "requestsTitle": "Anmodninger"
+    "requestsTitle": "Anmodninger",
+    "minAway": "{{min}} min væk"
   },
   "earnerSignup": {
     "eyebrow": "Næsten færdig",
@@ -2554,5 +2557,39 @@
     "priceChanged": "Prisen er ændret. Tjek totalen og prøv igen.",
     "search": "Søg udbydere",
     "noMatch": "Ingen udbydere matcher din søgning."
+  },
+  "tripChat": {
+    "title": "Chat",
+    "placeholder": "Skriv en besked",
+    "send": "Send",
+    "empty": "Sig hej. Disse beskeder kan kun ses af dig og den anden person.",
+    "closed": "Denne chat er lukket. Du kan læse den, men ikke sende nye beskeder.",
+    "unavailable": "Chat er ikke tilgængelig for denne tur.",
+    "couldNotSend": "Beskeden blev ikke sendt. Tjek din forbindelse og prøv igen.",
+    "report": "Rapportér",
+    "reportTitle": "Rapportér denne besked?",
+    "reportBody": "Vores team gennemgår den.",
+    "reportDone": "Tak, vi kigger på det.",
+    "cancel": "Annuller",
+    "chat": "Chat",
+    "phoneNote": "Brug opkaldsknappen i stedet for at dele telefonnumre.",
+    "quick": {
+      "OUTSIDE": "Jeg er udenfor",
+      "TWO_MIN": "Giv mig 2 minutter",
+      "CALL_ME": "Ring til mig",
+      "WHICH_GATE": "Ved hvilken port er du?",
+      "COMING_DOWN": "Jeg kommer ned",
+      "CANT_FIND": "Jeg kan ikke finde dig",
+      "WAIT_PLEASE": "Vent venligst på mig",
+      "THANKS": "Tak!"
+    }
+  },
+  "tripSearch": {
+    "asked": "{{count}} chauffører i nærheden er spurgt. Venter på svar…"
+  },
+  "requestRadar": {
+    "label": "Anmodningsradar",
+    "caption": "{{count}} venter i nærheden. Tryk på en prik.",
+    "scanning": "Leder efter passagerer i nærheden…"
   }
 }

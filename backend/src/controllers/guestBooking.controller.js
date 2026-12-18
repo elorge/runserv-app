@@ -3,7 +3,7 @@
 const identity = require('../services/guestIdentity.service');
 const booking = require('../services/guestBooking.service');
 const notificationService = require('../services/notification.service');
-const { broadcastToDrivers, broadcastToPartners } = require('../services/socket.service');
+const { broadcastToNearbyDrivers, broadcastToPartners } = require('../services/socket.service');
 const fareEngine = require('../utils/fareEngine');
 const authController = require('./auth.controller');
 const { ensureWallet } = require('../utils/walletHelpers');
@@ -42,12 +42,12 @@ async function dispatch({ io, service, rideId, deliveryId, contactName, pickup, 
   if (service === 'RIDE') {
     const rate = trace?.commissionRate ?? 0.2;
     const driverEarnings = Math.round(q.fare * (1 - rate));
-    broadcastToDrivers(io, 'ride:new_request', {
+    broadcastToNearbyDrivers(io, 'ride:new_request', {
       rideId, pickupAddress: pickup.address, dropoffAddress: destination.address, estimatedFare: q.fare, bookingFee: trace?.bookingFee ?? 0,
       driverEarnings, platformFee: q.fare - driverEarnings, commissionRate: rate, distance: q.distanceM / 1000, etaMinutes: Math.round(q.durationS / 60),
       surgeMultiplier: trace?.surge ?? 1, surgeLabel: null, paymentMethod: 'CASH', payer: 'SELF', organizationName: null,
       customer: { firstName: contactName, lastName: '', profileImage: null },
-    });
+    }, { lat: pickup.latitude, lng: pickup.longitude }).catch((e) => console.error('[guest-booking] nearby broadcast error:', e.message));
     return;
   }
   const settings = await fareEngine.getSettings(q.countryCode);

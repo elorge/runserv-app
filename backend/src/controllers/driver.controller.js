@@ -17,6 +17,7 @@ const countrySettingsService = require('../services/countrySettings.service');
 const orangeService = require('../services/orange.service');
 const tracking = require('../services/tracking.service');
 const { targetedDriverId } = require('../services/rideDispatch.service');
+const radar = require('../services/radar.service');
 
 console.log('[DRIVER-CTRL] Prisma driver controller loaded');
 
@@ -477,35 +478,13 @@ exports.getNearbyRequests = async (req, res) => {
   if (profile.currentLat == null || profile.currentLng == null)
     throw new AppError('Current location not set', 400);
 
-  const requestedRides = await prisma.ride.findMany({
-    where: {
-      status: 'REQUESTED',
-      customerId: { not: req.user.id },
-      // Rides sent to another driver are not shown here.
-      OR: [
-        { notes: null },
-        { NOT: { notes: { startsWith: 'TARGETED:' } } },
-        { notes: { startsWith: `TARGETED:${req.user.id}` } },
-      ],
-    },
-    include: {
-      customer: {
-        select: {
-          firstName: true,
-          lastName: true,
-          profileImage: true,
-          phone: true,
-        },
-      },
-    },
-    take: 10,
-    orderBy: { requestedAt: 'desc' },
-  });
+  // Step 0: only requests near this driver, nearest first; the rider's phone number and last name are never sent before accepting.
+  const requests = await radar.nearbyRequests({ driverId: req.user.id, lat: profile.currentLat, lng: profile.currentLng });
 
   res.status(200).json({
     success: true,
     data: {
-      requests: requestedRides.map((r) => ({ ...r, targeted: targetedDriverId(r.notes) === req.user.id })),
+      requests,
       driverLocation: { lat: profile.currentLat, lng: profile.currentLng },
     },
   });

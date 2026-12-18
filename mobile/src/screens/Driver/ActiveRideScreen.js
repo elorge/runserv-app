@@ -1,4 +1,5 @@
 // mobile/src/screens/Driver/ActiveRideScreen.js
+import TripChatButton from '../../components/TripChatButton';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView,
@@ -409,6 +410,9 @@ export default function ActiveRideScreen({ route, navigation }) {
   return (
     <View style={s.root}>
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+
+      <TripChatButton kind="ride" tripId={ride?.id || rideId} counterpartName={ride?.customer?.firstName} navigation={navigation}
+        style={{ position: 'absolute', top: 120, right: 16, zIndex: 20 }} />
 
       {/* ── MAP — same SmartMapView import as RequestRideScreen ── */}
       <MapView

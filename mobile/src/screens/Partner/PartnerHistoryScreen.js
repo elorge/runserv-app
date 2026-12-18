@@ -12,6 +12,7 @@ import { useCurrency } from '../../context/CurrencyContext';
 import { useScrollY }  from '../../context/ScrollContext';
 import { useTranslation } from 'react-i18next';
 import { deliveryAPI } from '../../services/api';
+import { contentBottomPad } from '../../utils/layoutInsets';
 
 const { height } = Dimensions.get('window');
 
@@ -192,8 +193,7 @@ export default function PartnerHistoryScreen({ navigation }) {
   const EXTRA_BOTTOM   = Platform.OS === 'android' ? 16 : 0;
   const HEADER_INNER_H = 92;
   const HEADER_H       = insets.top + HEADER_INNER_H;
-  const SCROLL_H       = height - HEADER_H - TAB_H - insets.bottom - EXTRA_BOTTOM;
-
+  const tabClear = contentBottomPad(insets, 24); // content scrolls under the floating tab bar and clears it
   const scrollHandler = useAnimatedScrollHandler({
     onScroll: (event) => { scrollY.value = event.contentOffset.y; },
   });
@@ -293,14 +293,14 @@ export default function PartnerHistoryScreen({ navigation }) {
       </SafeAreaView>
 
       {/* ── Scrollable body ── */}
-      <View style={{ height: SCROLL_H }}>
+      <View style={{ flex: 1 }}>
         {loading ? (
           <View style={s.center}><ActivityIndicator color={TEAL} size="large" /></View>
         ) : (
           <Animated.View style={[{ flex: 1 }, { opacity: fadeA }]}>
             <AnimatedRN.ScrollView
               showsVerticalScrollIndicator={false}
-              contentContainerStyle={s.list}
+              contentContainerStyle={[s.list, { paddingBottom: tabClear }]}
               scrollEventThrottle={16}
               onScroll={(e) => {
                 scrollHandler(e);

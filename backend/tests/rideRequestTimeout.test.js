@@ -63,3 +63,30 @@ describe('ride request timeout job', () => {
     expect(job.start({ info() {} })).toBe(false);
   });
 });
+
+describe('open request expiry (nobody took it)', () => {
+  beforeEach(() => { delete process.env.OPEN_REQUEST_EXPIRY_SECS; delete process.env.OPEN_REQUEST_EXPIRY_ENABLED; });
+  test('cancels waiting rides older than 3 minutes that were not sent to one driver, telling the rider why', async () => {
+    mockDb.ride.findMany.mockResolvedValue([{ id: 'o1' }, { id: 'o2' }]);
+    mockRelease.mockResolvedValueOnce({ released: true }).mockResolvedValueOnce({ released: false });
+    const out = await job.expireOpenRequests({ now: NOW });
+    expect(out).toEqual({ checked: 2, expired: 1 });
+    const q = mockDb.ride.findMany.mock.calls[0][0];
+    expect(q.where.status).toBe('REQUESTED');
+    expect(q.where.requestedAt.lt.getTime()).toBe(NOW - 180 * 1000);
+    expect(JSON.stringify(q.where.OR)).toContain('TARGETED:');
+    expect(mockRelease).toHaveBeenCalledWith(expect.objectContaining({ rideId: 'o1', reason: 'NO_DRIVER_FOUND', allowOpen: true }));
+  });
+  test('can be switched off, and the wait cannot be set below 60 seconds', async () => {
+    process.env.OPEN_REQUEST_EXPIRY_ENABLED = 'false';
+    expect(await job.expireOpenRequests({ now: NOW })).toEqual({ skipped: true });
+    expect(mockDb.ride.findMany).not.toHaveBeenCalled();
+    process.env.OPEN_REQUEST_EXPIRY_ENABLED = 'true'; process.env.OPEN_REQUEST_EXPIRY_SECS = '5';
+    await job.expireOpenRequests({ now: NOW });
+    expect(mockDb.ride.findMany.mock.calls[0][0].where.requestedAt.lt.getTime()).toBe(NOW - 60 * 1000);
+  });
+  test('a database error is reported, not thrown', async () => {
+    mockDb.ride.findMany.mockRejectedValueOnce(new Error('db down'));
+    expect(await job.expireOpenRequests({ log: { error() {} }, now: NOW })).toEqual({ error: 'db down' });
+  });
+});

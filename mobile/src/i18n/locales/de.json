@@ -578,7 +578,9 @@
     "noDriversAvailable": "Momentan keine Fahrer verfügbar",
     "confirmRide": "Fahrt bestätigen",
     "fareLabel": "FAHRPREIS",
-    "changeDriver": "Fahrer wechseln"
+    "changeDriver": "Fahrer wechseln",
+    "driversAround": "{{count}} Fahrer in deiner Nähe · der nächste in {{min}} Min.",
+    "noDriversAround": "Gerade keine Fahrer in deiner Nähe"
   },
   "rideTracking": {
     "statusFindingDriver": "Fahrer wird gesucht",
@@ -2058,7 +2060,8 @@
     "expandMap": "Karte vergrößern",
     "collapseMap": "Karte verkleinern",
     "recenter": "Auf meinen Standort zentrieren",
-    "requestsTitle": "Anfragen"
+    "requestsTitle": "Anfragen",
+    "minAway": "{{min}} Min. entfernt"
   },
   "earnerSignup": {
     "eyebrow": "Fast geschafft",
@@ -2554,5 +2557,39 @@
     "priceChanged": "Der Preis hat sich geändert. Bitte Gesamtbetrag prüfen und erneut versuchen.",
     "search": "Anbieter suchen",
     "noMatch": "Kein Anbieter passt zu Ihrer Suche."
+  },
+  "tripChat": {
+    "title": "Chat",
+    "placeholder": "Nachricht schreiben",
+    "send": "Senden",
+    "empty": "Sag Hallo. Diese Nachrichten sehen nur du und die andere Person.",
+    "closed": "Dieser Chat ist geschlossen. Du kannst ihn lesen, aber keine neuen Nachrichten senden.",
+    "unavailable": "Der Chat ist für diese Fahrt nicht verfügbar.",
+    "couldNotSend": "Nachricht nicht gesendet. Prüfe deine Verbindung und versuche es erneut.",
+    "report": "Melden",
+    "reportTitle": "Diese Nachricht melden?",
+    "reportBody": "Unser Team prüft sie.",
+    "reportDone": "Danke, wir kümmern uns darum.",
+    "cancel": "Abbrechen",
+    "chat": "Chat",
+    "phoneNote": "Bitte nutze die Anruftaste, statt Telefonnummern zu teilen.",
+    "quick": {
+      "OUTSIDE": "Ich bin draußen",
+      "TWO_MIN": "Gib mir 2 Minuten",
+      "CALL_ME": "Bitte ruf mich an",
+      "WHICH_GATE": "An welchem Tor bist du?",
+      "COMING_DOWN": "Ich komme runter",
+      "CANT_FIND": "Ich kann dich nicht finden",
+      "WAIT_PLEASE": "Bitte warte auf mich",
+      "THANKS": "Danke!"
+    }
+  },
+  "tripSearch": {
+    "asked": "{{count}} Fahrer in deiner Nähe angefragt. Warte auf Antwort…"
+  },
+  "requestRadar": {
+    "label": "Anfragen-Radar",
+    "caption": "{{count}} warten in deiner Nähe. Tippe auf einen Punkt.",
+    "scanning": "Suche nach Fahrgästen in deiner Nähe…"
   }
 }

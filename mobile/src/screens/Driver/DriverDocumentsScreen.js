@@ -16,6 +16,7 @@ import { driverAPI, uploadAPI, configAPI } from '../../services/api';
 import { toBase64DataUri } from '../../utils/toBase64DataUri';
 import SecureDocImage from '../../components/SecureDocImage';
 import { resolveDocUrl } from '../../services/documentAccess';
+import { contentBottomPad } from '../../utils/layoutInsets';
 
 const { height } = Dimensions.get('window');
 
@@ -251,8 +252,7 @@ export default function DriverDocumentsScreen({ navigation }) {
 
   const TAB_H        = 54;
   const EXTRA_BOTTOM = Platform.OS === 'android' ? 16 : 0;
-  const SCROLL_H     = height - insets.top - TAB_H - insets.bottom - EXTRA_BOTTOM;
-
+  const tabClear = contentBottomPad(insets, 24); // content scrolls under the floating tab bar and clears it
   const [profile,   setProfile]   = useState(null);
   const [loading,   setLoading]   = useState(true);
   const [saving,    setSaving]    = useState(false);
@@ -442,9 +442,9 @@ export default function DriverDocumentsScreen({ navigation }) {
       <View style={[sx.root, { backgroundColor: theme.background }]}>
         <StatusBar barStyle={mode === 'dark' ? 'light-content' : 'dark-content'} />
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <View style={{ height: SCROLL_H }}>
+          <View style={{ flex: 1 }}>
             <ScrollView
-              contentContainerStyle={sx.scroll}
+              contentContainerStyle={[sx.scroll, { paddingBottom: tabClear }]}
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
             >
@@ -595,9 +595,9 @@ export default function DriverDocumentsScreen({ navigation }) {
     <View style={[sx.root, { backgroundColor: theme.background }]}>
       <StatusBar barStyle={mode === 'dark' ? 'light-content' : 'dark-content'} />
 
-      <View style={{ height: SCROLL_H }}>
+      <View style={{ flex: 1 }}>
         <ScrollView
-          contentContainerStyle={sx.scroll}
+          contentContainerStyle={[sx.scroll, { paddingBottom: tabClear }]}
           showsVerticalScrollIndicator={false}
         >
           {/* Back */}

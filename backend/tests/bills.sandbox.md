@@ -29,8 +29,9 @@ Flutterwave's real paths and field names. All of those live in `src/services/bil
 
 ## Where to set fees (no server restart needed)
 Admin panel -> Finance -> **Bill payments**: switch services on/off, set the fee per service (flat, percent, min/max) and see earnings.
-Saved values override `BILLS_FEE_*` / `BILLS_CATEGORIES`; anything not saved falls back to them. The master switch `BILLS_ENABLED`
-stays a server setting on purpose (it moves real money). Staff limited to specific countries cannot open this page.
+Saved values override `BILLS_FEE_*` / `BILLS_CATEGORIES`; anything not saved falls back to them. The master **Live / Off switch** is at the top of the same page
+and takes effect immediately (customers see "Soon" when it is Off). `BILLS_ENABLED=false` on the server is a hard lock the switch cannot override;
+if it was never saved, `BILLS_ENABLED=true` counts as Live. Orders already paid for still settle or refund while the switch is Off. Staff limited to specific countries cannot open this page.
 
 ## Your earnings
 `GET /api/bills/admin/earnings?since=2026-12-01` (ADMIN / SUPER_ADMIN): completed orders, volume and service fees by category.
@@ -39,4 +40,4 @@ report (it is settled on your Flutterwave account), so reconcile that from the F
 
 ## Migrations (in order)
 1. `20261212090000_bill_orders` 2. `20261212120000_bill_order_fee` (adds the fee column)
-Turning bills off in the app needs no release: `BILLS_ENABLED=false` makes the catalog 404 and the tiles go back to "Soon".
+Turning bills off in the app needs no release: use the switch in the admin panel (or `BILLS_ENABLED=false` as a hard lock); the catalog 404s and the tiles go back to "Soon".

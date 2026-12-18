@@ -46,8 +46,19 @@ const err = (message, statusCode = 400, code) => { const e = new AppError(messag
 const round2 = (n) => Math.round(Number(n) * 100) / 100;
 
 // ── availability ─────────────────────────────────────────────────────────────
-/** Off unless BILLS_ENABLED=true (opt-in, because this moves real money) and the provider has credentials. */
-const isEnabled = () => String(process.env.BILLS_ENABLED).toLowerCase() === 'true' && adapter().isConfigured();
+/**
+ * The master switch. It moves real money, so it is OFF until someone turns it on:
+ *   1. BILLS_ENABLED=false on the server is a hard lock: nothing in the admin panel can turn bills on.
+ *   2. Otherwise what an admin saved in the panel (Live / Off) decides.
+ *   3. Never saved: BILLS_ENABLED=true means live, anything else means off.
+ * Either way the provider must have credentials.
+ */
+const envLocked = () => String(process.env.BILLS_ENABLED).trim().toLowerCase() === 'false';
+const isEnabled = async () => {
+  if (envLocked() || !adapter().isConfigured()) return false;
+  const saved = (await settings.getOverrides()).enabled;
+  return typeof saved === 'boolean' ? saved : String(process.env.BILLS_ENABLED).trim().toLowerCase() === 'true';
+};
 /** Categories on offer: what an admin saved wins, then BILLS_CATEGORIES, then the defaults. */
 const enabledCategories = async () => {
   const saved = (await settings.getOverrides()).categories;
@@ -66,7 +77,7 @@ const userContext = async (user) => {
 };
 
 const requireAvailable = async (user, category) => {
-  if (!isEnabled()) throw err('Bill payments are not available yet.', 404, 'BILLS_UNAVAILABLE');
+  if (!(await isEnabled())) throw err('Bill payments are not available yet.', 404, 'BILLS_UNAVAILABLE');
   const ctx = await userContext(user);
   if (category !== undefined) {
     if (!KNOWN.includes(category) || !(await enabledCategories()).includes(category)) throw err('That service is not available right now.', 404, 'CATEGORY_UNAVAILABLE');
@@ -311,14 +322,25 @@ exports.reconcileOpen = async ({ minAgeSec = 60, limit = 25 } = {}) => {
 exports.adminSettings = async () => {
   const [cats, rules] = [await enabledCategories(), await feeRules()];
   return {
-    enabled: isEnabled(), // the master switch stays an environment setting on purpose: it moves real money
+    enabled: await isEnabled(),               // live right now (switch on, not locked, provider has credentials)
+    switchedOn: await switchSetting(),        // what the admin switch says, even if something else is blocking it
+    envLocked: envLocked(),                   // BILLS_ENABLED=false on the server: the switch cannot turn bills on
     providerConfigured: adapter().isConfigured(),
     limits: { min: minAmount(), max: maxAmount() },
     categories: KNOWN.map((id) => ({ id, enabled: cats.includes(id), supported: adapter().supportsCategory(id), fee: rules[id] })),
   };
 };
+const switchSetting = async () => {
+  const saved = (await settings.getOverrides()).enabled;
+  return typeof saved === 'boolean' ? saved : String(process.env.BILLS_ENABLED).trim().toLowerCase() === 'true';
+};
 exports.saveSettings = async (adminId, body) => {
+  if (body?.enabled === true) {
+    if (envLocked()) throw err('Bill payments are locked off on the server (BILLS_ENABLED=false). Remove that setting first.', 400);
+    if (!adapter().isConfigured()) throw err('The payment provider is not set up on the server yet, so bills cannot go live.', 400);
+  }
   await settings.save(adminId, body, KNOWN);
+  if (typeof body?.enabled === 'boolean') console.warn(`[bills] master switch set to ${body.enabled ? 'LIVE' : 'OFF'} by admin ${adminId}`);
   return exports.adminSettings();
 };
 

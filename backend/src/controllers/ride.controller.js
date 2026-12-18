@@ -17,7 +17,8 @@ const {
   getSettings,
 } = require('../utils/fareEngine');
 const notificationService = require('../services/notification.service');
-const { broadcastToDrivers, emitTrackingEnded } = require('../services/socket.service');
+const { broadcastToDrivers, broadcastToNearbyDrivers, emitTrackingEnded } = require('../services/socket.service');
+const radarService = require('../services/radar.service');
 const commissionService = require('../services/commission.service');
 const cashbackService = require('../services/cashback.service');
 const { getCurrencyForUserId, getPricingContextForUserId } = require('../services/country.service');
@@ -173,7 +174,11 @@ exports.requestRide = async (req, res) => {
   // ── Broadcast payload — same fare the customer sees ─────────────────────
   // Driver and customer both see estimatedFare. The breakdown is included
   // so the driver knows their earnings without guessing.
-  broadcastToDrivers(getIO(req), 'ride:new_request', {
+  radarService.scheduleReveal({
+    io: getIO(req), event: 'ride:new_request', rideId: ride.id, customerId: ride.customerId,
+    origin: { lat: ride.pickupLat, lng: ride.pickupLng },
+    isStillWaiting: async () => (await prisma.ride.findUnique({ where: { id: ride.id }, select: { status: true } }))?.status === 'REQUESTED',
+    data: {
     rideId:          ride.id,
     pickupAddress:   ride.pickupAddress,
     dropoffAddress:  ride.dropoffAddress,
@@ -194,12 +199,8 @@ exports.requestRide = async (req, res) => {
     paymentMethod:   orgEval ? 'CORPORATE' : (plPlan ? 'BANK_PAY_LATER' : 'CASH'),
     payer:           orgEval ? 'ORGANIZATION' : 'SELF',
     organizationName: orgEval?.company.name ?? null,
-    customer: {
-      firstName:    ride.customer.firstName,
-      lastName:     ride.customer.lastName,
-      profileImage: ride.customer.profileImage,
-    },
-  });
+    customer: radarService.publicRider(ride.customer),   // first name and last initial only
+  } }).catch((e) => logger.error('[ride:new_request] reveal error:', e.message));
  
  
   res.status(201).json({
@@ -713,6 +714,14 @@ exports.rateRide = async (req, res) => {
   res.status(201).json({ success: true, message: 'Rating submitted', data: { rating: newRating } });
 };
 
+// GET /rides/drivers-around?lat&lng&vehicleType - the light picture for the rider's map (no ids, names, prices or earnings)
+exports.getDriversAround = async (req, res) => {
+  const lat = parseFloat(req.query.lat), lng = parseFloat(req.query.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw new AppError('Please provide your location', 400);
+  const data = await radarService.driversAround({ lat, lng, vehicleType: req.query.vehicleType });
+  res.json({ success: true, data });
+};
+
 exports.getNearbyDrivers = async (req, res) => {
   const {
     pickupLat, pickupLng,
@@ -824,10 +833,7 @@ exports.getNearbyDrivers = async (req, res) => {
       floorMultiplier, // so customer knows this driver has a floor
  
       // ── Price (customer and driver see the same effectiveFare) ────────────
-      effectiveFare,          // what customer pays = what driver is quoted
-      driverEarnings,         // driver's cut after commission
-      platformFee,            // platform's cut
-      commissionRate,
+      effectiveFare,          // what customer pays = what driver is quoted. Driver earnings, platform fee and commission rate are NOT sent to riders.
       surgeMultiplier: baseFareEstimate.surgeMultiplier,
       surgeLabel:      baseFareEstimate.surgeLabel,
       bookingFee:      baseFareEstimate.bookingFee,

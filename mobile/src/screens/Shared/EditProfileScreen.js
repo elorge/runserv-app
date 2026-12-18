@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import i18n         from '../../i18n';
 import { userAPI }  from '../../services/api';
 import api          from '../../services/api';
+import { contentBottomPad } from '../../utils/layoutInsets';
 
 const { height } = Dimensions.get('window');
 
@@ -142,8 +143,7 @@ export default function EditProfileScreen({ navigation }) {
   const HEADER_H = insets.top + 56;
 
   // ── KEY: bounded scroll height — screen minus header and safe-area bottom
-  const SCROLL_H = height - HEADER_H - insets.bottom;
-
+  const tabClear = contentBottomPad(insets, 24); // content scrolls under the floating tab bar and clears it
   useEffect(() => {
     Animated.parallel([
       Animated.timing(fadeA,  { toValue: 1, duration: 450, useNativeDriver: true }),
@@ -250,14 +250,14 @@ export default function EditProfileScreen({ navigation }) {
       </View>
 
       {/* ── KEY: bounded container ── */}
-      <View style={{ height: SCROLL_H }}>
+      <View style={{ flex: 1 }}>
         <KeyboardAvoidingView
           style={{ flex: 1 }}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           <ScrollView
             style={{ flex: 1 }}
-            contentContainerStyle={s.scroll}
+            contentContainerStyle={[s.scroll, { paddingBottom: tabClear }]}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             bounces

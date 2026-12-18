@@ -578,7 +578,9 @@
     "noDriversAvailable": "Şu anda sürücü yok",
     "confirmRide": "Yolculuğu Onayla",
     "fareLabel": "ÜCRET",
-    "changeDriver": "Sürücüyü Değiştir"
+    "changeDriver": "Sürücüyü Değiştir",
+    "driversAround": "Yakınınızda {{count}} sürücü · en yakını {{min}} dk",
+    "noDriversAround": "Şu an yakınınızda sürücü yok"
   },
   "rideTracking": {
     "statusFindingDriver": "Sürücün aranıyor",
@@ -2058,7 +2060,8 @@
     "expandMap": "Haritayı genişlet",
     "collapseMap": "Haritayı daralt",
     "recenter": "Konumuma git",
-    "requestsTitle": "Talepler"
+    "requestsTitle": "Talepler",
+    "minAway": "{{min}} dk uzakta"
   },
   "earnerSignup": {
     "eyebrow": "Neredeyse bitti",
@@ -2554,5 +2557,39 @@
     "priceChanged": "Fiyat değişti. Toplamı kontrol edip tekrar deneyin.",
     "search": "Sağlayıcı ara",
     "noMatch": "Aramanızla eşleşen sağlayıcı yok."
+  },
+  "tripChat": {
+    "title": "Sohbet",
+    "placeholder": "Mesaj yazın",
+    "send": "Gönder",
+    "empty": "Merhaba deyin. Bu mesajları yalnızca siz ve karşı taraf görür.",
+    "closed": "Bu sohbet kapandı. Okuyabilirsiniz ama yeni mesaj gönderemezsiniz.",
+    "unavailable": "Bu yolculuk için sohbet kullanılamıyor.",
+    "couldNotSend": "Mesaj gönderilemedi. Bağlantınızı kontrol edip tekrar deneyin.",
+    "report": "Bildir",
+    "reportTitle": "Bu mesaj bildirilsin mi?",
+    "reportBody": "Ekibimiz inceleyecek.",
+    "reportDone": "Teşekkürler, inceleyeceğiz.",
+    "cancel": "İptal",
+    "chat": "Sohbet",
+    "phoneNote": "Telefon numarası paylaşmak yerine arama düğmesini kullanın.",
+    "quick": {
+      "OUTSIDE": "Dışarıdayım",
+      "TWO_MIN": "2 dakika verin",
+      "CALL_ME": "Lütfen beni arayın",
+      "WHICH_GATE": "Hangi kapıdasınız?",
+      "COMING_DOWN": "İniyorum",
+      "CANT_FIND": "Sizi bulamıyorum",
+      "WAIT_PLEASE": "Lütfen beni bekleyin",
+      "THANKS": "Teşekkürler!"
+    }
+  },
+  "tripSearch": {
+    "asked": "Yakınınızdaki {{count}} sürücüye soruldu. Yanıt bekleniyor…"
+  },
+  "requestRadar": {
+    "label": "İstek radarı",
+    "caption": "Yakınınızda {{count}} bekleyen var. Bir noktaya dokunun.",
+    "scanning": "Yakınınızdaki yolcular aranıyor…"
   }
 }

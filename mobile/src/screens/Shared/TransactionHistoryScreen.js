@@ -30,6 +30,7 @@ import i18n                  from '../../i18n';
 import { walletAPI }         from '../../services/api';
 import { useFocusEffect }   from '@react-navigation/native';
 import { getTxStatus }      from '../../utils/txStatus';
+import { contentBottomPad } from '../../utils/layoutInsets';
 
 // Lazy-load native-only deps so web doesn't crash
 let Sharing, Print, DateTimePicker, FileSystem;
@@ -372,8 +373,7 @@ export default function TransactionHistoryScreen({ route, navigation }) {
   const fadeA = useRef(new Animated.Value(0)).current;
 
   const HEADER_H = insets.top + 60;
-  const SCROLL_H = height - HEADER_H - insets.bottom - (Platform.OS === 'android' ? 16 : 0);
-
+  const tabClear = contentBottomPad(insets, 24); // content scrolls under the floating tab bar and clears it
   // ── Fetch ──────────────────────────────────────────────────────────────────
   const fetchTx = useCallback(async (reset = true) => {
     if (reset) setLoading(true); else setLoadingMore(true);
@@ -540,10 +540,10 @@ export default function TransactionHistoryScreen({ route, navigation }) {
         </TouchableOpacity>
       </View>
 
-      <View style={{ height: SCROLL_H }}>
+      <View style={{ flex: 1 }}>
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={s.scroll}
+          contentContainerStyle={[s.scroll, { paddingBottom: tabClear }]}
           keyboardShouldPersistTaps="handled"
         >
 

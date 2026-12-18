@@ -10,6 +10,7 @@ import { useTheme }          from '../../context/ThemeContext';
 import PoweredBy from '../../components/PoweredBy';
 import { useTranslation }    from 'react-i18next';
 import { settingsAPI }       from '../../services/api';
+import { contentBottomPad } from '../../utils/layoutInsets';
 
 const { width, height } = Dimensions.get('window');
 
@@ -74,14 +75,13 @@ export default function LegalScreen({ navigation, route }) {
   const [nodes,   setNodes]   = useState([]);
   const [loading, setLoading] = useState(true);
   const [error,   setError]   = useState(false);
-  // KEY: measured header height for accurate SCROLL_H — same pattern as
+  // KEY: measured header height for accurate the scroll area — same pattern as
   // ProfileScreen / SupportScreen.
   const [headerH, setHeaderH] = useState(56);
 
   // KEY: bounded scroll area height.
   const EXTRA_BOTTOM = Platform.OS === 'android' ? 16 : 0;
-  const SCROLL_H     = height - headerH - insets.bottom - EXTRA_BOTTOM;
-
+  const tabClear = contentBottomPad(insets, 24); // content scrolls under the floating tab bar and clears it
   const fetchContent = () => {
     setLoading(true);
     setError(false);
@@ -143,7 +143,7 @@ export default function LegalScreen({ navigation, route }) {
       <View style={[st.glow, { backgroundColor: theme.accent }]} pointerEvents="none" />
 
       {/* ── Sticky header — replaces the old absolute back button + titleBar.
-           Measured via onLayout so SCROLL_H is always pixel-perfect across
+           Measured via onLayout so the scroll area is always pixel-perfect across
            all devices and font-scale settings.                              */}
       <View
         style={[st.header, {
@@ -166,14 +166,14 @@ export default function LegalScreen({ navigation, route }) {
         <View style={st.headerSpacer} />
       </View>
 
-      {/* ── Content — bounded by SCROLL_H so it never overflows ─────────── */}
+      {/* ── Content — bounded by the scroll area so it never overflows ─────────── */}
       {loading ? (
-        <View style={[st.centre, { height: SCROLL_H }]}>
+        <View style={[st.centre, { flex: 1 }]}>
           <ActivityIndicator size="large" color={theme.accent} />
           <Text style={[st.loadingTxt, { color: theme.hint }]}>{t('legal.loading')}</Text>
         </View>
       ) : error ? (
-        <View style={[st.centre, { height: SCROLL_H }]}>
+        <View style={[st.centre, { flex: 1 }]}>
           <Ionicons name="cloud-offline-outline" size={48} color={theme.hint} />
           <Text style={[st.errorTxt, { color: theme.hint }]}>
             {t('legal.loadError')}
@@ -189,10 +189,10 @@ export default function LegalScreen({ navigation, route }) {
       ) : (
         // KEY: bounded pixel-height container gives ScrollView a concrete parent
         // boundary — same pattern as ProfileScreen / SupportScreen.
-        <View style={{ height: SCROLL_H }}>
+        <View style={{ flex: 1 }}>
           <Animated.ScrollView
             style={{ flex: 1, opacity: fadeA }}
-            contentContainerStyle={[st.scroll, { paddingBottom: insets.bottom + 40 }]}
+            contentContainerStyle={[st.scroll, { paddingBottom: tabClear }]}
             showsVerticalScrollIndicator={false}
           >
             {nodes.map(renderNode)}

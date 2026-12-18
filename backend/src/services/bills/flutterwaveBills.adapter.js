@@ -52,7 +52,12 @@ exports.supportsCategory = (c) => !!CATEGORY_CODES[c];
 /** Provider answered with an explicit refusal (4xx) => it did not act. No answer / 5xx => we do not know. */
 const fail = (err, fallback) => {
   const status = err?.response?.status;
-  const message = err?.response?.data?.message || fallback;
+  const raw = err?.response?.data?.message || fallback;
+  // Our own account/server problems (bad key, server IP not whitelisted, no access) are for the operator, not the customer:
+  // log the real reason, show neutral words.
+  const ours = status === 401 || status === 403 || /whitelist|ip address|not authori[sz]ed|permission/i.test(String(raw));
+  if (ours) console.error('[bills] provider refused our request:', status, raw);
+  const message = ours ? 'This service is temporarily unavailable. Please try again later.' : raw;
   const e = new AppError(message, status && status < 500 ? 400 : 502);
   e.definite = !!status && status < 500;
   e.providerStatus = status;

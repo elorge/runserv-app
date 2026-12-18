@@ -13,6 +13,7 @@ import { useAuth }           from '../../context/AuthContext';
 import { useTranslation }    from 'react-i18next';
 import i18n                  from '../../i18n';
 import { notificationAPI }   from '../../services/api';
+import { contentBottomPad } from '../../utils/layoutInsets';
 
 const { width, height } = Dimensions.get('window');
 
@@ -216,7 +217,7 @@ export default function NotificationsScreen({ navigation }) {
   const [filter,        setFilter]        = useState('all'); // 'all' | 'unread'
 
   // KEY: measure the combined height of the sticky header + filter row so
-  // SCROLL_H is always pixel-perfect — same pattern as ProfileScreen /
+  // the scroll area is always pixel-perfect — same pattern as ProfileScreen /
   // SupportScreen.
   const [topH, setTopH] = useState(120);
 
@@ -225,8 +226,7 @@ export default function NotificationsScreen({ navigation }) {
   // KEY: bounded scroll area height — ProfileScreen/SupportScreen formula.
   // topH already includes insets.top (via paddingTop inside the header).
   const EXTRA_BOTTOM = Platform.OS === 'android' ? 16 : 0;
-  const SCROLL_H     = height - topH - insets.bottom - EXTRA_BOTTOM;
-
+  const tabClear = contentBottomPad(insets, 24); // content scrolls under the floating tab bar and clears it
   const load = useCallback(async (reset = false) => {
     const p = reset ? 1 : page;
     if (!reset && p > totalPages) return;
@@ -355,7 +355,7 @@ export default function NotificationsScreen({ navigation }) {
       <StatusBar barStyle={mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={theme.background} />
 
       {/* KEY: single onLayout wrapper measures header + filter row together.
-           This gives us one accurate topH value for SCROLL_H — no SafeAreaView
+           This gives us one accurate topH value for the scroll area — no SafeAreaView
            needed because paddingTop inside the header already absorbs insets.top. */}
       <View onLayout={e => setTopH(e.nativeEvent.layout.height)}>
 
@@ -435,11 +435,11 @@ export default function NotificationsScreen({ navigation }) {
 
       {/* ── KEY: bounded scroll container — same pattern as ProfileScreen ── */}
       {loading ? (
-        <View style={[s.center, { height: SCROLL_H }]}>
+        <View style={[s.center, { flex: 1 }]}>
           <ActivityIndicator color={theme.accent} size="large" />
         </View>
       ) : (
-        <View style={{ height: SCROLL_H }}>
+        <View style={{ flex: 1 }}>
           <Animated.View style={{ flex: 1, opacity: fadeA }}>
             <FlatList
               data={notifications}
@@ -453,7 +453,7 @@ export default function NotificationsScreen({ navigation }) {
                   theme={theme}
                 />
               )}
-              contentContainerStyle={[s.list, { paddingBottom: insets.bottom + 24 }]}
+              contentContainerStyle={[s.list, { paddingBottom: tabClear }]}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
               refreshControl={

@@ -17,6 +17,7 @@ import { userAPI, driverAPI, partnerAPI, authAPI } from '../../services/api';
 import { useBiometric } from '../../hooks/useBiometric';
 
 import i18n from '../../i18n';
+import { contentBottomPad } from '../../utils/layoutInsets';
 const { width, height } = Dimensions.get('window');
 
 // labelKey → i18n key (shared with the registration screen so both always read
@@ -341,8 +342,7 @@ export default function ProfileScreen({ navigation }) {
   const HEADER_INNER_H = 50;
   const HEADER_H       = insets.top + HEADER_INNER_H;
 
-  const SCROLL_H = height - HEADER_H - TAB_H - insets.bottom - EXTRA_BOTTOM;
-
+  const tabClear = contentBottomPad(insets, 24); // content scrolls under the floating tab bar and clears it
   const canGoBack = navigation.canGoBack();
   const handleBack = () => {
     if (canGoBack) {
@@ -505,10 +505,10 @@ export default function ProfileScreen({ navigation }) {
         <View style={s.headerSpacer} />
       </View>
 
-      <View style={{ height: SCROLL_H }}>
+      <View style={{ flex: 1 }}>
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={s.scroll}
+          contentContainerStyle={[s.scroll, { paddingBottom: tabClear }]}
           keyboardShouldPersistTaps="handled"
           bounces
           overScrollMode="always"

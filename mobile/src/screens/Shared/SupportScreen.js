@@ -12,6 +12,7 @@ import { useAuth }           from '../../context/AuthContext';
 import { useTranslation }    from 'react-i18next';
 import i18n                  from '../../i18n';
 import { settingsAPI }       from '../../services/api';
+import { contentBottomPad } from '../../utils/layoutInsets';
 
 const { width, height } = Dimensions.get('window');
 
@@ -90,7 +91,7 @@ export default function SupportScreen({ navigation }) {
   const fadeA           = useRef(new Animated.Value(0)).current;
 
   const [contact, setContact] = useState(CONTACT_DEFAULTS);
-  // KEY: measure real header height so SCROLL_H is always exact
+  // KEY: measure real header height so the scroll area is always exact
   const [headerH, setHeaderH] = useState(56);
 
   useEffect(() => {
@@ -117,8 +118,7 @@ export default function SupportScreen({ navigation }) {
   // headerH already includes insets.top (via paddingTop in header style)
   // insets.bottom reserved for paddingBottom inside the scroll
   const EXTRA_BOTTOM = Platform.OS === 'android' ? 16 : 0;
-  const SCROLL_H     = height - headerH - insets.bottom - EXTRA_BOTTOM;
-
+  const tabClear = contentBottomPad(insets, 24); // content scrolls under the floating tab bar and clears it
   return (
     // Root View — no KAV needed (no text inputs on this screen)
     <View style={[s.root, { backgroundColor: theme.background }]}>
@@ -129,7 +129,7 @@ export default function SupportScreen({ navigation }) {
       <View style={[s.ambientGlow, { backgroundColor: theme.accent }]} />
 
       {/* ── Sticky header — replaces the absolute back button ────────────────
-           Measured via onLayout so SCROLL_H below is always pixel-perfect.
+           Measured via onLayout so the scroll area below is always pixel-perfect.
            paddingTop accounts for the safe-area notch/status-bar height.     */}
       <View
         style={[s.header, {
@@ -155,9 +155,9 @@ export default function SupportScreen({ navigation }) {
       {/* KEY: bounded pixel-height container — gives ScrollView a concrete
            parent boundary so it can calculate its own scroll area correctly
            on both iOS and Android. Same pattern as ProfileScreen.            */}
-      <View style={{ height: SCROLL_H }}>
+      <View style={{ flex: 1 }}>
         <ScrollView
-          contentContainerStyle={[s.scroll, { paddingBottom: insets.bottom + 32 }]}
+          contentContainerStyle={[s.scroll, { paddingBottom: tabClear }]}
           showsVerticalScrollIndicator={false}
         >
           <Animated.View style={{ opacity: fadeA }}>

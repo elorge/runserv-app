@@ -288,6 +288,7 @@ app.use('/api/admin',         adminRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/wallet',        walletRoutes);
 app.use('/api/bills',         require('./routes/bills.routes')); // provider-neutral airtime / bills, paid from the wallet (opt-in: BILLS_ENABLED=true)
+app.use('/api/chat',          require('./routes/chat.routes'));  // in-app trip chat (OFF until switched Live in the admin panel)
 app.use('/api/calls',         callRoutes);
 app.use('/api/places',        placesRoutes); 
 app.use('/api/countries',     countriesRoutes);

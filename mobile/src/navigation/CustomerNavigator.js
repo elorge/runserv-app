@@ -25,6 +25,7 @@ import HistoryScreen           from '../screens/Customer/HistoryScreen';
 import WalletScreen            from '../screens/Customer/WalletScreen';
 import RateRideScreen          from '../screens/Customer/RateRideScreen';
 import RateDeliveryScreen      from '../screens/Customer/RateDeliveryScreen';
+import TripChatScreen from '../screens/Shared/TripChatScreen';
 import ProfileScreen           from '../screens/Shared/ProfileScreen';
 import EditProfileScreen       from '../screens/Shared/EditProfileScreen';
 import NotificationsScreen     from '../screens/Shared/NotificationsScreen';
@@ -65,6 +66,7 @@ const HomeStack = () => (
     <Stack.Screen name="Notifications"    component={NotificationsScreen}   />
     <Stack.Screen name="Support"          component={SupportScreen}         />
     <Stack.Screen name="SubmitTicket"     component={SubmitTicketScreen}    />
+    <Stack.Screen name="TripChat" component={TripChatScreen} />
     <Stack.Screen name="MyTickets"        component={MyTicketsScreen}       />
     <Stack.Screen name="TicketDetail"     component={TicketDetailScreen}    />
     <Stack.Screen name="Legal"            component={LegalScreen}           />
@@ -84,6 +86,7 @@ const HistoryStack = () => (
     <Stack.Screen name="RateDelivery" component={RateDeliveryScreen} options={{ presentation: 'modal' }} />
     <Stack.Screen name="Support"      component={SupportScreen}      />
     <Stack.Screen name="SubmitTicket" component={SubmitTicketScreen} />
+    <Stack.Screen name="TripChat" component={TripChatScreen} />
     <Stack.Screen name="MyTickets"    component={MyTicketsScreen}    />
     <Stack.Screen name="TicketDetail" component={TicketDetailScreen} />
     <Stack.Screen name="Legal"        component={LegalScreen}        />
@@ -100,6 +103,7 @@ const WalletStack = () => (
     <Stack.Screen name="TransactionHistory"  component={TransactionHistoryScreen}   />
     <Stack.Screen name="Support"      component={SupportScreen}      />
     <Stack.Screen name="SubmitTicket" component={SubmitTicketScreen} />
+    <Stack.Screen name="TripChat" component={TripChatScreen} />
     <Stack.Screen name="MyTickets"    component={MyTicketsScreen}    />
     <Stack.Screen name="TicketDetail" component={TicketDetailScreen} />
     <Stack.Screen name="Legal"        component={LegalScreen}        />
@@ -117,6 +121,7 @@ const ProfileStack = () => (
     <Stack.Screen name="AppFeedback"    component={AppFeedbackScreen}    />
     <Stack.Screen name="Support"        component={SupportScreen}        />
     <Stack.Screen name="SubmitTicket"   component={SubmitTicketScreen}   />
+    <Stack.Screen name="TripChat" component={TripChatScreen} />
     <Stack.Screen name="MyTickets"      component={MyTicketsScreen}      />
     <Stack.Screen name="TicketDetail"   component={TicketDetailScreen}   />
     <Stack.Screen name="DeleteAccount"  component={DeleteAccountScreen} />

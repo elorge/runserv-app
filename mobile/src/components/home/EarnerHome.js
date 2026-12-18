@@ -197,6 +197,12 @@ export function RequestCard({ t, theme, request, count, offline, busy, formatMon
               <View style={s.addrRow}><View style={[s.pin, { backgroundColor: RED }]} /><Text style={[s.addr, { color: theme.foreground }]} numberOfLines={1}>{request.dropoff}</Text></View>
             </View>
             <View style={[s.reqRight, { borderLeftColor: theme.border }]}>
+              {request.pickupEtaMin ? (
+                <View style={[s.kmPill, { backgroundColor: theme.background }]}>
+                  <Ionicons name="time-outline" size={12} color={theme.hint} />
+                  <Text style={[s.kmTxt, { color: theme.hint }]}>{t('earnerHome.minAway', { min: request.pickupEtaMin, defaultValue: '{{min}} min away' })}</Text>
+                </View>
+              ) : null}
               {request.distanceKm ? (
                 <View style={[s.kmPill, { backgroundColor: theme.background }]}>
                   <Ionicons name="location-outline" size={12} color={theme.hint} />

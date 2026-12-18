@@ -10,6 +10,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { useCurrency } from '../../context/CurrencyContext';
 import useIncomingRequests from './useIncomingRequests';
 import { RequestCard, GREEN } from './EarnerHome';
+import RequestRadar from './RequestRadar';
 
 export default function RequestsList({ navigation, kind, getProfile, fetchNearby, newEvent, cancelEvent, accept, decline, activeScreen, strings }) {
   const { t } = useTranslation();
@@ -18,6 +19,7 @@ export default function RequestsList({ navigation, kind, getProfile, fetchNearby
   const insets = useSafeAreaInsets();
   const [profile, setProfile] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [selectedId, setSelectedId] = useState(null);
 
   const loadProfile = useCallback(async () => {
     try { const r = await getProfile(); setProfile(r?.data?.profile ?? r?.data ?? null); } catch { /* keep what we have */ }
@@ -36,13 +38,23 @@ export default function RequestsList({ navigation, kind, getProfile, fetchNearby
     goTopUp: () => navigation.navigate('EarningsTab', { screen: 'WalletTopUp' }),
   });
 
+  const selected = list.requests.find((r) => r.id === selectedId) || null;
   const onRefresh = async () => { setRefreshing(true); await Promise.all([loadProfile(), list.refresh()]); setRefreshing(false); };
 
   return (
     <View style={[s.root, { backgroundColor: theme.background, paddingTop: insets.top + 12 }]}>
       <Text style={[s.title, { color: theme.foreground }]} accessibilityRole="header">{t('earnerHome.requestsTitle')}</Text>
       <FlatList
-        data={list.requests}
+        data={selected ? list.requests.filter((r) => r.id !== selected.id) : list.requests}
+        ListHeaderComponent={kind === 'ride' && enabled ? (
+          <View>
+            <RequestRadar requests={list.requests} selectedId={selectedId} onSelect={(id) => setSelectedId((cur) => (cur === id ? null : id))} theme={theme} />
+            {selected ? (
+              <RequestCard t={t} theme={theme} request={selected} count={0} offline={false} busy={list.busyId === selected.id}
+                formatMoney={formatMoney} onAccept={list.onAccept} onDecline={(r) => { setSelectedId(null); list.onDecline(r); }} onSeeAll={() => {}} />
+            ) : null}
+          </View>
+        ) : null}
         keyExtractor={(r) => r.id}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 90, flexGrow: 1 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={GREEN} colors={[GREEN]} />}

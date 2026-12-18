@@ -2,7 +2,7 @@
 // The fee is what the customer pays on top of the bill (the provider is paid the bill only). Changes apply to the next payment.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Receipt, Save, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { Receipt, Save, AlertTriangle, CheckCircle2, Power } from 'lucide-react';
 import { Button, Card, Spinner } from '@/components/common';
 import { apiError } from '@/services/api/partnerships';
 import { billsAdminAPI, BillSettings as Settings, BillEarnings, FeeRule } from '@/services/api/bills';
@@ -33,6 +33,7 @@ const BillSettings: React.FC = () => {
   const [days, setDays] = useState(30);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [switching, setSwitching] = useState(false);
   const [err, setErr] = useState('');
 
   const load = useCallback(async () => {
@@ -64,6 +65,20 @@ const BillSettings: React.FC = () => {
     } catch (e) { toast.error(apiError(e)); } finally { setSaving(false); }
   };
 
+  /** The Live / Off switch is its own action: it saves immediately and never carries half-edited fees along with it. */
+  const flip = async (on: boolean) => {
+    const ok = window.confirm(on
+      ? 'Switch bill payments LIVE?\n\nCustomers will be able to spend real wallet money on airtime and bills right away.'
+      : 'Switch bill payments OFF?\n\nCustomers will see "Soon" on every bill tile. Payments already made still finish or refund on their own.');
+    if (!ok) return;
+    setSwitching(true);
+    try {
+      const s = await billsAdminAPI.save({ enabled: on });
+      setSettings(s);
+      toast.success(on ? 'Bill payments are live.' : 'Bill payments are off. Customers see "Soon".');
+    } catch (e) { toast.error(apiError(e)); } finally { setSwitching(false); }
+  };
+
   if (loading) return <div className="py-16 flex justify-center"><Spinner /></div>;
   if (err || !settings) return <Card><div className="p-6 text-red-600">{err || 'Could not load bill settings.'}</div></Card>;
 
@@ -75,15 +90,27 @@ const BillSettings: React.FC = () => {
         <div className="ml-auto"><Button onClick={save} disabled={!dirty || saving}><Save className="w-4 h-4 mr-1.5 inline" />{saving ? 'Saving…' : 'Save changes'}</Button></div>
       </div>
 
-      {settings.enabled ? (
-        <div className="flex items-start gap-2 rounded-lg bg-green-50 text-green-800 p-3 text-sm"><CheckCircle2 className="w-4 h-4 mt-0.5" />
-          <span>Bill payments are <b>live</b> for customers. Limits for any-amount items: {money(settings.limits.min)} to {money(settings.limits.max)}.</span></div>
-      ) : (
-        <div className="flex items-start gap-2 rounded-lg bg-amber-50 text-amber-900 p-3 text-sm"><AlertTriangle className="w-4 h-4 mt-0.5" />
-          <span>Bill payments are <b>switched off</b>, so customers still see &ldquo;Soon&rdquo;. {settings.providerConfigured
-            ? 'To switch them on, set BILLS_ENABLED=true on the server after the sandbox checks.'
-            : 'The payment provider has no credentials on the server yet (FLUTTERWAVE_SECRET_KEY).'} You can prepare the fees below in the meantime.</span></div>
-      )}
+      <Card><div className="p-5 flex flex-wrap items-center gap-4">
+        <div className={`w-11 h-11 rounded-full flex items-center justify-center ${settings.enabled ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}><Power className="w-5 h-5" /></div>
+        <div className="flex-1 min-w-[220px]">
+          <div className="font-semibold flex items-center gap-2">
+            {settings.enabled ? <><CheckCircle2 className="w-4 h-4 text-green-600" /> Live for customers</> : <><AlertTriangle className="w-4 h-4 text-amber-600" /> Off: customers see &ldquo;Soon&rdquo;</>}
+          </div>
+          <p className="text-sm text-gray-500 mt-0.5">
+            {settings.envLocked
+              ? 'Locked off on the server (BILLS_ENABLED=false). Remove that setting in Render, then you can switch bills on here.'
+              : !settings.providerConfigured
+                ? 'The payment provider has no credentials on the server yet (FLUTTERWAVE_SECRET_KEY), so bills cannot go live.'
+                : settings.enabled
+                  ? `Customers can pay bills now. Limits for any-amount items: ${money(settings.limits.min)} to ${money(settings.limits.max)}. Switch off any time; no app update needed.`
+                  : 'Switch on when your sandbox checks pass. You can prepare services and fees below first. Services you leave unticked below show "Soon" even when bills are live.'}
+          </p>
+        </div>
+        <Button
+          onClick={() => flip(!settings.enabled)}
+          disabled={switching || (!settings.enabled && (settings.envLocked || !settings.providerConfigured))}
+        >{switching ? 'Please wait…' : settings.enabled ? 'Switch off' : 'Switch on'}</Button>
+      </div></Card>
 
       <Card><div className="p-5">
         <div className="flex items-center gap-3 mb-3">

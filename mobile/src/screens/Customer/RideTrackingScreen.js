@@ -1,4 +1,6 @@
 // mobile/src/screens/Customer/RideTrackingScreen.js
+import SearchingPulse from '../../components/SearchingPulse';
+import TripChatButton from '../../components/TripChatButton';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView,
@@ -238,6 +240,7 @@ export default function RideTrackingScreen({ route, navigation }) {
   const { t }            = useTranslation();
   const insets          = useSafeAreaInsets();
   const rideId          = route?.params?.rideId;
+  const [search, setSearch] = useState(null);   // { notified, total, step } from the server while a driver is being found
   const accentColor     = theme.accent;
   const accentFg        = theme.accentFg ?? (mode === 'dark' ? '#111111' : '#FFFFFF');
 
@@ -396,11 +399,14 @@ export default function RideTrackingScreen({ route, navigation }) {
       }
       Alert.alert(t('rideTracking.rideCancelledTitle'), t('rideTracking.rideCancelledBody'), [{ text: t('rideTracking.ok'), onPress: () => goHome(navigation) }]);
     };
+    const handleSearch = (d) => { if (!rideId || d?.rideId === rideId) setSearch({ notified: Number(d?.notified) || 0, total: Number(d?.total) || 0, step: Number(d?.step) || 0 }); };
+    socketService.on('ride:search_progress', handleSearch);
     socketService.on('ride:cancelled', handleCancelled);
     socketService.on('driver:location:update', handleDriverLoc);
     socketService.on('ride:tracking:ended', handleEnded);
     return () => {
       socketService.off('ride:status:update',     handleStatus);
+      socketService.off('ride:search_progress', handleSearch);
       socketService.off('ride:cancelled', handleCancelled);   // the SAME function, so it is actually removed
       socketService.off('driver:location:update', handleDriverLoc);
       socketService.off('ride:tracking:ended', handleEnded);
@@ -501,6 +507,11 @@ const handleCancel = () => {
     <View style={s.root}>
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
+      {['ACCEPTED', 'ARRIVED', 'IN_PROGRESS'].includes(ride?.status) && (
+        <TripChatButton kind="ride" tripId={ride?.id || rideId} counterpartName={ride?.driver?.firstName} navigation={navigation}
+          style={{ position: 'absolute', top: 120, right: 16, zIndex: 20 }} />
+      )}
+
       <MapView
         ref={mapRef}
         style={StyleSheet.absoluteFillObject}
@@ -597,12 +608,15 @@ const handleCancel = () => {
             <View style={s.headerRow}>
               <View style={{ flex: 1 }}>
                 <Text style={[s.statusTitle, { color: theme.foreground }]}>{t(statusCfg.labelKey)}</Text>
-                <Text style={[s.statusSub, { color: theme.hint }]}>{t(statusCfg.sublabelKey)}</Text>
+                <Text style={[s.statusSub, { color: theme.hint }]}>{status === 'REQUESTED' && search?.notified > 0
+                  ? t('tripSearch.asked', { count: search.notified, defaultValue: 'Asked {{count}} drivers near you. Waiting for a reply…' })
+                  : t(statusCfg.sublabelKey)}</Text>
                 <View style={{ marginTop: 12 }}>
                   {/* stageIndex replaces step prop to avoid Hermes crash */}
                   <StatusRail stageIndex={statusCfg.stageIndex} color={statusCfg.color} theme={theme} />
                 </View>
               </View>
+              {status === 'REQUESTED' ? <SearchingPulse step={search?.step || 0} color={statusCfg.color} /> : null}
               {['ACCEPTED', 'ARRIVED'].includes(status) && (
                 <ETACountdownRing etaMinutes={etaMinutesDisplay} color={statusCfg.color} />
               )}

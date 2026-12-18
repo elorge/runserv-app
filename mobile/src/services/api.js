@@ -123,6 +123,7 @@ export const rideAPI = {
   getActiveRide:         ()         => api.get('/rides/active'),
   getRideHistory:        (params)   => api.get('/rides/history', { params }),
   getRideById:           (id)       => api.get(`/rides/${id}`),
+  getDriversAround:      (params)   => api.get('/rides/drivers-around', { params }),   // light picture for the map: approx cars, no ids or prices
   acceptRide:            (id)       => api.put(`/rides/${id}/accept`),
   declineRide:           (id)       => api.put(`/rides/${id}/decline`),
   arrivedAtPickup:       (id)       => api.put(`/rides/${id}/arrived`),
@@ -331,6 +332,14 @@ export const billsAPI = {
   validate:    (data)                   => api.post('/bills/validate', data),
   pay:         (data, idempotencyKey)   => api.post('/bills/pay', data, { headers: { 'Idempotency-Key': idempotencyKey } }),
   getOrder:    (orderId)                => api.get(`/bills/orders/${encodeURIComponent(orderId)}`),
+};
+
+// TRIP CHAT  (driver <-> passenger, partner <-> sender). kind = 'ride' | 'delivery'. A 404 means chat is not live (or you are not on that trip).
+export const chatAPI = {
+  list:   (kind, tripId, after) => api.get(`/chat/${kind}/${encodeURIComponent(tripId)}/messages`, { params: after ? { after } : undefined }),
+  send:   (kind, tripId, data)  => api.post(`/chat/${kind}/${encodeURIComponent(tripId)}/messages`, data),
+  read:   (kind, tripId)        => api.post(`/chat/${kind}/${encodeURIComponent(tripId)}/read`),
+  report: (messageId, reason)   => api.post(`/chat/messages/${encodeURIComponent(messageId)}/report`, { reason }),
 };
 
 // ─────────────────────────────────────────────────────────────────────────────

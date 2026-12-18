@@ -20,6 +20,7 @@ const isTargetedAtOther = (notes, driverId) => {
 const REASONS = {
   DRIVER_DECLINED: 'Driver declined the request',
   DRIVER_TIMEOUT:  'Driver did not respond',
+  NO_DRIVER_FOUND: 'No driver was available nearby. Please try again.',
 };
 
 /**
@@ -27,11 +28,11 @@ const REASONS = {
  * Safe to call twice or from two places: only the call that wins the conditional update does anything.
  * @returns {{released:boolean, driverId?:string, customerId?:string}}
  */
-const releaseUnansweredRide = async ({ rideId, reason, io, log = console }) => {
+const releaseUnansweredRide = async ({ rideId, reason, io, log = console, allowOpen = false }) => {
   const ride = await prisma.ride.findUnique({ where: { id: rideId } });
   if (!ride || ride.status !== 'REQUESTED') return { released: false };
   const driverId = targetedDriverId(ride.notes);
-  if (!driverId) return { released: false };          // open requests are not handled here
+  if (!driverId && !allowOpen) return { released: false };   // open requests are only handled by the expiry job (allowOpen)
 
   const claimed = await prisma.ride.updateMany({
     where: { id: rideId, status: 'REQUESTED' },
@@ -57,18 +58,19 @@ const releaseUnansweredRide = async ({ rideId, reason, io, log = console }) => {
   }
 
   // The category the rider chose = the category of the driver they chose, so the list can reopen filtered.
-  const profile = await prisma.driverProfile
-    .findUnique({ where: { userId: driverId }, select: { vehicleType: true } }).catch(() => null);
+  const profile = driverId
+    ? await prisma.driverProfile.findUnique({ where: { userId: driverId }, select: { vehicleType: true } }).catch(() => null)
+    : null;
 
   io?.to(`user:${ride.customerId}`).emit('ride:cancelled', {
-    rideId, reason: REASONS[reason], declined: true, code: reason, vehicleType: profile?.vehicleType ?? null,
+    rideId, reason: REASONS[reason], declined: !!driverId, code: reason, vehicleType: profile?.vehicleType ?? null,
   });
   await notificationService.notify({
     userId:  ride.customerId,
-    title:   'Driver did not accept',
-    message: 'That driver is unavailable right now. Please choose another driver.',
+    title:   driverId ? 'Driver did not accept' : 'No driver found',
+    message: driverId ? 'That driver is unavailable right now. Please choose another driver.' : 'No driver was available nearby. Please try again in a moment.',
     type:    'ride_cancelled',
-    data:    { rideId, declined: true, code: reason },
+    data:    { rideId, declined: !!driverId, code: reason },
   }).catch(() => {});
 
   log.info?.(`[dispatch] ${reason} ride=${rideId} driver=${driverId}`);

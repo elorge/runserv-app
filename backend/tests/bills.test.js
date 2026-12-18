@@ -115,6 +115,60 @@ describe('availability', () => {
   });
 });
 
+describe('admin master switch (Live / Off)', () => {
+  test('never saved and BILLS_ENABLED unset: off', async () => {
+    const { svc } = load({ enabled: false });
+    delete process.env.BILLS_ENABLED;
+    await expect(svc.getCatalog(USER)).rejects.toMatchObject({ statusCode: 404, code: 'BILLS_UNAVAILABLE' });
+  });
+  test('admin can switch bills Live without any environment change', async () => {
+    const { svc } = load({ enabled: false });
+    delete process.env.BILLS_ENABLED;
+    const v = await svc.saveSettings('admin1', { enabled: true });
+    expect(v).toMatchObject({ enabled: true, switchedOn: true, envLocked: false });
+    expect((await svc.getCatalog(USER)).categories).toContain('AIRTIME');
+  });
+  test('admin can switch bills Off even though BILLS_ENABLED=true; paying and browsing stop at once', async () => {
+    const { svc } = load();
+    await svc.saveSettings('admin1', { enabled: false });
+    await expect(svc.getCatalog(USER)).rejects.toMatchObject({ statusCode: 404 });
+    await expect(svc.pay(USER, AIRTIME, KEY)).rejects.toMatchObject({ statusCode: 404, code: 'BILLS_UNAVAILABLE' });
+    expect(await svc.adminSettings()).toMatchObject({ enabled: false, switchedOn: false });
+  });
+  test('an order already paid for still settles and can be read while the switch is Off', async () => {
+    let state = { state: 'PENDING' };
+    const timeoutErr = () => Object.assign(new Error('timeout'), { statusCode: 502 });
+    const { svc, db } = load({ adapter: { pay: async () => { throw timeoutErr(); }, status: async () => state } });
+    const r = await svc.pay(USER, AIRTIME, KEY);
+    expect(db.orders[0].status).toBe('PROCESSING');
+    await svc.saveSettings('admin1', { enabled: false });
+    state = { state: 'COMPLETED', token: null };
+    await svc.reconcile(r.orderId);
+    expect(db.orders[0].status).toBe('COMPLETED');
+    expect((await svc.getOrder(USER, r.orderId)).status).toBe('COMPLETED');
+  });
+  test('BILLS_ENABLED=false on the server is a hard lock the admin cannot override', async () => {
+    const { svc, db } = load({ enabled: false });
+    await expect(svc.saveSettings('a', { enabled: true })).rejects.toThrow(/locked off/);
+    expect(db.settings).toBeUndefined();
+    expect(await svc.adminSettings()).toMatchObject({ enabled: false, envLocked: true });
+  });
+  test('cannot go Live when the provider has no credentials', async () => {
+    const { svc } = load({ adapter: { isConfigured: () => false } });
+    await expect(svc.saveSettings('a', { enabled: true })).rejects.toThrow(/not set up/);
+  });
+  test('the switch must be a real on/off value', async () => {
+    const { svc } = load();
+    await expect(svc.saveSettings('a', { enabled: 'yes' })).rejects.toMatchObject({ statusCode: 400 });
+  });
+  test('saving fees does not flip the switch', async () => {
+    const { svc, db } = load();
+    await svc.saveSettings('a', { enabled: false });
+    await svc.saveSettings('a', { fees: { AIRTIME: { flat: 5 } } });
+    expect(db.settings.enabled).toBe(false);
+  });
+});
+
 describe('catalog', () => {
   test('billers and items are neutral and carry composite item ids', async () => {
     const { svc } = load();

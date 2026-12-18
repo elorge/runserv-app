@@ -2720,3 +2720,32 @@ model BillOrder {
   @@index([userId, createdAt])
   @@index([status, updatedAt])
 }
+
+// In-app chat between the two people on one trip (ride: customer <-> driver, delivery: customer <-> partner).
+model TripMessage {
+  id        String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  kind      String // RIDE | DELIVERY
+  tripId    String
+  senderId  String
+  body      String
+  quickKey  String? // set when the message is a quick reply; the receiver sees it in their own language
+  clientId  String? // sent by the app so a retry never creates a duplicate
+  flagged   Boolean   @default(false) // looks like a phone number being shared
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  reports   TripMessageReport[]
+
+  @@unique([senderId, clientId])
+  @@index([kind, tripId, createdAt])
+}
+
+model TripMessageReport {
+  id         String      @id @default(dbgenerated("(gen_random_uuid())::text"))
+  messageId  String
+  reporterId String
+  reason     String?
+  createdAt  DateTime    @default(now())
+  message    TripMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, reporterId])
+}

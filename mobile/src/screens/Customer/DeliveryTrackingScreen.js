@@ -1,4 +1,5 @@
 // mobile/src/screens/Customer/DeliveryTrackingScreen.js
+import TripChatButton from '../../components/TripChatButton';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import HandoverCodeCard from '../../components/HandoverCodeCard';
 import {
@@ -430,6 +431,11 @@ try {
   return (
     <View style={s.root}>
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+
+      {['ASSIGNED', 'PICKED_UP', 'IN_TRANSIT'].includes(delivery?.status) && (
+        <TripChatButton kind="delivery" tripId={delivery?.id || deliveryId} counterpartName={delivery?.partner?.firstName} navigation={navigation}
+          style={{ position: 'absolute', top: 120, right: 16, zIndex: 20 }} />
+      )}
 
       <MapView
         ref={mapRef}

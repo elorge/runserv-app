@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme }          from '../../context/ThemeContext';
 import { useTranslation }    from 'react-i18next';
 import { supportAPI }        from '../../services/api';
+import { contentBottomPad } from '../../utils/layoutInsets';
 
 const { width, height } = Dimensions.get('window');
 
@@ -82,8 +83,7 @@ export default function SubmitTicketScreen({ navigation }) {
   // headerH already includes insets.top (applied as paddingTop in the header),
   // so we subtract it once here plus the bottom safe area.
   const EXTRA_BOTTOM = Platform.OS === 'android' ? 16 : 0;
-  const SCROLL_H     = height - headerH - insets.bottom - EXTRA_BOTTOM;
-
+  const tabClear = contentBottomPad(insets, 24); // content scrolls under the floating tab bar and clears it
   // KEY: KAV offset = header height only (header already sits below the status
   // bar, so we don't double-count insets.top the way the old code did).
   const kvoOffset = headerH + (Platform.OS === 'android' ? 24 : 0);
@@ -105,7 +105,7 @@ export default function SubmitTicketScreen({ navigation }) {
         pointerEvents="none"
       />
 
-      {/* ── Sticky header — measured for pixel-perfect SCROLL_H ── */}
+      {/* ── Sticky header — measured for pixel-perfect the scroll area ── */}
       <View
         style={[s.header, {
           paddingTop:        insets.top + 10,
@@ -131,12 +131,12 @@ export default function SubmitTicketScreen({ navigation }) {
            both iOS and Android calculate the scroll area correctly.
            The KAV lives inside so it only adjusts the scroll area, not the header. */}
       <KeyboardAvoidingView
-        style={{ height: SCROLL_H }}
+        style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={kvoOffset}
       >
         <ScrollView
-          contentContainerStyle={[s.scroll, { paddingBottom: insets.bottom + 40 }]}
+          contentContainerStyle={[s.scroll, { paddingBottom: tabClear }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"

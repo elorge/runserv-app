@@ -407,6 +407,24 @@ logger.info(`[Socket] ${socket.userName} (${socket.userId}) joined room user:${s
 
 const emitToUser          = (io, userId, event, data) => io?.to(`user:${userId}`).emit(event, data);
 const broadcastToDrivers  = (io, event, data)          => io?.to('drivers:online').emit(event, data);
+/**
+ * Tell only the drivers NEAR a pickup about a new request (radius is an admin setting; see radar.service). If the origin is unusable or
+ * the lookup fails, fall back to the old "every online driver" broadcast so a rider is never left without any dispatch.
+ */
+const broadcastToNearbyDrivers = async (io, event, data, origin = {}) => {
+  if (!io) return { mode: 'none', count: 0 };
+  const lat = Number(origin.lat), lng = Number(origin.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) { io.to('drivers:online').emit(event, data); return { mode: 'all', count: null }; }
+  try {
+    const ids = await require('./radar.service').driverIdsNear(lat, lng);
+    for (const id of ids) io.to(`user:${id}`).emit(event, data);
+    return { mode: 'nearby', count: ids.length };
+  } catch (err) {
+    logger.error(`[Socket] nearby broadcast failed, using all online drivers: ${err.message}`);
+    io.to('drivers:online').emit(event, data);
+    return { mode: 'fallback', count: null };
+  }
+};
 const broadcastToPartners = (io, event, data)          => io?.to('partners:online').emit(event, data);
 const emitToPartner       = (io, partnerId, event, data) => io?.to(`user:${partnerId}`).emit(event, data);
 /** Trip-specific location sharing stops: tell both people and the trip room that no more positions will arrive. */
@@ -423,6 +441,7 @@ module.exports = {
   initializeSocketHandlers,
   emitToUser,
   broadcastToDrivers,
+  broadcastToNearbyDrivers,
   broadcastToPartners,
   emitToPartner,
   getSocketId,

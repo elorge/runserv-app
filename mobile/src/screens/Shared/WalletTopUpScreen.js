@@ -23,6 +23,7 @@ import { useCountryConfig } from '../../context/CountryConfigContext';
 import { walletAPI } from '../../services/api';
 import { startTopUp, confirmTopUp, openCheckout, canTopUp } from '../../services/paymentGateway';
 import { BRAND } from '../../theme/theme';
+import { contentBottomPad } from '../../utils/layoutInsets';
 
 const { height } = Dimensions.get('window');
 const QUICK_AMOUNTS = [1000, 2000, 5000, 10000, 20000, 50000];
@@ -61,7 +62,7 @@ export default function WalletTopUpScreen({ navigation }) {
   const popA = useRef(new Animated.Value(0)).current;
 
   const HEADER_H = insets.top + 68;
-  const SCROLL_H = height - HEADER_H - insets.bottom;
+  const tabClear = contentBottomPad(insets, 24); // content scrolls under the floating tab bar and clears it
   const available = canTopUp(creditMethods);
   const amtNum = parseFloat(amount) || 0;
   const valid = amtNum >= limits.min && amtNum <= limits.max;
@@ -157,8 +158,8 @@ export default function WalletTopUpScreen({ navigation }) {
         </View>
       </View>
 
-      <View style={{ height: SCROLL_H }}>
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={st.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" bounces>
+      <View style={{ flex: 1 }}>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={[st.scroll, { paddingBottom: tabClear }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" bounces>
 
           {phase === 'enter' && (
             <>

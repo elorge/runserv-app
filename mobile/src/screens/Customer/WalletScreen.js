@@ -27,6 +27,7 @@ import ActivityList from '../../components/wallet/ActivityList';
 import { BillTiles, SoonSheet } from '../../components/wallet/BillTiles';
 import { BILL_CATEGORIES, BILL_SCREEN, parseCatalog, hasRoute } from '../../utils/billsCatalog';
 import { weekSpend, monthFlow, groupByDay, passCode, summaryRange, weekFromSummary } from '../../utils/walletInsights';
+import { contentBottomPad } from '../../utils/layoutInsets';
 
 const HIDE_KEY = 'wallet.balanceHidden';
 
@@ -64,8 +65,7 @@ export default function WalletScreen({ navigation }) {
   const TAB_H = 54;
   const EXTRA_BOTTOM = Platform.OS === 'android' ? 16 : 0;
   const HEADER_H = insets.top + 50;
-  const SCROLL_H = height - HEADER_H - TAB_H - insets.bottom - EXTRA_BOTTOM;
-
+  const tabClear = contentBottomPad(insets, 24); // content scrolls under the floating tab bar and clears it
   useEffect(() => {
     Animated.timing(enter, { toValue: 1, duration: 480, useNativeDriver: true }).start();
     AsyncStorage.getItem(HIDE_KEY).then((v) => { if (v === '1') setHidden(true); }).catch(() => {});
@@ -153,9 +153,9 @@ export default function WalletScreen({ navigation }) {
         </TouchableOpacity>
       </View>
 
-      <View style={{ height: SCROLL_H }}>
+      <View style={{ flex: 1 }}>
         <ScrollView
-          contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false} bounces overScrollMode="always"
+          contentContainerStyle={[s.scroll, { paddingBottom: tabClear }]} showsVerticalScrollIndicator={false} bounces overScrollMode="always"
           refreshControl={(
             <RefreshControl
               refreshing={refreshing} tintColor={theme.accent} colors={[theme.accent]}
