@@ -209,7 +209,7 @@ exports.sendTransactionHistory = async ({ to, subject, html }) => {
 
 /** Email-address verification link */
 exports.sendVerificationEmail = async (toEmail, firstName, verifyToken) => {
-  const appUrl = process.env.APP_URL ?? 'https://runserv.onrender.com';
+  const appUrl = process.env.APP_URL ?? 'https://api.runserv.org';
   const link   = `${appUrl}/api/auth/verify-email/${verifyToken}`;
 
   const html = `
@@ -252,7 +252,7 @@ exports.sendVerificationEmail = async (toEmail, firstName, verifyToken) => {
 
 /** Password reset link email */
 exports.sendPasswordResetEmail = async (toEmail, firstName, resetToken) => {
-  const appUrl = process.env.APP_URL ?? 'https://runserv.onrender.com';
+  const appUrl = process.env.APP_URL ?? 'https://api.runserv.org';
   const link   = `${appUrl}/api/auth/reset-password/${resetToken}`;
 
   const html = `
@@ -324,7 +324,7 @@ exports.sendPasswordResetEmail = async (toEmail, firstName, resetToken) => {
  */
 exports.sendDriverApprovedEmail = async (toEmail, firstName, { bonusAmount = 0, note = '', source = 'approval', password = null, currency = null } = {}) => {
   await _curFor(toEmail, currency);
-  const appUrl = process.env.APP_URL ?? 'https://runserv.onrender.com';
+  const appUrl = process.env.APP_URL ?? 'https://api.runserv.org';
   const isAdminCreated = source === 'admin_created';
 
   const bonusBlock = bonusAmount > 0 ? `
@@ -384,7 +384,7 @@ exports.sendDriverApprovedEmail = async (toEmail, firstName, { bonusAmount = 0, 
 
 /** Sent when an admin rejects a driver's document review. */
 exports.sendDriverRejectedEmail = async (toEmail, firstName, reason) => {
-  const appUrl = process.env.APP_URL ?? 'https://runserv.onrender.com';
+  const appUrl = process.env.APP_URL ?? 'https://api.runserv.org';
   const body = `
     ${pill('DOCUMENT REVIEW COMPLETE', '#fdecec', '#b3261e')}
     <h2 style="font-size:22px;font-weight:900;margin:0 0 10px;color:#111;">
@@ -434,7 +434,7 @@ exports.sendDriverRejectedEmail = async (toEmail, firstName, reason) => {
  */
 exports.sendPartnerApprovedEmail = async (toEmail, firstName, { bonusAmount = 0, note = '', source = 'approval', password = null, currency = null } = {}) => {
   await _curFor(toEmail, currency);
-  const appUrl = process.env.APP_URL ?? 'https://runserv.onrender.com';
+  const appUrl = process.env.APP_URL ?? 'https://api.runserv.org';
   const isAdminCreated = source === 'admin_created';
 
   const bonusBlock = bonusAmount > 0 ? `
@@ -494,7 +494,7 @@ exports.sendPartnerApprovedEmail = async (toEmail, firstName, { bonusAmount = 0,
 
 /** Sent when an admin rejects a delivery partner's document review. */
 exports.sendPartnerRejectedEmail = async (toEmail, firstName, reason) => {
-  const appUrl = process.env.APP_URL ?? 'https://runserv.onrender.com';
+  const appUrl = process.env.APP_URL ?? 'https://api.runserv.org';
   const body = `
     ${pill('DOCUMENT REVIEW COMPLETE', '#fdecec', '#b3261e')}
     <h2 style="font-size:22px;font-weight:900;margin:0 0 10px;color:#111;">
@@ -551,7 +551,7 @@ exports.sendPartnerRejectedEmail = async (toEmail, firstName, reason) => {
  */
 exports.sendBonusEmail = async (toEmail, firstName, { amount, withdrawable = false, description = '', currency = null } = {}) => {
   await _curFor(toEmail, currency);
-  const appUrl = process.env.APP_URL ?? 'https://runserv.onrender.com';
+  const appUrl = process.env.APP_URL ?? 'https://api.runserv.org';
   const badge  = withdrawable
     ? pill('WITHDRAWABLE BONUS', '#e8f0fe', '#1a56db')
     : pill('NON-WITHDRAWABLE BONUS', '#fff4e5', '#92400e');
@@ -617,7 +617,7 @@ const ROLE_LABELS = {
 };
 
 exports.sendAdminCreatedAccountEmail = async (toEmail, firstName, { role, password = null } = {}) => {
-  const appUrl    = process.env.APP_URL ?? 'https://runserv.onrender.com';
+  const appUrl    = process.env.APP_URL ?? 'https://api.runserv.org';
   const roleLabel = ROLE_LABELS[role] ?? role ?? 'Runserv';
   const isStaff   = ['SUPER_ADMIN', 'ADMIN', 'SUPPORT', 'MODERATOR'].includes(role);
 
@@ -668,7 +668,7 @@ const mask = (str, keep = 4) => {
 
 /** Sent when an admin suspends a user's account. */
 exports.sendAccountSuspendedEmail = async (toEmail, firstName, reason) => {
-  const appUrl = process.env.APP_URL ?? 'https://runserv.onrender.com';
+  const appUrl = process.env.APP_URL ?? 'https://api.runserv.org';
   const body = `
     ${pill('ACCOUNT SUSPENDED', '#fdecec', '#b3261e')}
     <h2 style="font-size:22px;font-weight:900;margin:0 0 10px;color:#111;">Your account has been suspended</h2>
@@ -709,7 +709,7 @@ exports.sendAccountSuspendedEmail = async (toEmail, firstName, reason) => {
 
 /** Sent when an admin reactivates a previously suspended user's account. */
 exports.sendAccountReactivatedEmail = async (toEmail, firstName) => {
-  const appUrl = process.env.APP_URL ?? 'https://runserv.onrender.com';
+  const appUrl = process.env.APP_URL ?? 'https://api.runserv.org';
   const body = `
     ${pill('ACCOUNT REACTIVATED', '#e8f8ee', '#0f7a3d')}
     <h2 style="font-size:22px;font-weight:900;margin:0 0 10px;color:#111;">Welcome back, ${firstName} 👋</h2>
@@ -777,7 +777,7 @@ exports.sendTicketReplyEmail = async (toEmail, firstName, { ticketNumber, messag
   const L      = (k) => tr(lang, k, { n: ticketNumber, name: escapeHtml(firstName) });
   const upper  = (k) => tr(lang, k).toLocaleUpperCase(lang);
   const dir    = isRtl(lang) ? ' dir="rtl" style="text-align:right;"' : '';
-  const appUrl = process.env.APP_URL ?? 'https://runserv.onrender.com';
+  const appUrl = process.env.APP_URL ?? 'https://api.runserv.org';
   const raw     = String(message || '');
   const preview = escapeHtml(raw.slice(0, 240));
   const body = `
@@ -809,7 +809,7 @@ exports.sendTicketResolvedEmail = async (toEmail, firstName, { ticketNumber, res
   const L      = (k) => tr(lang, k, { n: ticketNumber, name: escapeHtml(firstName) });
   const upper  = (k) => tr(lang, k).toLocaleUpperCase(lang);
   const dir    = isRtl(lang) ? ' dir="rtl" style="text-align:right;"' : '';
-  const appUrl = process.env.APP_URL ?? 'https://runserv.onrender.com';
+  const appUrl = process.env.APP_URL ?? 'https://api.runserv.org';
   const body = `
     <div${dir}>
     ${pill(upper('resolvedPill'), '#e8f8ee', '#0f7a3d')}
@@ -919,7 +919,7 @@ exports.sendWithdrawalApprovedEmail = async (toEmail, firstName, { amount, refer
 /** Sent when an admin declines a withdrawal request. */
 exports.sendWithdrawalRejectedEmail = async (toEmail, firstName, { amount, reference, reason, currency = null }) => {
   await _curFor(toEmail, currency);
-  const appUrl = process.env.APP_URL ?? 'https://runserv.onrender.com';
+  const appUrl = process.env.APP_URL ?? 'https://api.runserv.org';
   const body = `
     ${pill('WITHDRAWAL DECLINED', '#fdecec', '#b3261e')}
     <h2 style="font-size:22px;font-weight:900;margin:0 0 10px;color:#111;">
@@ -1161,7 +1161,7 @@ exports.sendTransferApprovedEmail = async (toEmail, firstName, { amount, recipie
 /** Sent to the RECIPIENT once a transfer is approved and their wallet is credited. */
 exports.sendMoneyReceivedEmail = async (toEmail, firstName, { amount, senderName, reference, note = '', currency = null }) => {
   await _curFor(toEmail, currency);
-  const appUrl = process.env.APP_URL ?? 'https://runserv.onrender.com';
+  const appUrl = process.env.APP_URL ?? 'https://api.runserv.org';
   const body = `
     ${pill('MONEY RECEIVED', '#e8f8ee', '#0f7a3d')}
     <h2 style="font-size:22px;font-weight:900;margin:0 0 10px;color:#111;">

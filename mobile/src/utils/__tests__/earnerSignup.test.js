@@ -8,6 +8,9 @@ const rider = { role: 'CUSTOMER', phone: '+2348012345678' };
 const base = { isDriverApp: true, roleAllowedHere: false };
 
 describe('which screen first (Google sign-up in the Driver app)', () => {
+  it('applying to drive still asks for a number while SMS is off (saved unverified)', () => {
+    expect(gateFor({ isDriverApp: true, roleAllowedHere: false, user: { role: 'CUSTOMER', phone: null }, phoneRequired: false })).toBe('phone');
+  });
   it('while SMS is off (phoneRequired false) a phone-less Google sign-up goes straight in', () => {
     expect(gateFor({ isDriverApp: false, roleAllowedHere: true, user: { role: 'CUSTOMER', phone: null }, phoneRequired: false })).toBe('ok');
   });

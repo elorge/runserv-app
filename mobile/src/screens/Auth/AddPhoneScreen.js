@@ -24,7 +24,12 @@ export default function AddPhoneScreen({ onClose } = {}) {
 
   const send = async () => {
     setBusy(true);
-    try { const r = await authAPI.requestPhone({ phone: phone.trim(), countryCode: user?.countryCode }); setSession(r.data); }
+    try {
+      const r = await authAPI.requestPhone({ phone: phone.trim(), countryCode: user?.countryCode });
+      // While SMS is off the server just saves the number (unverified): no code step.
+      if (r.data?.saved) { await updateUser({ phone: r.data.user.phone, phoneVerifiedAt: null }); if (onClose) onClose(); return; }
+      setSession(r.data);
+    }
     catch (e) { Alert.alert(t('ui.AddPhoneScreen.couldNotSendTheCode'), e?.response?.data?.message ?? e?.message ?? 'Check the number and try again.'); }
     finally { setBusy(false); }
   };

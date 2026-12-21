@@ -38,7 +38,9 @@ export const clearEarnerSignup = () => safe(() => AsyncStorage.multiRemove([ROLE
 export const gateFor = ({ user, isDriverApp, roleAllowedHere, pendingRole, phoneRequired = true }) => {
   if (!user) return 'ok';
   // phoneRequired comes from the server (false while SMS is off: the code could not be delivered, so the step is skipped).
-  if (phoneRequired && user.role === 'CUSTOMER' && !user.phone) return 'phone';
+  // Someone applying to drive or deliver (a rider account in the Driver app) must always give a number, even while SMS is off:
+  // the number is saved unverified and verified later, once SMS is on.
+  if ((phoneRequired || !roleAllowedHere) && user.role === 'CUSTOMER' && !user.phone) return 'phone';
   if (roleAllowedHere) return 'ok';
   if (isDriverApp && user.role === 'CUSTOMER') {
     if (pendingRole === undefined) return 'wait';

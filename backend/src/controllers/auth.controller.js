@@ -153,7 +153,10 @@ exports.register = async (req, res) => {
       process.env.ENABLE_OTP_DELIVERY    === 'true') {
     const method = process.env.OTP_DEFAULT_METHOD || 'SMS';
     const { code, tempToken } = await otpService.createOtp(user.id, 'REGISTER');
-    await otpService.sendOtp(user, code, method);
+    // If the email provider is down or misconfigured, do not fail the whole sign-up (the account already exists and the
+    // person could never register again with the same email): show the code screen, where "Resend code" retries.
+    try { await otpService.sendOtp(user, code, method); }
+    catch (sendErr) { console.error('[auth] Registration code could not be sent:', sendErr.message); }
 
     const maskedContact = method === 'EMAIL'
       ? otpService.maskEmail(user.email)
@@ -1020,6 +1023,13 @@ exports.requestPhoneVerification = async (req, res) => {
   const phone = normalizePhoneForStorage(req.body.phone, country);
   const taken = await prisma.user.findFirst({ where: { phone, id: { not: req.user.id } }, select: { id: true } });
   if (taken) throw new AppError('That phone number is already used by another account.', 400);
+
+  // SMS is off (email-only pilot): no code can be sent. Save the number as it is, NOT verified. It is verified later, when SMS is on
+  // (pop-up + admin reminder), so people can still apply to drive and be called.
+  if (String(process.env.ENABLE_SMS_DELIVERY).toLowerCase() !== 'true') {
+    const user = await prisma.user.update({ where: { id: req.user.id }, data: { phone, phoneVerifiedAt: null }, select: AUTH_USER_SELECT });
+    return res.status(200).json({ success: true, message: 'Phone number saved', data: { saved: true, user } });
+  }
 
   const { code, tempToken } = await otpService.createOtp(req.user.id, 'PHONE_VERIFY');
   await otpService.sendOtp({ ...req.user, phone }, code, 'SMS');
