@@ -134,7 +134,7 @@ exports.getPortalProfile = async (req, res) => {
   const company = {
     id: c.id, name: c.name, brandName: c.brandName, orgCode: c.orgCode, status: c.status, currency: c.currency, timezone: c.timezone,
     logoUrl: c.logoUrl, brandColor: c.brandColor, brandAccent: c.brandAccent, tagline: c.tagline, supportEmail: c.supportEmail,
-    weekendPolicy: c.weekendPolicy, requireTripPurpose: c.requireTripPurpose, allowDeliveries: c.allowDeliveries,
+    weekendPolicy: c.weekendPolicy, requireTripPurpose: c.requireTripPurpose, allowDeliveries: c.allowDeliveries, showNameToDrivers: c.showNameToDrivers,
     maxTripAmount: c.maxTripAmount, approvalThreshold: c.approvalThreshold,
     email: c.email, phone: c.phone, address: c.address, billingEmail: c.billingEmail,
     ...(seeBilling && { billingMode: c.billingMode, creditLimit: c.creditLimit, paymentTermsDays: c.paymentTermsDays, lowBalanceThreshold: c.lowBalanceThreshold, verificationStatus: c.verificationStatus }),
@@ -151,6 +151,7 @@ exports.updateSettings = async (req, res) => {
     ...(b.weekendPolicy && { weekendPolicy: b.weekendPolicy }),
     ...(b.requireTripPurpose !== undefined && { requireTripPurpose: b.requireTripPurpose }),
     ...(b.allowDeliveries !== undefined && { allowDeliveries: b.allowDeliveries }),
+    ...(b.showNameToDrivers !== undefined && { showNameToDrivers: b.showNameToDrivers === true }),
     ...('maxTripAmount' in b && { maxTripAmount: num(b.maxTripAmount) }),
     ...('approvalThreshold' in b && { approvalThreshold: num(b.approvalThreshold) }),
     ...(b.lowBalanceThreshold !== undefined && { lowBalanceThreshold: Number(b.lowBalanceThreshold) || 0 }),

@@ -1,4 +1,5 @@
 // mobile/src/screens/Shared/WithdrawalScreen.js
+import { HeaderBackdrop, headerBox, onHeader } from '../../components/ui/RunservKit';
 import React, { useState, useRef, useEffect } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, TextInput,
@@ -371,25 +372,23 @@ export default function WithdrawalScreen({ navigation }) {
 
   return (
     <View style={[s.root, { backgroundColor: theme.background }]}>
-      <StatusBar barStyle={mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={theme.background} />
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
       {/* ── Sticky header ──────────────────────────────────────────────────── */}
       <View style={[s.header, {
         paddingTop:        insets.top,
-        height:            HEADER_H,
-        backgroundColor:   theme.background,
-        borderBottomColor: theme.border,
-      }]}>
+        height:            HEADER_H, ...headerBox(),}]}>
+        <HeaderBackdrop />
         <TouchableOpacity
-          style={[s.backBtn, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}
+          style={[s.backBtn, onHeader.btn]}
           onPress={() => step > 1 ? setStep(p => p - 1) : navigation.goBack()}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
-          <Ionicons name="arrow-back" size={18} color={theme.foreground} />
+          <Ionicons name="arrow-back" size={18} color={onHeader.text} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
-          <Text style={[s.headerTitle, { color: theme.foreground }]}>{t('withdrawal.headerTitle')}</Text>
-          <Text style={[s.headerSub, { color: theme.hint }]}>
+          <Text style={[s.headerTitle, { color: onHeader.text }]}>{t('withdrawal.headerTitle')}</Text>
+          <Text style={[s.headerSub, { color: onHeader.sub }]}>
             {step === 1 ? t('withdrawal.stepEnterAmount') : step === 2 ? t('withdrawal.stepBankDetails') : t('withdrawal.stepConfirm')}
           </Text>
         </View>

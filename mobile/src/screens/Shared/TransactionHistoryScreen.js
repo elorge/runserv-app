@@ -11,6 +11,7 @@
 //   8. DatePickerModal — maxHeight on card prevents overflow when keyboard is up
 //   9. DatePickerModal — thicker border on input for better dark-theme visibility
 
+import { HeaderBackdrop, headerBox, onHeader } from '../../components/ui/RunservKit';
 import React, {
   useState, useEffect, useRef, useCallback, useMemo,
 } from 'react';
@@ -504,28 +505,29 @@ export default function TransactionHistoryScreen({ route, navigation }) {
 
   return (
     <View style={[s.root, { backgroundColor: theme.background }]}>
-      <StatusBar barStyle={mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={theme.background} />
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
       {/* ── Header ── */}
-      <View style={[s.header, { paddingTop: insets.top, height: HEADER_H, borderBottomColor: theme.border }]}>
+      <View style={[s.header, { paddingTop: insets.top, height: HEADER_H, borderBottomColor: theme.border, ...headerBox(),}]}>
+        <HeaderBackdrop />
         <TouchableOpacity
-          style={[s.backBtn, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}
+          style={[s.backBtn, onHeader.btn]}
           onPress={() => navigation.goBack()}
         >
-          <Ionicons name="arrow-back" size={18} color={theme.foreground} />
+          <Ionicons name="arrow-back" size={18} color={onHeader.text} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
-          <Text style={[s.headerTitle, { color: theme.foreground }]}>{tr('transactionHistory.headerTitle')}</Text>
-          <Text style={[s.headerSub, { color: theme.hint }]}>
+          <Text style={[s.headerTitle, { color: onHeader.text }]}>{tr('transactionHistory.headerTitle')}</Text>
+          <Text style={[s.headerSub, { color: onHeader.sub }]}>
             {tr('transactionHistory.countOf', { count: transactions.length, total })}
           </Text>
         </View>
         <TouchableOpacity
-          style={[s.headerBtn, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}
+          style={[s.headerBtn, onHeader.btn]}
           onPress={() => setShowEmailBox(v => !v)}
           activeOpacity={0.8}
         >
-          <Ionicons name="mail-outline" size={16} color={theme.foreground} />
+          <Ionicons name="mail-outline" size={16} color={onHeader.text} />
         </TouchableOpacity>
         <TouchableOpacity
           style={[s.headerBtn, { backgroundColor: accent, opacity: exporting ? 0.7 : 1 }]}
@@ -825,7 +827,7 @@ const s = StyleSheet.create({
   sumVal:         { fontSize: 14, fontWeight: '900' },
   sumDiv:         { width: 1 },
 
-  listCard:   { borderRadius: 16, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 8, marginBottom: 14 },
+  listCard:   { borderRadius: 20, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 8, marginBottom: 14 },
   center:     { alignItems: 'center', paddingVertical: 40, gap: 8 },
   centerTxt:  { fontSize: 13 },
   emptyTitle: { fontSize: 15, fontWeight: '700' },

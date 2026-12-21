@@ -46,7 +46,7 @@ export default function RequestsList({ navigation, kind, getProfile, fetchNearby
       <Text style={[s.title, { color: theme.foreground }]} accessibilityRole="header">{t('earnerHome.requestsTitle')}</Text>
       <FlatList
         data={selected ? list.requests.filter((r) => r.id !== selected.id) : list.requests}
-        ListHeaderComponent={kind === 'ride' && enabled ? (
+        ListHeaderComponent={enabled ? (
           <View>
             <RequestRadar requests={list.requests} selectedId={selectedId} onSelect={(id) => setSelectedId((cur) => (cur === id ? null : id))} theme={theme} />
             {selected ? (

@@ -1,4 +1,5 @@
 // mobile/src/screens/Shared/AppFeedbackScreen.js
+import { HeaderBackdrop, headerBox, onHeader } from '../../components/ui/RunservKit';
 import React, { useState, useRef, useEffect } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView,
@@ -95,7 +96,7 @@ export default function AppFeedbackScreen({ navigation }) {
   if (submitted) {
     return (
       <View style={[s.root, { backgroundColor: theme.background }]}>
-        <StatusBar barStyle={mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={theme.background} />
+        <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
         <View style={[s.ambientGlow, { backgroundColor: theme.accent }]} />
         <View style={s.successWrap}>
           <View style={[s.successIcon, { backgroundColor: theme.accent + '18', borderColor: theme.accent + '35' }]}>
@@ -123,14 +124,15 @@ export default function AppFeedbackScreen({ navigation }) {
     <View style={[s.root, { backgroundColor: theme.background }]}>
       <StatusBar barStyle={mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={theme.background} />
       <View style={[s.ambientGlow, { backgroundColor: theme.accent }]} />
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top + 66, ...headerBox() }}><HeaderBackdrop /></View>
 
       {/* Absolutely-positioned back button — sits above the scroll area */}
       <TouchableOpacity
-        style={[s.backBtn, { top: insets.top + 14, backgroundColor: theme.backgroundAlt + 'EE', borderColor: theme.border }]}
+        style={[s.backBtn, onHeader.btn, { top: insets.top + 14, zIndex: 5 }]}
         onPress={() => navigation.goBack()}
         activeOpacity={0.85}
       >
-        <Ionicons name="arrow-back" size={20} color={theme.foreground} />
+        <Ionicons name="arrow-back" size={20} color={onHeader.text} />
       </TouchableOpacity>
 
       {/* ── Bounded scroll container (key: explicit pixel height) ── */}

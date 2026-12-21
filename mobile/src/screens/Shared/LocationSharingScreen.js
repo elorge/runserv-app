@@ -4,6 +4,7 @@
 // offline and erases their stored position (blocked while a trip is in progress; the server says so with a code).
 //
 // Opened from the dashboards when going online needs consent, and from the "Location sharing" row on the dashboard.
+import { HeaderBackdrop, headerBox, onHeader } from '../../components/ui/RunservKit';
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, Alert, StatusBar } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -77,13 +78,14 @@ export default function LocationSharingScreen({ navigation }) {
   const granted = !!consent?.granted;
 
   return (
-    <View style={[s.root, { backgroundColor: theme.background, paddingTop: insets.top }]}>
-      <StatusBar barStyle={mode === 'dark' ? 'light-content' : 'dark-content'} />
-      <View style={s.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={[s.back, { backgroundColor: theme.pill, borderColor: theme.pillBorder }]} accessibilityLabel={t('common.back', { defaultValue: 'Back' })}>
-          <Ionicons name="chevron-back" size={20} color={theme.foreground} />
+    <View style={[s.root, { backgroundColor: theme.background }]}>
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+      <View style={[s.header, { paddingTop: insets.top + 10, ...headerBox() }]}>
+        <HeaderBackdrop />
+        <TouchableOpacity onPress={() => navigation.goBack()} style={[s.back, onHeader.btn]} accessibilityLabel={t('common.back', { defaultValue: 'Back' })}>
+          <Ionicons name="chevron-back" size={20} color={onHeader.text} />
         </TouchableOpacity>
-        <Text style={[s.h1, { color: theme.foreground }]}>{t('locationSharing.title')}</Text>
+        <Text style={[s.h1, { color: onHeader.text }]}>{t('locationSharing.title')}</Text>
         <View style={{ width: 40 }} />
       </View>
 

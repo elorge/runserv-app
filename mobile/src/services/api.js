@@ -1,4 +1,5 @@
 // mobile/src/services/api.js
+import { emitMaintenanceHit, isMaintenanceError } from '../utils/maintenanceBus';
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_BASE_URL } from '../config/constants';
@@ -72,6 +73,8 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response.data,
   async (error) => {
+    // Platform maintenance: tell the app so it can cover every screen with the maintenance page.
+    if (isMaintenanceError(error)) emitMaintenanceHit({ message: error.response.data.message, endsAt: error.response.data.endsAt });
     if (shouldForceLogout(error)) {
       await AsyncStorage.multiRemove(['authToken', 'user']).catch(() => {});
       const reason = error.response?.data?.code ?? 'session_expired';
@@ -381,6 +384,7 @@ export const supportAPI = {
 export const settingsAPI = {
   getContactSettings: () => api.get('/status/contact'),
   getLegalContent:    () => api.get('/status/legal'),
+  getSignupConfig:    () => api.get('/status/signup'),
 };
 
 // ─────────────────────────────────────────────────────────────────────────────

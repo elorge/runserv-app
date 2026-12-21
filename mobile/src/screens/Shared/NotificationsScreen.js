@@ -1,4 +1,5 @@
 // mobile/src/screens/Shared/NotificationsScreen.js
+import { HeaderBackdrop, headerBox, onHeader, cardShadow } from '../../components/ui/RunservKit';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, FlatList,
@@ -96,8 +97,7 @@ const NotificationCard = ({ item, onPress, onDelete, theme }) => {
           {
             backgroundColor: item.isRead ? theme.backgroundAlt : cfg.color + '0D',
             borderColor:     item.isRead ? theme.border        : cfg.color + '40',
-            borderLeftColor: cfg.color,
-            borderLeftWidth: 3,
+            ...cardShadow,
           },
         ]}
         onPress={handlePress}
@@ -179,7 +179,7 @@ const NotificationCard = ({ item, onPress, onDelete, theme }) => {
 };
 
 const nc = StyleSheet.create({
-  card:      { flexDirection: 'row', alignItems: 'flex-start', borderRadius: 16, borderWidth: 1, padding: 14, marginBottom: 10, gap: 12 },
+  card:      { flexDirection: 'row', alignItems: 'flex-start', borderRadius: 20, borderWidth: 1, padding: 14, marginBottom: 10, gap: 12 },
   unreadDot: { position: 'absolute', top: 14, right: 42, width: 7, height: 7, borderRadius: 4 },
   iconWrap:  { width: 40, height: 40, borderRadius: 12, justifyContent: 'center', alignItems: 'center', flexShrink: 0, marginTop: 2 },
   titleRow:  { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4, gap: 8 },
@@ -352,7 +352,7 @@ export default function NotificationsScreen({ navigation }) {
 
   return (
     <View style={[s.root, { backgroundColor: theme.background }]}>
-      <StatusBar barStyle={mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={theme.background} />
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
       {/* KEY: single onLayout wrapper measures header + filter row together.
            This gives us one accurate topH value for the scroll area — no SafeAreaView
@@ -362,42 +362,42 @@ export default function NotificationsScreen({ navigation }) {
         {/* ── Sticky header ──────────────────────────────────────────────── */}
         <View style={[s.header, {
           paddingTop:        insets.top + 14,
-          borderBottomColor: theme.border,
-          backgroundColor:   theme.background,
+          ...headerBox(user?.role),
         }]}>
+          <HeaderBackdrop role={user?.role} />
           <TouchableOpacity
-            style={[s.backBtn, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}
+            style={[s.backBtn, onHeader.btn]}
             onPress={() => navigation.goBack()}
             activeOpacity={0.85}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <Ionicons name="arrow-back" size={18} color={theme.foreground} />
+            <Ionicons name="arrow-back" size={18} color={onHeader.text} />
           </TouchableOpacity>
 
           <View style={{ flex: 1 }}>
-            <Text style={[s.headerTitle, { color: theme.foreground }]}>{t('notifications.headerTitle')}</Text>
+            <Text style={[s.headerTitle, { color: onHeader.text }]}>{t('notifications.headerTitle')}</Text>
             {unreadCount > 0 && (
-              <Text style={[s.headerSub, { color: theme.hint }]}>{t('notifications.unreadCount', { count: unreadCount })}</Text>
+              <Text style={[s.headerSub, { color: onHeader.sub }]}>{t('notifications.unreadCount', { count: unreadCount })}</Text>
             )}
           </View>
 
           <View style={s.headerActions}>
             {unreadCount > 0 && (
               <TouchableOpacity
-                style={[s.actionBtn, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}
+                style={[s.actionBtn, onHeader.btn]}
                 onPress={handleMarkAllRead}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                <Ionicons name="checkmark-done-outline" size={16} color={theme.foreground} />
+                <Ionicons name="checkmark-done-outline" size={16} color={onHeader.text} />
               </TouchableOpacity>
             )}
             {notifications.length > 0 && (
               <TouchableOpacity
-                style={[s.actionBtn, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}
+                style={[s.actionBtn, onHeader.btn]}
                 onPress={handleClearAll}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                <Ionicons name="trash-outline" size={16} color="#E05555" />
+                <Ionicons name="trash-outline" size={16} color="#FFD6D6" />
               </TouchableOpacity>
             )}
           </View>

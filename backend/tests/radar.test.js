@@ -177,3 +177,35 @@ describe('radar bearing', () => {
     expect(out[0].pickupBearingDeg).toBe(0);
   });
 });
+
+describe('courier waiting parcels', () => {
+  const parcel = (id, dKm, extra = {}) => ({ id, status: 'PENDING', customerId: 'c' + id, pickupLat: HERE.lat + km(dKm), pickupLng: HERE.lng, requestedAt: new Date(), customer: { firstName: 'Ada', lastName: 'Okafor', profileImage: null }, ...extra });
+  const loadD = (rows) => { const l = load(); l.prisma.delivery = { findMany: jest.fn(async () => rows) }; return l; };
+  test('only nearby parcels, nearest first, with distance, minutes and bearing; no last name', async () => {
+    const { radar } = loadD([parcel('1', 6), parcel('2', 1), parcel('3', 40)]);
+    const out = await radar.nearbyDeliveries({ partnerId: 'p', ...HERE });
+    expect(out.map((d) => d.id)).toEqual(['2', '1']);
+    expect(out[0]).toMatchObject({ pickupBearingDeg: 0 });
+    expect(out[0].pickupEtaMin).toBeGreaterThanOrEqual(1);
+    expect(out[0].customer).toEqual({ firstName: 'Ada', lastName: 'O.', profileImage: null });
+  });
+  test('the query skips the courier\'s own parcels', async () => {
+    const l = loadD([]);
+    await l.radar.nearbyDeliveries({ partnerId: 'p', ...HERE });
+    expect(l.prisma.delivery.findMany.mock.calls[0][0].where.customerId).toEqual({ not: 'p' });
+  });
+});
+
+describe('what a courier / driver may see before accepting', () => {
+  const radar = () => load().radar;
+  test('publicDelivery strips contacts, recipient data, hand-over code material and sender id', () => {
+    const d = { id: 'd1', pickupAddress: 'A', dropoffAddress: 'B', estimatedFee: 1000, pickupContact: '0803', dropoffContact: '0805', recipientName: 'Bola', recipientEmail: 'b@x.com',
+      podCodeHash: 'h', podCodeNonce: 'n', notes: 'gate code 1234', customerId: 'u1', companyId: 'c1', packageValue: 90000 };
+    const out = radar().publicDelivery(d);
+    expect(out).toEqual({ id: 'd1', pickupAddress: 'A', dropoffAddress: 'B', estimatedFee: 1000 });
+  });
+  test('publicRide strips rider id, company id, promo and internal notes', () => {
+    const out = radar().publicRide({ id: 'r1', customerId: 'u1', companyId: 'c1', promoCode: 'X', notes: 'dispatch:marker', estimatedFare: 2000 });
+    expect(out).toEqual({ id: 'r1', estimatedFare: 2000 });
+  });
+});

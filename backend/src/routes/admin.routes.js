@@ -122,6 +122,9 @@ router.post('/users/create-admin',
 router.use('/demo-requests', authorize('ADMIN', 'SUPER_ADMIN', 'SUPPORT'), globalStaff, require('./demo.routes').staffRouter);
 // A Super Admin clears a colleague's lost authenticator device (they enrol again at next sign-in).
 router.post('/users/:id/mfa/reset', authorize('SUPER_ADMIN'), param('id').isUUID(), validate, require('../controllers/auth.controller').mfaReset);
+// Ask everyone whose phone number is not verified to verify it (needs SMS on). Registered before /users/:id.
+router.get('/users/phone-unverified/summary', authorize('ADMIN', 'SUPER_ADMIN'), denyScoped, require('../controllers/phoneReminder.controller').summary);
+router.post('/users/phone-unverified/remind', authorize('ADMIN', 'SUPER_ADMIN'), denyScoped, require('../controllers/phoneReminder.controller').remind);
 router.get('/users/:id',
   param('id').isUUID(),
   validate,

@@ -8,6 +8,7 @@
 //   enter  – amount + quick picks + a receipt-style summary
 //   waiting – the secure checkout is open; we confirm automatically the moment the customer comes back
 //   done   – "₦5,000 added"
+import { HeaderBackdrop, headerBox, onHeader } from '../../components/ui/RunservKit';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView, StatusBar, Animated,
@@ -140,18 +141,19 @@ export default function WalletTopUpScreen({ navigation }) {
 
   return (
     <View style={[st.root, { backgroundColor: theme.background }]}>
-      <StatusBar barStyle={mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={theme.background} />
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
-      <View style={[st.header, { paddingTop: insets.top, height: HEADER_H, backgroundColor: theme.background, borderBottomColor: theme.border }]}>
+      <View style={[st.header, { paddingTop: insets.top, height: HEADER_H, ...headerBox() }]}>
+        <HeaderBackdrop />
         <TouchableOpacity
-          style={[st.backBtn, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}
+          style={[st.backBtn, onHeader.btn]}
           onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel={t('common.back', { defaultValue: 'Back' })}
         >
-          <Ionicons name="arrow-back" size={18} color={theme.foreground} />
+          <Ionicons name="arrow-back" size={18} color={onHeader.text} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
-          <Text style={[st.headerTitle, { color: theme.foreground }]}>{t('walletTopUp.headerTitle')}</Text>
-          <Text style={[st.headerSub, { color: theme.hint }]}>{t('walletTopUp.headerSub')}</Text>
+          <Text style={[st.headerTitle, { color: onHeader.text }]}>{t('walletTopUp.headerTitle')}</Text>
+          <Text style={[st.headerSub, { color: onHeader.sub }]}>{t('walletTopUp.headerSub')}</Text>
         </View>
         <View style={[st.lock, { backgroundColor: green + '1A' }]}>
           <Ionicons name="shield-checkmark" size={18} color={green} />

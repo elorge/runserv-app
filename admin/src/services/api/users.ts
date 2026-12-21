@@ -91,3 +91,9 @@ export const usersAPI = {
     return response.data;
   },
 };
+// "Verify your phone number" reminders (needs SMS on). Staff only; global admins.
+export interface PhoneReminderSummary { smsOn: boolean; unverified: number; withPhone: number; withoutPhone: number; lastSentAt: string | null; lastCount: number; nextAllowedAt: string | null }
+export const phoneReminderAPI = {
+  summary: () => api.get('/admin/users/phone-unverified/summary').then((r: any) => r.data.data as PhoneReminderSummary),
+  remind:  () => api.post('/admin/users/phone-unverified/remind').then((r: any) => r.data.data as { sent: number }),
+};

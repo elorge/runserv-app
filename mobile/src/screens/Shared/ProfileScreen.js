@@ -18,6 +18,8 @@ import { useBiometric } from '../../hooks/useBiometric';
 
 import i18n from '../../i18n';
 import { contentBottomPad } from '../../utils/layoutInsets';
+import { HeroHeader, StatCard, Group, Row, TrendIncome, lookFor } from '../../components/ui/RunservKit';
+import { normalizeTrips, dailySeries, earnerCode } from '../../utils/earningsInsights';
 const { width, height } = Dimensions.get('window');
 
 // labelKey → i18n key (shared with the registration screen so both always read
@@ -69,33 +71,10 @@ const ir = StyleSheet.create({
   value: { fontSize: 14, fontWeight: '500' },
 });
 
-// ─── MenuItem ─────────────────────────────────────────────────────────────────
-const MenuItem = ({ icon, label, onPress, danger, value, theme, last }) => {
-  const color = danger ? '#E05555' : theme.foreground;
-  return (
-    <TouchableOpacity
-      style={[mi.item, !last && { borderBottomWidth: 1, borderBottomColor: theme.border }]}
-      onPress={onPress}
-      activeOpacity={0.65}
-    >
-      <View style={[mi.iconWrap, { backgroundColor: (danger ? '#E05555' : theme.accent) + '14' }]}>
-        <Ionicons name={icon} size={17} color={danger ? '#E05555' : theme.accent} />
-      </View>
-      <Text style={[mi.label, { color }]}>{label}</Text>
-      <View style={mi.right}>
-        {value && <Text style={[mi.value, { color: theme.muted }]}>{value}</Text>}
-        <Ionicons name="chevron-forward" size={15} color={theme.hint} />
-      </View>
-    </TouchableOpacity>
-  );
-};
-const mi = StyleSheet.create({
-  item:    { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
-  iconWrap:{ width: 36, height: 36, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
-  label:   { flex: 1, fontSize: 14, fontWeight: '500' },
-  right:   { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  value:   { fontSize: 13, fontWeight: '600' },
-});
+// ─── MenuItem (the shared Runserv row: coloured icon tile, label, chevron) ───
+const MenuItem = ({ icon, label, onPress, danger, value, theme, last }) => (
+  <Row icon={icon} label={label} onPress={onPress} danger={danger} value={value} theme={theme} last={last} tint={theme.accent} />
+);
 
 // ─── ToggleRow ─────────────────────────────────────────────────────────────────
 const ToggleRow = ({ icon, label, sublabel, value, onValueChange, theme, last, loading }) => (
@@ -144,16 +123,7 @@ const db = StyleSheet.create({
 });
 
 // ─── Section ──────────────────────────────────────────────────────────────────
-const Section = ({ title, children, theme }) => (
-  <View style={[sec.wrap, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}>
-    {title && <Text style={[sec.title, { color: theme.hint }]}>{title}</Text>}
-    {children}
-  </View>
-);
-const sec = StyleSheet.create({
-  wrap:  { borderRadius: 16, borderWidth: 1, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4, marginBottom: 14 },
-  title: { fontSize: 10, fontWeight: '700', letterSpacing: 3, marginBottom: 6 },
-});
+const Section = ({ title, children, theme }) => <Group title={title} theme={theme}>{children}</Group>;
 
 // ─── MethodModal ─────────────────────────────────────────────────────────────
 const MethodModal = ({ visible, onSelect, onDismiss, theme }) => (
@@ -317,6 +287,7 @@ export default function ProfileScreen({ navigation }) {
   const [stats,   setStats]   = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [week,    setWeek]    = useState(null);   // last 7 days of earnings for the Trend income chart (driver / courier)
 
   const [twoFaEnabled,    setTwoFaEnabled]    = useState(user?.twoFactorEnabled ?? false);
   const [twoFaMethod,     setTwoFaMethod]     = useState(user?.twoFactorMethod  ?? 'SMS');
@@ -389,9 +360,12 @@ export default function ProfileScreen({ navigation }) {
       const promises = [userAPI.getStats()];
       if (role === 'DRIVER')           promises.push(driverAPI.getProfile());
       if (role === 'DELIVERY_PARTNER') promises.push(partnerAPI.getProfile());
+      if (role === 'DRIVER')           promises.push(driverAPI.getEarnings({ period: 'week' }));
+      if (role === 'DELIVERY_PARTNER') promises.push(partnerAPI.getEarnings({ period: 'week' }));
       const results = await Promise.allSettled(promises);
       if (results[0].status === 'fulfilled') setStats(results[0].value?.data);
       if (results[1]?.status === 'fulfilled') setProfile(results[1].value?.data);
+      if (results[2]?.status === 'fulfilled') setWeek(dailySeries(normalizeTrips(results[2].value?.data, role === 'DRIVER' ? 'driver' : 'courier')));
     } catch {}
     finally { setLoading(false); }
   };
@@ -480,124 +454,55 @@ export default function ProfileScreen({ navigation }) {
 
   return (
     <View style={[s.root, { backgroundColor: theme.background }]}>
-      <StatusBar barStyle={mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={theme.background} />
-      <View style={[s.ambientGlow, { backgroundColor: theme.accent }]} />
-
-      {/* ── Sticky header ── */}
-      <View style={[
-        s.header,
-        {
-          paddingTop:        insets.top,
-          height:            HEADER_H,
-          backgroundColor:   theme.background,
-          borderBottomColor: theme.border,
-        },
-      ]}>
-        <TouchableOpacity
-          style={[s.backBtn, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}
-          onPress={handleBack}
-          activeOpacity={0.75}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <Ionicons name="arrow-back" size={20} color={theme.foreground} />
-        </TouchableOpacity>
-        <Text style={[s.headerTitle, { color: theme.foreground }]}>{t('ui.ProfileScreen.profile')}</Text>
-        <View style={s.headerSpacer} />
-      </View>
-
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+      {/* ── Scroll: branded hero, floating stats, then the groups ── */}
       <View style={{ flex: 1 }}>
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={[s.scroll, { paddingBottom: tabClear }]}
+          contentContainerStyle={{ paddingBottom: tabClear }}
           keyboardShouldPersistTaps="handled"
           bounces
           overScrollMode="always"
         >
           <Animated.View style={{ opacity: fadeA }}>
+            <HeroHeader
+              role={role} user={user} topInset={insets.top}
+              title={t('ui.ProfileScreen.profile').toUpperCase()}
+              roleLabel={t(meta.labelKey)} roleIcon={meta.icon}
+              verified={showApprovalBadge ? (isApproved && !isRejected) : !!user?.isVerified}
+              verifiedLabel={showApprovalBadge && !loading
+                ? (isRejected ? 'Application Not Approved' : isApproved ? `Verified ${role === 'DRIVER' ? 'Driver' : 'Courier'}` : 'Pending Approval')
+                : (user?.isVerified ? 'Verified Account' : 'Pending Email Verification')}
+              idLabel={`ID · ${earnerCode(user?.id)}`}
+              onBack={canGoBack ? handleBack : undefined}
+              onEdit={() => navigation.navigate('EditProfile')}
+            />
 
-            {/* ── Hero ── */}
-            <View style={s.hero}>
-              <Avatar user={user} theme={theme} />
-              <Text style={[s.name, { color: theme.foreground }]}>
-                {user?.firstName} {user?.lastName}
-              </Text>
-              <View style={[s.rolePill, { backgroundColor: theme.accent + '14', borderColor: theme.accent + '30' }]}>
-                <Ionicons name={meta.icon} size={13} color={theme.accent} />
-                <Text style={[s.roleLabel, { color: theme.accent }]}>{t(meta.labelKey)}</Text>
-              </View>
-              <View style={s.verifiedRow}>
-                <Ionicons
-                  name={user?.isVerified ? 'shield-checkmark-outline' : 'shield-outline'}
-                  size={13}
-                  color={user?.isVerified ? theme.accent : theme.hint}
-                />
-                <Text style={[s.verifiedTxt, { color: user?.isVerified ? theme.accent : theme.hint }]}>
-                  {user?.isVerified ? 'Verified Account' : 'Pending Email Verification'}
-                </Text>
-              </View>
-              {showApprovalBadge && !loading && (
-                <View style={[s.approvalBadge, {
-                  backgroundColor: isRejected ? '#E0555518' : isApproved ? theme.accent + '18' : theme.backgroundAlt,
-                  borderColor:     isRejected ? '#E05555'   : isApproved ? theme.accent         : theme.border,
-                }]}>
-                  <Ionicons
-                    name={isRejected ? 'close-circle-outline' : isApproved ? 'shield-checkmark-outline' : 'time-outline'}
-                    size={13}
-                    color={isRejected ? '#E05555' : isApproved ? theme.accent : theme.hint}
-                  />
-                  <Text style={[s.approvalBadgeTxt, { color: isRejected ? '#E05555' : isApproved ? theme.accent : theme.hint }]}>
-                    {isRejected ? 'Application Not Approved' : isApproved ? `Verified ${role === 'DRIVER' ? 'Driver' : 'Courier'}` : 'Pending Approval'}
-                  </Text>
-                </View>
-              )}
-            </View>
-
-            {/* Stats strip */}
             {loading ? (
-              <ActivityIndicator color={theme.accent} style={{ marginBottom: 20 }} />
+              <ActivityIndicator color={theme.accent} style={{ marginTop: 24, marginBottom: 20 }} />
             ) : (
-              <View style={[s.statsStrip, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}>
-                {role === 'CUSTOMER' && (
-                  <>
-                    <View style={s.stripItem}>
-                      <Text style={[s.stripVal, { color: theme.foreground }]}>{stats?.totalRides ?? 0}</Text>
-                      <Text style={[s.stripLbl, { color: theme.hint }]}>{t('ui.ProfileScreen.rides')}</Text>
-                    </View>
-                    <View style={[s.stripDivider, { backgroundColor: theme.border }]} />
-                    <View style={s.stripItem}>
-                      <Text style={[s.stripVal, { color: theme.foreground }]}>{stats?.totalDeliveries ?? 0}</Text>
-                      <Text style={[s.stripLbl, { color: theme.hint }]}>{t('ui.ProfileScreen.packages')}</Text>
-                    </View>
-                    <View style={[s.stripDivider, { backgroundColor: theme.border }]} />
-                    {/* Tapping the wallet balance strip also jumps to the wallet tab */}
-                    <TouchableOpacity style={s.stripItem} onPress={handleWalletOrEarningsPress} activeOpacity={0.7}>
-                      <Text style={[s.stripVal, { color: theme.foreground }]}>{formatMoney(stats?.walletBalance ?? 0)}</Text>
-                      <Text style={[s.stripLbl, { color: theme.hint }]}>{t('ui.ProfileScreen.wallet')}</Text>
-                    </TouchableOpacity>
-                  </>
-                )}
-                {isProviderRole && (
-                  <>
-                    <View style={s.stripItem}>
-                      <Text style={[s.stripVal, { color: theme.foreground }]}>
-                        {role === 'DRIVER' ? (stats?.completedRides ?? 0) : (stats?.completedDeliveries ?? 0)}
-                      </Text>
-                      <Text style={[s.stripLbl, { color: theme.hint }]}>{role === 'DRIVER' ? 'Rides' : 'Deliveries'}</Text>
-                    </View>
-                    <View style={[s.stripDivider, { backgroundColor: theme.border }]} />
-                    <View style={s.stripItem}>
-                      <Text style={[s.stripVal, { color: theme.foreground }]}>{Number(stats?.rating ?? 0).toFixed(1)} ⭐</Text>
-                      <Text style={[s.stripLbl, { color: theme.hint }]}>{t('ui.ProfileScreen.rating')}</Text>
-                    </View>
-                    <View style={[s.stripDivider, { backgroundColor: theme.border }]} />
-                    {/* Tapping earnings strip jumps to the earnings tab */}
-                    <TouchableOpacity style={s.stripItem} onPress={handleWalletOrEarningsPress} activeOpacity={0.7}>
-                      <Text style={[s.stripVal, { color: theme.foreground }]}>{formatMoney(stats?.totalEarnings ?? 0)}</Text>
-                      <Text style={[s.stripLbl, { color: theme.hint }]}>{t('ui.ProfileScreen.earned')}</Text>
-                    </TouchableOpacity>
-                  </>
-                )}
-              </View>
+              <StatCard theme={theme} accent={lookFor(role).accent} items={role === 'CUSTOMER' ? [
+                { icon: 'car-outline',    value: String(stats?.totalRides ?? 0),       label: t('ui.ProfileScreen.rides') },
+                { icon: 'cube-outline',   value: String(stats?.totalDeliveries ?? 0),  label: t('ui.ProfileScreen.packages') },
+                { icon: 'wallet-outline', value: formatMoney(stats?.walletBalance ?? 0), label: t('ui.ProfileScreen.wallet'), onPress: handleWalletOrEarningsPress },
+              ] : [
+                { icon: role === 'DRIVER' ? 'car-outline' : 'cube-outline', value: String(role === 'DRIVER' ? (stats?.completedRides ?? 0) : (stats?.completedDeliveries ?? 0)), label: role === 'DRIVER' ? 'Rides' : 'Deliveries' },
+                { icon: 'star', color: '#FFC21A', value: Number(stats?.rating ?? 0).toFixed(1), label: t('ui.ProfileScreen.rating') },
+                { icon: 'cash-outline', value: formatMoney(stats?.totalEarnings ?? 0), label: t('ui.ProfileScreen.earned'), onPress: handleWalletOrEarningsPress },
+              ]} />
+            )}
+
+            <View style={{ paddingHorizontal: 16 }}>
+            {/* Trend income: the earnings graph (driver / courier); tap to open the full Earnings screen */}
+            {isProviderRole && !loading && week && (
+              <TrendIncome
+                days={week.days} total={week.total} accent={lookFor(role).accent} theme={theme}
+                title={t('profile.trendIncome', { defaultValue: 'Trend income' })}
+                subtitle={t('profile.last7Days', { defaultValue: 'Last 7 days · what you take home' })}
+                empty={t('profile.trendEmpty', { defaultValue: 'No earnings in the last 7 days yet.' })}
+                dayLetter={(d) => d.toLocaleDateString(i18n.language || 'en', { weekday: 'narrow' })}
+                formatMoney={formatMoney} onPress={handleWalletOrEarningsPress}
+              />
             )}
 
             {/* Rating breakdown (driver / partner only) */}
@@ -802,6 +707,7 @@ export default function ProfileScreen({ navigation }) {
 
             <Text style={[s.version, { color: theme.hint }]}>Runserv v1.0.0</Text>
             <PoweredBy />
+            </View>
           </Animated.View>
         </ScrollView>
       </View>

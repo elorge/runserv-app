@@ -1,4 +1,5 @@
 // mobile/src/screens/Shared/TransferScreen.js
+import { HeaderBackdrop, headerBox, onHeader } from '../../components/ui/RunservKit';
 import React, { useState, useRef, useCallback } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, TextInput,
@@ -152,18 +153,20 @@ export default function TransferScreen({ navigation }) {
 
       {/* ── Header — measure its height so KVO offset is exact ── */}
       <View
-        style={[s.header, { borderBottomColor: theme.border }]}
+        style={[s.header, { borderBottomColor: theme.border, ...headerBox(),
+        }]}
         onLayout={e => setHeaderH(e.nativeEvent.layout.height)}
       >
+        <HeaderBackdrop />
         <TouchableOpacity
-          style={[s.backBtn, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}
+          style={[s.backBtn, onHeader.btn]}
           onPress={() => step > 1 ? setStep(p => p - 1) : navigation.goBack()}
         >
-          <Ionicons name="arrow-back" size={18} color={theme.foreground} />
+          <Ionicons name="arrow-back" size={18} color={onHeader.text} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
-          <Text style={[s.headerTitle, { color: theme.foreground }]}>{t('transfer.headerTitle')}</Text>
-          <Text style={[s.headerSub,   { color: theme.hint }]}>{headerSub}</Text>
+          <Text style={[s.headerTitle, { color: onHeader.text }]}>{t('transfer.headerTitle')}</Text>
+          <Text style={[s.headerSub,   { color: onHeader.sub }]}>{headerSub}</Text>
         </View>
         <StepDots current={step} accent={accent} border={theme.border} />
       </View>

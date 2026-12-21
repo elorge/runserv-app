@@ -1,4 +1,5 @@
 // mobile/src/screens/Driver/DriverHistoryScreen.js
+import { HeaderBackdrop, headerBox, onHeader } from '../../components/ui/RunservKit';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity,
@@ -79,7 +80,7 @@ const RideCard = ({ item, theme, onPress }) => {
 };
 
 const rc = StyleSheet.create({
-  card:       { borderRadius: 16, borderWidth: 1, padding: 14, marginBottom: 10 },
+  card:       { borderRadius: 20, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2, borderWidth: 1, padding: 14, marginBottom: 10 },
   statusPill: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4, marginBottom: 10 },
   statusTxt:  { fontSize: 10, fontWeight: '700' },
   route:      { marginBottom: 10 },
@@ -188,24 +189,22 @@ export default function DriverHistoryScreen({ navigation }) {
   // ── Render ────────────────────────────────────────────────────────────────
   return (
     <View style={[s.root, { backgroundColor: theme.background }]}>
-      <StatusBar
-        barStyle={mode === 'dark' ? 'light-content' : 'dark-content'}
-        backgroundColor={theme.background}
-      />
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
       <SafeAreaView edges={['top', 'left', 'right']}>
         {/* Header */}
-        <View style={[s.header, { borderBottomColor: theme.border }]}>
+        <View style={[s.header, { borderBottomColor: theme.border, ...headerBox(),}]}>
+        <HeaderBackdrop />
           <TouchableOpacity
-            style={[s.backBtn, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}
+            style={[s.backBtn, onHeader.btn]}
             onPress={goBack}
             activeOpacity={0.8}
           >
-            <Ionicons name="arrow-back" size={18} color={theme.foreground} />
+            <Ionicons name="arrow-back" size={18} color={onHeader.text} />
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
-            <Text style={[s.eyebrow, { color: theme.hint }]}>{t('driverHistory.driverEyebrow')}</Text>
-            <Text style={[s.title, { color: theme.foreground }]}>{t('driverHistory.rideHistory')}</Text>
+            <Text style={[s.eyebrow, { color: onHeader.sub }]}>{t('driverHistory.driverEyebrow')}</Text>
+            <Text style={[s.title, { color: onHeader.text }]}>{t('driverHistory.rideHistory')}</Text>
           </View>
         </View>
 

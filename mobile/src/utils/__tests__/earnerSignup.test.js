@@ -8,6 +8,9 @@ const rider = { role: 'CUSTOMER', phone: '+2348012345678' };
 const base = { isDriverApp: true, roleAllowedHere: false };
 
 describe('which screen first (Google sign-up in the Driver app)', () => {
+  it('while SMS is off (phoneRequired false) a phone-less Google sign-up goes straight in', () => {
+    expect(gateFor({ isDriverApp: false, roleAllowedHere: true, user: { role: 'CUSTOMER', phone: null }, phoneRequired: false })).toBe('ok');
+  });
   it('a Google sign-up with no phone adds a phone first — even in the Driver app, before the wrong-app screen', () => {
     expect(gateFor({ ...base, user: { role: 'CUSTOMER', phone: null }, pendingRole: 'DRIVER' })).toBe('phone');
     expect(gateFor({ isDriverApp: false, roleAllowedHere: true, user: { role: 'CUSTOMER', phone: null } })).toBe('phone');

@@ -1,4 +1,5 @@
 // mobile/src/screens/Shared/SubmitTicketScreen.js
+import { HeaderBackdrop, headerBox, onHeader } from '../../components/ui/RunservKit';
 import React, { useState, useRef, useEffect } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView,
@@ -94,10 +95,7 @@ export default function SubmitTicketScreen({ navigation }) {
   return (
     // Root View — KAV wraps everything so the keyboard lifts the scroll area
     <View style={[s.root, { backgroundColor: theme.background }]}>
-      <StatusBar
-        barStyle={mode === 'dark' ? 'light-content' : 'dark-content'}
-        backgroundColor={theme.background}
-      />
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
       {/* Ambient glow — pointerEvents="none" so it never swallows taps */}
       <View
@@ -108,21 +106,20 @@ export default function SubmitTicketScreen({ navigation }) {
       {/* ── Sticky header — measured for pixel-perfect the scroll area ── */}
       <View
         style={[s.header, {
-          paddingTop:        insets.top + 10,
-          borderBottomColor: theme.border,
-          backgroundColor:   theme.background,
+          paddingTop:        insets.top + 10, ...headerBox(),
         }]}
         onLayout={e => setHeaderH(e.nativeEvent.layout.height)}
       >
+        <HeaderBackdrop />
         <TouchableOpacity
-          style={[s.backBtn, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}
+          style={[s.backBtn, onHeader.btn]}
           onPress={() => navigation.goBack()}
           activeOpacity={0.85}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
-          <Ionicons name="arrow-back" size={20} color={theme.foreground} />
+          <Ionicons name="arrow-back" size={20} color={onHeader.text} />
         </TouchableOpacity>
-        <Text style={[s.headerTitle, { color: theme.foreground }]}>{t('submitTicket.headerTitle')}</Text>
+        <Text style={[s.headerTitle, { color: onHeader.text }]}>{t('submitTicket.headerTitle')}</Text>
         <View style={s.headerSpacer} />
       </View>
 

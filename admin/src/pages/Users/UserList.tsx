@@ -13,6 +13,7 @@ import { formatDate } from '@/utils/helpers';
 import { USER_ROLES } from '@/utils/constants';
 import { useAuthStore } from '@/store/authStore';
 import toast from 'react-hot-toast';
+import PhoneReminderCard from '@/components/PhoneReminderCard';
 
 const roleBadgeVariant = (role: string): 'success' | 'warning' | 'error' | 'info' | 'default' => ({
   SUPER_ADMIN: 'error', ADMIN: 'info', SUPPORT: 'warning', MODERATOR: 'warning',
@@ -79,6 +80,7 @@ const UserList: React.FC = () => {
           </Button>
         )}
       </div>
+      {isSuperAdmin && <PhoneReminderCard />}
 
       {/* Filters */}
       <Card>

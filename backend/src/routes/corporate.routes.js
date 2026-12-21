@@ -28,7 +28,7 @@ router.post('/apply', staff, [
 // ── Portal: profile / settings / branding ────────────────────────────────────
 router.get('/profile', portal, ctrl.getPortalProfile);
 router.put('/settings', portal, need('manageSettings'), [
-  body('weekendPolicy').optional().isIn(policies), body('requireTripPurpose').optional().isBoolean(), body('allowDeliveries').optional().isBoolean(),
+  body('weekendPolicy').optional().isIn(policies), body('requireTripPurpose').optional().isBoolean(), body('allowDeliveries').optional().isBoolean(), body('showNameToDrivers').optional().isBoolean(),
   money('maxTripAmount'), money('approvalThreshold'), money('lowBalanceThreshold'),
   body('phone').optional().custom(isPhoneAcceptable), body('billingEmail').optional({ checkFalsy: true }).isEmail(),
 ], ctrl.updateSettings);

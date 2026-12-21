@@ -1,4 +1,5 @@
 // mobile/src/screens/Driver/DriverDocumentsScreen.js
+import { InlineHeader } from '../../components/ui/RunservKit';
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView,
@@ -449,9 +450,7 @@ export default function DriverDocumentsScreen({ navigation }) {
               showsVerticalScrollIndicator={false}
             >
               {/* Back */}
-              <TouchableOpacity style={sx.back} onPress={() => navigation.goBack()}>
-                <Ionicons name="arrow-back" size={22} color={theme.foreground} />
-              </TouchableOpacity>
+              <InlineHeader title={t('driverDocs.kycDocuments')} onBack={() => navigation.goBack()} />
 
               {/* Info banner */}
               <View style={[sx.infoBanner, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}>
@@ -601,11 +600,7 @@ export default function DriverDocumentsScreen({ navigation }) {
           showsVerticalScrollIndicator={false}
         >
           {/* Back */}
-          <TouchableOpacity style={sx.back} onPress={() => navigation.goBack()}>
-            <Ionicons name="arrow-back" size={22} color={theme.foreground} />
-          </TouchableOpacity>
-
-          <Text style={[sx.title, { color: theme.foreground }]}>{t('driverDocs.kycDocuments')}</Text>
+          <InlineHeader title={t('driverDocs.kycDocuments')} onBack={() => navigation.goBack()} />
           <Text style={[sx.subtitle, { color: theme.hint }]}>
             {t('ui.DriverDocumentsScreen.uploadClearUnobstructedPhotosO')}
           </Text>

@@ -66,6 +66,10 @@ router.get('/maintenance', async (req, res) => {
 // ── GET /status/contact ───────────────────────────────────────────────────────
 // Returns support contact info (email, phone, whatsapp) and link settings.
 // Called by the mobile app on SupportScreen mount.
+// ── GET /status/signup ────────────────────────────────────────────────────────
+// Whether the app should ask people to add + verify a phone number. That step sends an SMS code, so it is only on when SMS is on.
+router.get('/signup', (req, res) => res.json({ success: true, data: { phoneRequired: String(process.env.ENABLE_SMS_DELIVERY).toLowerCase() === 'true' } }));
+
 router.get('/contact', async (req, res) => {
   try {
     const rows = await prisma.systemSettings.findMany({

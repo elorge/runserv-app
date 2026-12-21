@@ -102,7 +102,7 @@ exports.nearbyRequests = async ({ driverId, lat, lng }) => {
     .sort((a, b) => (Number(b.targeted) - Number(a.targeted)) || (a.d - b.d) || (new Date(b.r.requestedAt) - new Date(a.r.requestedAt)))
     .slice(0, LIMIT)
     .map(({ r, targeted, d }) => ({
-      ...r,
+      ...exports.publicRide(r),
       customer: exports.publicRider(r.customer),
       targeted,
       pickupDistanceKm: Math.round(d * 100) / 100,
@@ -175,4 +175,38 @@ exports.driversAround = async ({ lat, lng, vehicleType }) => {
       etaMin: Math.max(1, Math.ceil(x.d / SPEED_KM_PER_MIN)),
     })),
   };
+};
+
+/**
+ * The courier's waiting parcels: same rules as rides (within the radius, nearest first, no phone, last initial only, pickup distance,
+ * minutes and compass bearing for the radar) but without reveal rings. Max 20.
+ */
+/** What a courier may see about a parcel BEFORE accepting: no phone numbers, recipient details, hand-over code data, notes or ids of the sender. */
+const PRIVATE_DELIVERY_FIELDS = ['pickupContact', 'dropoffContact', 'recipientName', 'recipientEmail', 'recipientSignature', 'notes', 'customerId', 'companyId',
+  'podCodeHash', 'podCodeNonce', 'podCodeVersion', 'podCodeExpiresAt', 'podCodeRotatedAt', 'podNotifyReservedAt', 'podCodeAttempts', 'podVerifiedAt', 'podMethod', 'podPhotoUrl',
+  'packageValue', 'deliveryImageUrl', 'promoCode', 'pickupSource', 'pickupAccuracyM', 'pickupCapturedAt'];
+/** A ride as a driver sees it before accepting: no rider id, company id, promo code or internal notes (notes carry dispatch markers). */
+exports.publicRide = (r) => { const o = { ...r }; for (const k of ['customerId', 'companyId', 'promoCode', 'notes', 'pickupSource', 'pickupAccuracyM', 'pickupCapturedAt']) delete o[k]; return o; };
+exports.publicDelivery = (d) => { const o = { ...d }; for (const k of PRIVATE_DELIVERY_FIELDS) delete o[k]; return o; };
+
+exports.nearbyDeliveries = async ({ partnerId, lat, lng }) => {
+  const radius = await exports.radiusKm();
+  const { dLat, dLng } = box(lat, radius);
+  const rows = await prisma.delivery.findMany({
+    where: {
+      status: 'PENDING', customerId: { not: partnerId },
+      pickupLat: { gte: lat - dLat, lte: lat + dLat }, pickupLng: { gte: lng - dLng, lte: lng + dLng },
+    },
+    include: { customer: { select: { firstName: true, lastName: true, profileImage: true } } },
+    orderBy: { requestedAt: 'desc' },
+    take: 100,
+  });
+  return rows
+    .map((d) => {
+      const km = calculateDistance(lat, lng, d.pickupLat, d.pickupLng);
+      return { ...exports.publicDelivery(d), customer: exports.publicRider(d.customer), pickupDistanceKm: Math.round(km * 100) / 100, pickupEtaMin: Math.max(1, Math.ceil(km / SPEED_KM_PER_MIN)), pickupBearingDeg: bearingDeg(lat, lng, d.pickupLat, d.pickupLng) };
+    })
+    .filter((d) => d.pickupDistanceKm <= radius)
+    .sort((a, b) => a.pickupDistanceKm - b.pickupDistanceKm || new Date(b.requestedAt) - new Date(a.requestedAt))
+    .slice(0, LIMIT);
 };

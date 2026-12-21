@@ -1,4 +1,5 @@
 // mobile/src/screens/Shared/SupportScreen.js
+import { HeaderBackdrop, headerBox, onHeader } from '../../components/ui/RunservKit';
 import React, { useRef, useEffect, useState } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView,
@@ -122,10 +123,7 @@ export default function SupportScreen({ navigation }) {
   return (
     // Root View — no KAV needed (no text inputs on this screen)
     <View style={[s.root, { backgroundColor: theme.background }]}>
-      <StatusBar
-        barStyle={mode === 'dark' ? 'light-content' : 'dark-content'}
-        backgroundColor={theme.background}
-      />
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
       <View style={[s.ambientGlow, { backgroundColor: theme.accent }]} />
 
       {/* ── Sticky header — replaces the absolute back button ────────────────
@@ -134,20 +132,20 @@ export default function SupportScreen({ navigation }) {
       <View
         style={[s.header, {
           paddingTop:        insets.top + 10,
-          backgroundColor:   theme.background,
-          borderBottomColor: theme.border,
+          ...headerBox(user?.role),
         }]}
         onLayout={e => setHeaderH(e.nativeEvent.layout.height)}
       >
+        <HeaderBackdrop role={user?.role} />
         <TouchableOpacity
-          style={[s.backBtn, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}
+          style={[s.backBtn, onHeader.btn]}
           onPress={() => navigation.goBack()}
           activeOpacity={0.85}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
-          <Ionicons name="arrow-back" size={20} color={theme.foreground} />
+          <Ionicons name="arrow-back" size={20} color={onHeader.text} />
         </TouchableOpacity>
-        <Text style={[s.headerTitle, { color: theme.foreground }]}>{t('support.headerTitle')}</Text>
+        <Text style={[s.headerTitle, { color: onHeader.text }]}>{t('support.headerTitle')}</Text>
         {/* Spacer mirrors backBtn width to keep title perfectly centred */}
         <View style={s.headerSpacer} />
       </View>

@@ -1,4 +1,5 @@
 // mobile/src/screens/Shared/TicketDetailScreen.js
+import { HeaderBackdrop, headerBox, onHeader } from '../../components/ui/RunservKit';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView,
@@ -166,25 +167,24 @@ export default function TicketDetailScreen({ navigation, route }) {
 
   return (
     <View style={[s.root, { backgroundColor: theme.background }]}>
-      <StatusBar
-        barStyle={mode === 'dark' ? 'light-content' : 'dark-content'}
-        backgroundColor={theme.background}
-      />
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
       {/* Sticky header */}
       <View
-        style={[s.header, { paddingTop: insets.top + 14, borderBottomColor: theme.border }]}
+        style={[s.header, { paddingTop: insets.top + 14, borderBottomColor: theme.border, ...headerBox(),
+        }]}
         onLayout={e => setHeaderH(e.nativeEvent.layout.height)}
       >
+        <HeaderBackdrop />
         <TouchableOpacity
           style={[s.backBtn, { backgroundColor: theme.backgroundAlt + 'EE', borderColor: theme.border }]}
           onPress={() => navigation.goBack()}
           activeOpacity={0.85}
         >
-          <Ionicons name="arrow-back" size={20} color={theme.foreground} />
+          <Ionicons name="arrow-back" size={20} color={onHeader.text} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
-          <Text style={[s.title, { color: theme.foreground }]} numberOfLines={1}>
+          <Text style={[s.title, { color: onHeader.text }]} numberOfLines={1}>
             {ticket?.subject ?? t('ticketDetail.headerTitle')}
           </Text>
           {status && (

@@ -35,9 +35,10 @@ export const clearEarnerSignup = () => safe(() => AsyncStorage.multiRemove([ROLE
  *   'ok'     → carry on to the normal navigator
  * `roleAllowedHere` is whether their role belongs in this app.
  */
-export const gateFor = ({ user, isDriverApp, roleAllowedHere, pendingRole }) => {
+export const gateFor = ({ user, isDriverApp, roleAllowedHere, pendingRole, phoneRequired = true }) => {
   if (!user) return 'ok';
-  if (user.role === 'CUSTOMER' && !user.phone) return 'phone';
+  // phoneRequired comes from the server (false while SMS is off: the code could not be delivered, so the step is skipped).
+  if (phoneRequired && user.role === 'CUSTOMER' && !user.phone) return 'phone';
   if (roleAllowedHere) return 'ok';
   if (isDriverApp && user.role === 'CUSTOMER') {
     if (pendingRole === undefined) return 'wait';

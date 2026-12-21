@@ -160,6 +160,8 @@ const restrictTo = authorize;
 /** People who signed up with Google add their phone number before booking (drivers need to call them). */
 const requirePhone = (req, res, next) => {
   if (req.user?.phone) return next();
+  // The phone step sends an SMS code. While SMS is off (email-only pilot) nobody can complete it, so do not block booking.
+  if (String(process.env.ENABLE_SMS_DELIVERY).toLowerCase() !== 'true') return next();
   return res.status(400).json({ success: false, code: 'PHONE_REQUIRED', message: 'Add your phone number to book a ride or delivery.' });
 };
 

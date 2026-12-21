@@ -59,6 +59,8 @@ const SettingsPage: React.FC = () => {
           <span><span className="block text-sm font-medium">Staff must say why they are travelling</span><span className="block text-xs text-gray-500">Shown in your audit (e.g. “Client visit — Zenith Bank, VI”).</span></span></label>
         <label className="flex items-start gap-3 py-2"><input type="checkbox" className="mt-1" checked={c.allowDeliveries} onChange={(e) => saveSettings({ allowDeliveries: e.target.checked })} />
           <span><span className="block text-sm font-medium">Allow Runserv deliveries on the company account</span><span className="block text-xs text-gray-500">Use Runserv riders instead of your own dispatch rider.</span></span></label>
+        <label className="flex items-start gap-3 py-2"><input type="checkbox" className="mt-1" checked={!!c.showNameToDrivers} onChange={(e) => saveSettings({ showNameToDrivers: e.target.checked })} />
+          <span><span className="block text-sm font-medium">Show our company name to drivers</span><span className="block text-xs text-gray-500">Off by default: drivers only see “Company-paid, no cash”, so they never learn where your staff work. Trip purpose is never shown to drivers.</span></span></label>
       </Card>
 
       <Card className="mb-4">

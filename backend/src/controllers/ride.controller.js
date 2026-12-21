@@ -18,6 +18,7 @@ const {
 } = require('../utils/fareEngine');
 const notificationService = require('../services/notification.service');
 const { broadcastToDrivers, broadcastToNearbyDrivers, emitTrackingEnded } = require('../services/socket.service');
+const tripPrivacy = require('../utils/tripPrivacy');
 const radarService = require('../services/radar.service');
 const commissionService = require('../services/commission.service');
 const cashbackService = require('../services/cashback.service');
@@ -198,7 +199,7 @@ exports.requestRide = async (req, res) => {
     surgeLabel:      fareBreakdown.surgeLabel,
     paymentMethod:   orgEval ? 'CORPORATE' : (plPlan ? 'BANK_PAY_LATER' : 'CASH'),
     payer:           orgEval ? 'ORGANIZATION' : 'SELF',
-    organizationName: orgEval?.company.name ?? null,
+    organizationName: tripPrivacy.nameForDriver(orgEval?.company),
     customer: radarService.publicRider(ride.customer),   // first name and last initial only
   } }).catch((e) => logger.error('[ride:new_request] reveal error:', e.message));
  
@@ -229,7 +230,7 @@ exports.getActiveRide = async (req, res) => {
   const ride = await fleetVehicle.withTripVehicle(prisma, await prisma.ride.findFirst({
     where: { ...whereClause, status: { in: ['REQUESTED', 'ACCEPTED', 'ARRIVED', 'IN_PROGRESS'] } },
     include: {
-      corporateTrip: { select: { purpose: true, company: { select: { name: true } } } },
+      corporateTrip: { select: { purpose: true, company: { select: { name: true, showNameToDrivers: true } } } },
       customer: { select: { id: true, firstName: true, lastName: true, phone: true, profileImage: true } },
       driver: { select: tracking.driverUserSelect },       // safe subset: no licence, ID, guarantor, insurance or coordinates
     }
@@ -257,7 +258,7 @@ exports.getActiveRide = async (req, res) => {
   res.status(200).json({
     success: true,
     data: {
-      ride,
+      ride: req.user.role === 'DRIVER' ? tripPrivacy.forDriver(ride) : ride,   // the driver never receives the company's business purpose
       driverLocation,
       ...(surgeContext && {
         surgeMultiplier: surgeContext.multiplier,
@@ -551,7 +552,7 @@ exports.completeRide = async (req, res) => {
     userId:  req.user.id,
     title:   isOrg ? 'Company ride completed ✅' : 'Payment Received 💰',
     message: isOrg
-      ? `Ride done. Do not collect cash — ${orgSplit.company.name} is billed monthly. Your earnings of ${formatMoney(driverEarnings, ride.currency, rideCountry)} will be paid to your wallet once the company settles its invoice.`
+      ? `Ride done. Do not collect cash — ${tripPrivacy.nameForDriver(orgSplit.company) || 'the company'} is billed monthly. Your earnings of ${formatMoney(driverEarnings, ride.currency, rideCountry)} will be paid to your wallet once the company settles its invoice.`
       : (method === 'BANK_PAY_LATER'
         ? `Ride done. Do not collect cash: the rider's bank pays Runserv. Your earnings of ${formatMoney(driverEarnings, ride.currency, rideCountry)} are in your wallet.`
         : `Ride done. Your earnings: ${formatMoney(driverEarnings, ride.currency, rideCountry)} (after platform fees).`),
@@ -648,7 +649,7 @@ exports.getRideHistory = async (req, res) => {
         customer: { select: { firstName: true, lastName: true } },
         driver:   { select: { firstName: true, lastName: true } },
         rating:   true,
-        corporateTrip: { select: { purpose: true, company: { select: { name: true } } } },
+        corporateTrip: { select: { purpose: true, company: { select: { name: true, showNameToDrivers: true } } } },
         payment:  { select: { amount: true, method: true, status: true, platformFee: true, driverEarnings: true } }
       },
       orderBy: { requestedAt: 'desc' }, skip, take: parseInt(limit)
@@ -659,7 +660,7 @@ exports.getRideHistory = async (req, res) => {
   res.status(200).json({
     success: true,
     data: {
-      rides,
+      rides: req.user.role === 'DRIVER' ? tripPrivacy.listForDriver(rides) : rides,
       pagination: { total, page: parseInt(page), limit: parseInt(limit), pages: Math.ceil(total / parseInt(limit)) }
     }
   });
@@ -991,7 +992,7 @@ if (io) {
       vehicleType:        usedVehicleType,
       paymentMethod:      orgEval ? 'CORPORATE' : (plPlan ? 'BANK_PAY_LATER' : (paymentMethod || 'CASH')),
       payer:              orgEval ? 'ORGANIZATION' : 'SELF',
-      organizationName:   orgEval?.company.name ?? null,
+      organizationName:   tripPrivacy.nameForDriver(orgEval?.company),
       targeted:           true,
       customer: {
         firstName:    customer.firstName,

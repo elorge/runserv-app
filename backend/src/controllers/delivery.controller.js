@@ -1,5 +1,6 @@
 // backend/src/controllers/delivery.controller.js
 const prisma = require('../lib/prisma');
+const tripPrivacy = require('../utils/tripPrivacy');
 const { riderPaymentChoice, tryDebitWallet, creditWallet } = require('../services/walletOps');
 const payLater = require('../services/payLater.service');   // ride now, pay later (bank-funded)
 const outbox = require('../services/outbox.service');
@@ -213,7 +214,7 @@ exports.requestDelivery = async (req, res) => {
     packageDescription: delivery.packageDescription,
     packageWeight:      delivery.packageWeight,
     payer:              orgEval ? 'ORGANIZATION' : 'SELF',
-    organizationName:   orgEval?.company.name ?? null,
+    organizationName:   tripPrivacy.nameForDriver(orgEval?.company),
     proofOfDeliveryRequired: withCode,
     customer: {
       firstName:    delivery.customer.firstName,
@@ -496,7 +497,7 @@ exports.completeDelivery = async (req, res) => {
     userId:  req.user.id,
     title:   'Delivery Completed 💰',
     message: isOrg
-      ? `Package delivered. Do not collect cash — ${orgSplit.company.name} is billed monthly. Your earnings of ${formatMoney(partnerEarnings, delivery.currency, deliveryCountry)} will be paid to your wallet once the company settles its invoice.`
+      ? `Package delivered. Do not collect cash — ${tripPrivacy.nameForDriver(orgSplit.company) || 'the company'} is billed monthly. Your earnings of ${formatMoney(partnerEarnings, delivery.currency, deliveryCountry)} will be paid to your wallet once the company settles its invoice.`
       : `Package delivered. Earnings: ${formatMoney(partnerEarnings, delivery.currency, deliveryCountry)} (after ${Math.round(commissionRate * 100)}% platform fee).`,
     type:    notificationService.TYPES.PAYMENT_RECEIVED,
     data:    { deliveryId: id, earnings: partnerEarnings, platformFee }
@@ -571,6 +572,8 @@ exports.getDeliveryHistory = async (req, res) => {
     }),
     prisma.delivery.count({ where: { ...whereClause, status: { in: ['DELIVERED', 'CANCELLED'] } } })
   ]);
+  // Hand-over code material and company ids are never part of a history list, for either side.
+  for (const d of deliveries) for (const k of ['podCodeHash', 'podCodeNonce', 'podCodeVersion', 'podCodeExpiresAt', 'podCodeRotatedAt', 'podNotifyReservedAt', 'podCodeAttempts', 'companyId']) delete d[k];
 
   res.status(200).json({
     success: true,

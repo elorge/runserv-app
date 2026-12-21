@@ -1,5 +1,6 @@
 // backend/src/controllers/partner.controller.js
 'use strict';
+const radarService = require('../services/radar.service');
 
 const prisma = require('../lib/prisma');
 const { debitWallet } = require('../services/walletOps');
@@ -401,14 +402,7 @@ exports.getNearbyRequests = async (req, res) => {
   if (!profile.currentLat || !profile.currentLng)
     throw new AppError('Current location not set', 400);
 
-  const pendingDeliveries = await prisma.delivery.findMany({
-    where:   { status: 'PENDING', customerId: { not: req.user.id } },
-    include: {
-      customer: { select: { firstName: true, lastName: true, profileImage: true } },
-    },
-    take:    10,
-    orderBy: { requestedAt: 'desc' },
-  });
+  const pendingDeliveries = await radarService.nearbyDeliveries({ partnerId: req.user.id, lat: profile.currentLat, lng: profile.currentLng });
 
   res.status(200).json({
     success: true,

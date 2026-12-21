@@ -12,6 +12,9 @@ import DriverNavigator   from './DriverNavigator';
 import PartnerNavigator  from './PartnerNavigator';
 import BiometricLockScreen      from '../screens/Auth/BiometricLockScreen';
 import LocationPermissionScreen from '../screens/Auth/LocationPermissionScreen';
+import { settingsAPI } from '../services/api';
+import MaintenanceGate from '../components/MaintenanceGate';
+import VerifyPhonePrompt from '../components/VerifyPhonePrompt';
 import AddPhoneScreen           from '../screens/Auth/AddPhoneScreen';
 import WrongAppScreen           from '../screens/Auth/WrongAppScreen';
 import FinishEarnerSignupScreen from '../screens/Auth/FinishEarnerSignupScreen';
@@ -47,6 +50,16 @@ const RootScreen = () => {
     return () => { alive = false; };
   }, [needsPendingRole, user?.id]);
 
+  // Does the server want a verified phone number? (false while SMS is off.) Unknown = do not block.
+  const [phoneRequired, setPhoneRequired] = useState(false);
+  const needsPhoneCheck = Boolean(user && (user.role === 'CUSTOMER' || user.role === 'DRIVER' || user.role === 'DELIVERY_PARTNER') && !user.phoneVerifiedAt);
+  useEffect(() => {
+    if (!needsPhoneCheck) return undefined;
+    let alive = true;
+    settingsAPI.getSignupConfig().then((r) => { if (alive) setPhoneRequired(r?.data?.phoneRequired === true); }).catch(() => {});
+    return () => { alive = false; };
+  }, [needsPhoneCheck, user?.id]);
+
   useEffect(() => {
     checkLocationPermission();
   }, []);
@@ -81,7 +94,7 @@ const RootScreen = () => {
   //     wrong-app check so a new Google sign-up in the Driver app can apply to drive.
   //   * Driver app, a rider who picked Driver/Courier on Register → apply for that role now.
   //   * Signed in to the wrong one of the two apps (rider in the Driver app, or the reverse) → explain, offer sign-out.
-  const gate = gateFor({ user, isDriverApp: APP_VARIANT.id === 'driver', roleAllowedHere: roleAllowed(APP_VARIANT, user.role), pendingRole });
+  const gate = gateFor({ user, isDriverApp: APP_VARIANT.id === 'driver', roleAllowedHere: roleAllowed(APP_VARIANT, user.role), pendingRole, phoneRequired });
   if (gate === 'phone')  return <AddPhoneScreen />;
   if (gate === 'wait')   return <LoadingScreen />;
   if (gate === 'finish') return <FinishEarnerSignupScreen role={pendingRole} onDone={() => setPendingRole(null)} />;
@@ -104,16 +117,20 @@ const RootScreen = () => {
   }
 
   // 6. Everything good (or user explicitly continued without location) → role navigator
-  if (user.role === 'CUSTOMER') return <CustomerNavigator />;
-  if (user.role === 'DRIVER')   return <DriverNavigator />;
-  return <PartnerNavigator />;
+  const home = user.role === 'CUSTOMER' ? <CustomerNavigator /> : user.role === 'DRIVER' ? <DriverNavigator /> : <PartnerNavigator />;
+  // SMS is on and this person's number is not verified yet: a pop-up (with "Later") asks them to verify it.
+  const askToVerify = phoneRequired && !!user.phone && !user.phoneVerifiedAt;
+  return (<>{home}{askToVerify && <VerifyPhonePrompt />}</>);
 };
 
 // ── Minimal Stack ─────────────────────────────────────────────────────────────
 const AppNavigator = () => (
-  <Stack.Navigator screenOptions={{ headerShown: false }}>
-    <Stack.Screen name="Root" component={RootScreen} />
-  </Stack.Navigator>
+  <View style={{ flex: 1 }}>
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="Root" component={RootScreen} />
+    </Stack.Navigator>
+    <MaintenanceGate />
+  </View>
 );
 
 const styles = StyleSheet.create({

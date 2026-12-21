@@ -1,4 +1,5 @@
 // mobile/src/screens/Shared/LegalScreen.js
+import { HeaderBackdrop, headerBox, onHeader } from '../../components/ui/RunservKit';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
@@ -137,7 +138,7 @@ export default function LegalScreen({ navigation, route }) {
 
   return (
     <View style={[st.root, { backgroundColor: theme.background }]}>
-      <StatusBar barStyle={mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={theme.background} />
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
       {/* FIX: pointerEvents="none" so the glow never absorbs taps. */}
       <View style={[st.glow, { backgroundColor: theme.accent }]} pointerEvents="none" />
@@ -148,20 +149,20 @@ export default function LegalScreen({ navigation, route }) {
       <View
         style={[st.header, {
           paddingTop:        insets.top + 10,
-          backgroundColor:   theme.background,
-          borderBottomColor: theme.border,
+          ...headerBox(),
         }]}
         onLayout={e => setHeaderH(e.nativeEvent.layout.height)}
       >
+        <HeaderBackdrop />
         <TouchableOpacity
-          style={[st.backBtn, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}
+          style={[st.backBtn, onHeader.btn]}
           onPress={() => navigation.goBack()}
           activeOpacity={0.85}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
-          <Ionicons name="arrow-back" size={20} color={theme.foreground} />
+          <Ionicons name="arrow-back" size={20} color={onHeader.text} />
         </TouchableOpacity>
-        <Text style={[st.headerTitle, { color: theme.foreground }]}>{title}</Text>
+        <Text style={[st.headerTitle, { color: onHeader.text }]}>{title}</Text>
         {/* Spacer mirrors backBtn width to keep title centred */}
         <View style={st.headerSpacer} />
       </View>

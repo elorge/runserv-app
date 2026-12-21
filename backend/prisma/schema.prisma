@@ -13,6 +13,7 @@ model User {
   email                String                  @unique
   // Nullable: people who sign up with Google add their phone number afterwards.
   phone                String?                 @unique
+  phoneVerifiedAt      DateTime?               @db.Timestamptz(6)   // set when the number was confirmed with an SMS code; NULL = not verified
   password             String
   authProvider         String                  @default("PASSWORD")
   googleId             String?                 @unique
@@ -788,6 +789,8 @@ model Company {
   weekendPolicy      WeekendPolicy @default(APPROVAL_REQUIRED)
   requireTripPurpose Boolean       @default(true)
   allowDeliveries    Boolean       @default(true)
+  // Privacy: false (default) = the driver or courier only sees "Company-paid". true = they also see this company's name.
+  showNameToDrivers  Boolean       @default(false)
   // Hard ceiling for one trip. null = none.
   maxTripAmount      Decimal?      @db.Decimal(14, 2)
   // Trips costing more than this need a manager's approval first. null = never.

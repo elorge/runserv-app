@@ -487,7 +487,7 @@ const createTripRecord = async (tx, { evaluation: ev, rideId = null, deliveryId 
 };
 
 const splitForCompany = async (companyId, fare) => {
-  const company = await prisma.company.findUnique({ where: { id: companyId }, select: { id: true, name: true, commissionRate: true, currency: true } });
+  const company = await prisma.company.findUnique({ where: { id: companyId }, select: { id: true, name: true, commissionRate: true, currency: true, showNameToDrivers: true } });
   const rate = effectiveRate(company);
   return { company, rate, ...cal.splitFare(fare, rate) };
 };

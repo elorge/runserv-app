@@ -1,4 +1,5 @@
 // mobile/src/screens/Partner/PartnerDocumentsScreen.js
+import { InlineHeader } from '../../components/ui/RunservKit';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View, Text, TextInput, StyleSheet, TouchableOpacity, ScrollView,
@@ -480,9 +481,7 @@ export default function PartnerDocumentsScreen({ navigation }) {
             onScroll={(e) => { scrollY.value = e.nativeEvent.contentOffset.y; }}
             scrollEventThrottle={16}
           >
-            <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-              <Ionicons name="arrow-back" size={20} color={theme.foreground} />
-            </TouchableOpacity>
+            <InlineHeader title={t('partnerDocuments.kycDocuments')} onBack={() => navigation.goBack()} />
 
             <Text style={[styles.emptyTitle, { color: theme.foreground }]}>{t('partnerDocuments.completeCourierProfile')}</Text>
             <Text style={[styles.emptyText, { color: theme.hint }]}>
@@ -600,11 +599,7 @@ export default function PartnerDocumentsScreen({ navigation }) {
           onScroll={(e) => { scrollY.value = e.nativeEvent.contentOffset.y; }}
           scrollEventThrottle={16}
         >
-          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-            <Ionicons name="arrow-back" size={20} color={theme.foreground} />
-          </TouchableOpacity>
-
-          <Text style={[styles.title, { color: theme.foreground }]}>{t('partnerDocuments.kycDocuments')}</Text>
+          <InlineHeader title={t('partnerDocuments.kycDocuments')} onBack={() => navigation.goBack()} />
           <Text style={[styles.subtitle, { color: theme.hint }]}>
             {t('partnerDocuments.uploadClearPhotos')}
           </Text>

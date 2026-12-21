@@ -1,5 +1,6 @@
 // mobile/src/screens/Customer/HistoryScreen.js
 // ── Premium Glass Edition ─────────────────────────────────────────────────────
+import { HeaderBackdrop, headerBox, onHeader } from '../../components/ui/RunservKit';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity,
@@ -290,22 +291,20 @@ const ListHeader = ({
   return (
   <SafeAreaView edges={['top','left','right']} style={{ backgroundColor:'transparent' }}>
     {/* ── Header row with back button ── */}
-    <View style={[lh.header, { borderBottomColor: G.border(mode) }]}>
+    <View style={[lh.header, { ...headerBox() }]}>
+      <HeaderBackdrop />
       {/* Back arrow → switches to HomeTab */}
       <TouchableOpacity
-        style={[lh.backBtn, {
-          backgroundColor: darkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)',
-          borderColor: G.border(mode),
-        }]}
+        style={[lh.backBtn, onHeader.btn]}
         onPress={() => navigation.getParent()?.navigate('HomeTab')}
         activeOpacity={0.75}
       >
-        <Ionicons name="arrow-back" size={18} color={theme.foreground} />
+        <Ionicons name="arrow-back" size={18} color={onHeader.text} />
       </TouchableOpacity>
 
       <View style={{ flex:1 }}>
-        <Text style={[lh.title, { color: theme.foreground }]}>{t('historyScreen.historyTitle')}</Text>
-        <Text style={[lh.sub, { color: theme.hint }]}>{t('historyScreen.historySub')}</Text>
+        <Text style={[lh.title, { color: onHeader.text }]}>{t('historyScreen.historyTitle')}</Text>
+        <Text style={[lh.sub, { color: onHeader.sub }]}>{t('historyScreen.historySub')}</Text>
       </View>
     </View>
 

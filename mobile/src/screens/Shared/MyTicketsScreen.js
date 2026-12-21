@@ -1,4 +1,5 @@
 // mobile/src/screens/Shared/MyTicketsScreen.js
+import { HeaderBackdrop, headerBox, onHeader } from '../../components/ui/RunservKit';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView,
@@ -68,7 +69,7 @@ const TicketCard = ({ ticket, onPress, theme }) => {
 };
 
 const tc = StyleSheet.create({
-  card:         { borderRadius: 16, borderWidth: 1, padding: 16, marginBottom: 12 },
+  card:         { borderRadius: 20, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2, borderWidth: 1, padding: 16, marginBottom: 12 },
   top:          { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 8 },
   iconWrap:     { width: 40, height: 40, borderRadius: 12, justifyContent: 'center', alignItems: 'center', flexShrink: 0 },
   ticketNo:     { fontSize: 10, fontWeight: '700', letterSpacing: 1, marginBottom: 2 },
@@ -118,19 +119,20 @@ export default function MyTicketsScreen({ navigation }) {
 
   return (
     <View style={[s.root, { backgroundColor: theme.background }]}>
-      <StatusBar barStyle={mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={theme.background} />
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
       <View style={[s.ambientGlow, { backgroundColor: theme.accent }]} />
 
       {/* Header */}
-      <View style={[s.header, { paddingTop: insets.top + 14, borderBottomColor: theme.border }]}>
+      <View style={[s.header, { paddingTop: insets.top + 14, borderBottomColor: theme.border, ...headerBox(),}]}>
+        <HeaderBackdrop />
         <TouchableOpacity
           style={[s.backBtn, { backgroundColor: theme.backgroundAlt + 'EE', borderColor: theme.border }]}
           onPress={() => navigation.goBack()}
           activeOpacity={0.85}
         >
-          <Ionicons name="arrow-back" size={20} color={theme.foreground} />
+          <Ionicons name="arrow-back" size={20} color={onHeader.text} />
         </TouchableOpacity>
-        <Text style={[s.title, { color: theme.foreground }]}>{t('myTickets.headerTitle')}</Text>
+        <Text style={[s.title, { color: onHeader.text }]}>{t('myTickets.headerTitle')}</Text>
         <TouchableOpacity
           style={[s.newBtn, { backgroundColor: theme.accent }]}
           onPress={() => navigation.navigate('SubmitTicket')}

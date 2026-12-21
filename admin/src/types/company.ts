@@ -11,7 +11,7 @@ export interface Permissions { manageSettings: boolean; manageRoles: boolean; ma
 export interface CompanyProfile {
   id: string; name: string; brandName: string | null; orgCode: string; status: 'PENDING' | 'ACTIVE' | 'SUSPENDED'; currency: string; timezone: string;
   logoUrl: string | null; brandColor: string | null; brandAccent: string | null; tagline: string | null; supportEmail: string | null;
-  weekendPolicy: WeekendPolicy; requireTripPurpose: boolean; allowDeliveries: boolean; maxTripAmount: number | null; approvalThreshold: number | null;
+  weekendPolicy: WeekendPolicy; requireTripPurpose: boolean; allowDeliveries: boolean; showNameToDrivers: boolean; maxTripAmount: number | null; approvalThreshold: number | null;
   email: string; phone: string; address: string | null; billingEmail: string | null;
   billingMode?: BillingMode; creditLimit?: number; paymentTermsDays?: number; lowBalanceThreshold?: number; verificationStatus?: string;
 }

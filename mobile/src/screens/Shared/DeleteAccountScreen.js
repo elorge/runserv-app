@@ -1,4 +1,5 @@
 // mobile/src/screens/Shared/DeleteAccountScreen.js
+import { HeaderBackdrop, headerBox, onHeader } from '../../components/ui/RunservKit';
 import React, { useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
@@ -53,14 +54,15 @@ export default function DeleteAccountScreen({ navigation }) {
   };
 
   return (
-    <View style={[s.root, { backgroundColor: theme.background, paddingTop: insets.top }]}>
-      <StatusBar barStyle={mode === 'dark' ? 'light-content' : 'dark-content'} />
+    <View style={[s.root, { backgroundColor: theme.background }]}>
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
-      <View style={s.header}>
+      <View style={[s.header, { paddingTop: insets.top + 10, ...headerBox() }]}>
+        <HeaderBackdrop />
         <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Ionicons name="arrow-back" size={22} color={theme.foreground} />
+          <Ionicons name="arrow-back" size={22} color={onHeader.text} />
         </TouchableOpacity>
-        <Text style={[s.headerTitle, { color: theme.foreground }]}>{t('deleteAccount.headerTitle')}</Text>
+        <Text style={[s.headerTitle, { color: onHeader.text }]}>{t('deleteAccount.headerTitle')}</Text>
         <View style={{ width: 22 }} />
       </View>
 

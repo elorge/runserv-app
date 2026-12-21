@@ -1,4 +1,5 @@
 // mobile/src/screens/Partner/PartnerHistoryScreen.js
+import { HeaderBackdrop, headerBox, onHeader } from '../../components/ui/RunservKit';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity,
@@ -40,7 +41,7 @@ const DeliveryCard = ({ item, theme }) => {
   const platFee = gross - net;
 
   return (
-    <View style={[dc.card, { backgroundColor: theme.backgroundAlt, borderColor: cfg.color + '30', borderLeftColor: cfg.color }]}>
+    <View style={[dc.card, { backgroundColor: theme.backgroundAlt, borderColor: cfg.color + '30' }]}>
       {/* Header */}
       <View style={dc.header}>
         <View style={[dc.iconWrap, { backgroundColor: TEAL + '18' }]}>
@@ -152,7 +153,7 @@ const DeliveryCard = ({ item, theme }) => {
 };
 
 const dc = StyleSheet.create({
-  card:          { borderRadius: 18, borderWidth: 1, borderLeftWidth: 3, padding: 16, marginBottom: 12 },
+  card:          { borderRadius: 20, borderWidth: 1, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2, padding: 16, marginBottom: 12 },
   header:        { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 10 },
   iconWrap:      { width: 38, height: 38, borderRadius: 11, justifyContent: 'center', alignItems: 'center', flexShrink: 0 },
   date:          { fontSize: 10, marginBottom: 2 },
@@ -252,21 +253,22 @@ export default function PartnerHistoryScreen({ navigation }) {
 
   return (
     <View style={[s.root, { backgroundColor: theme.background }]}>
-      <StatusBar barStyle={mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={theme.background} />
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
       {/* ── Sticky header + summary strip ── */}
       <SafeAreaView edges={['top', 'left', 'right']}>
-        <View style={[s.header, { borderBottomColor: theme.border }]}>
+        <View style={[s.header, { borderBottomColor: theme.border, ...headerBox(),}]}>
+        <HeaderBackdrop />
           <TouchableOpacity
-            style={[s.backBtn, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}
+            style={[s.backBtn, onHeader.btn]}
             onPress={goBack}
             activeOpacity={0.8}
           >
-            <Ionicons name="arrow-back" size={18} color={theme.foreground} />
+            <Ionicons name="arrow-back" size={18} color={onHeader.text} />
           </TouchableOpacity>
           <View>
-            <Text style={[s.headerTitle, { color: theme.foreground }]}>{t('partnerHistory.headerTitle')}</Text>
-            <Text style={[s.headerSub, { color: theme.hint }]}>{t('partnerHistory.deliveriesLoaded', { count: deliveries.length })}</Text>
+            <Text style={[s.headerTitle, { color: onHeader.text }]}>{t('partnerHistory.headerTitle')}</Text>
+            <Text style={[s.headerSub, { color: onHeader.sub }]}>{t('partnerHistory.deliveriesLoaded', { count: deliveries.length })}</Text>
           </View>
         </View>
 

@@ -1,4 +1,5 @@
 // mobile/src/screens/Shared/ChangePasswordScreen.js
+import { HeaderBackdrop, headerBox, onHeader } from '../../components/ui/RunservKit';
 import React, { useState, useRef, useEffect } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
@@ -263,26 +264,25 @@ export default function ChangePasswordScreen({ navigation }) {
 
   return (
     <View style={[s.root, { backgroundColor: theme.background }]}>
-      <StatusBar barStyle={mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={theme.background} />
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
       {/* ── Sticky header ──────────────────────────────────────────────────── */}
       <View
         style={[s.header, {
-          paddingTop:        insets.top + 10,
-          backgroundColor:   theme.background,
-          borderBottomColor: theme.border,
+          paddingTop:        insets.top + 10, ...headerBox(),
         }]}
         onLayout={e => setHeaderH(e.nativeEvent.layout.height)}
       >
+        <HeaderBackdrop />
         <TouchableOpacity
-          style={[s.backBtn, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}
+          style={[s.backBtn, onHeader.btn]}
           onPress={() => navigation.goBack()}
           activeOpacity={0.85}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
-          <Ionicons name="arrow-back" size={18} color={theme.foreground} />
+          <Ionicons name="arrow-back" size={18} color={onHeader.text} />
         </TouchableOpacity>
-        <Text style={[s.headerTitle, { color: theme.foreground }]}>{t('changePassword.headerTitle')}</Text>
+        <Text style={[s.headerTitle, { color: onHeader.text }]}>{t('changePassword.headerTitle')}</Text>
         <View style={s.headerSpacer} />
       </View>
 

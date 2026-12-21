@@ -1,4 +1,5 @@
 // mobile/src/screens/Shared/EditProfileScreen.js
+import { HeaderBackdrop, headerBox, onHeader } from '../../components/ui/RunservKit';
 import React, { useState, useRef, useEffect } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
@@ -227,7 +228,7 @@ export default function EditProfileScreen({ navigation }) {
 
   return (
     <View style={[s.root, { backgroundColor: theme.background }]}>
-      <StatusBar barStyle={mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={theme.background} />
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
       {/* ── Header ── */}
       <View style={[
@@ -235,17 +236,17 @@ export default function EditProfileScreen({ navigation }) {
         {
           paddingTop:        insets.top,
           height:            HEADER_H,
-          backgroundColor:   theme.background,
-          borderBottomColor: theme.border,
+          ...headerBox(user?.role),
         },
       ]}>
+        <HeaderBackdrop role={user?.role} />
         <TouchableOpacity
-          style={[s.backBtn, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}
+          style={[s.backBtn, onHeader.btn]}
           onPress={() => navigation.goBack()}
         >
-          <Ionicons name="arrow-back" size={18} color={theme.muted} />
+          <Ionicons name="arrow-back" size={18} color={onHeader.text} />
         </TouchableOpacity>
-        <Text style={[s.headerTitle, { color: theme.foreground }]}>{t('editProfile.headerTitle')}</Text>
+        <Text style={[s.headerTitle, { color: onHeader.text }]}>{t('editProfile.headerTitle')}</Text>
         <View style={{ width: 38 }} />
       </View>
 

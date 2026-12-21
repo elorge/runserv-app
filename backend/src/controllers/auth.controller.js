@@ -61,7 +61,7 @@ const AUTH_USER_SELECT = {
   id: true, email: true, phone: true,
   firstName: true, lastName: true,
   role: true, profileImage: true,
-  isVerified: true, createdAt: true,
+  isVerified: true, createdAt: true, phoneVerifiedAt: true,
   twoFactorEnabled: true, twoFactorMethod: true,
   // The admin panel needs these to limit itself to a country-limited admin's markets.
   adminDepartment: true, supportCountries: true, supportLanguages: true, countryCode: true,
@@ -1009,7 +1009,7 @@ exports.googleAuth = async (req, res) => {
   }
 
   const safe = await prisma.user.findUnique({ where: { id: user.id }, select: AUTH_USER_SELECT });
-  res.status(200).json({ success: true, message: 'Login successful', data: { user: safe, token: generateToken(user.id), isNew, needsPhone: !safe.phone } });
+  res.status(200).json({ success: true, message: 'Login successful', data: { user: safe, token: generateToken(user.id), isNew, needsPhone: !safe.phone && String(process.env.ENABLE_SMS_DELIVERY).toLowerCase() === 'true' } });
 };
 
 // Add / change the phone number: send a code to it, then confirm the code.
@@ -1040,7 +1040,7 @@ exports.verifyPhone = async (req, res) => {
   const taken = await prisma.user.findFirst({ where: { phone: decoded.phone, id: { not: req.user.id } }, select: { id: true } });
   if (taken) throw new AppError('That phone number is already used by another account.', 400);
 
-  const user = await prisma.user.update({ where: { id: req.user.id }, data: { phone: decoded.phone }, select: AUTH_USER_SELECT });
+  const user = await prisma.user.update({ where: { id: req.user.id }, data: { phone: decoded.phone, phoneVerifiedAt: new Date() }, select: AUTH_USER_SELECT });
   res.status(200).json({ success: true, message: 'Phone number saved', data: { user } });
 };
 

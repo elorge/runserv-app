@@ -8,6 +8,7 @@
 //
 // Provider-neutral by construction: nothing on this screen names the company that moves the money, and the money
 // plumbing (top-up rails, bill fulfilment) lives behind services/paymentGateway.js and the backend.
+import { HeaderBackdrop, headerBox, onHeader } from '../../components/ui/RunservKit';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView, StatusBar, Animated, Platform,
@@ -134,22 +135,23 @@ export default function WalletScreen({ navigation }) {
 
   return (
     <View style={[s.root, { backgroundColor: theme.background }]}>
-      <StatusBar barStyle={mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={theme.background} />
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
-      <View style={[s.header, { paddingTop: insets.top, height: HEADER_H, backgroundColor: theme.background, borderBottomColor: theme.border }]}>
+      <View style={[s.header, { paddingTop: insets.top, height: HEADER_H, backgroundColor: theme.background, borderBottomColor: theme.border, ...headerBox(),}]}>
+        <HeaderBackdrop />
         <TouchableOpacity
-          style={[s.iconBtn, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}
+          style={[s.iconBtn, onHeader.btn]}
           onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel={t('common.back', { defaultValue: 'Back' })}
         >
-          <Ionicons name="arrow-back" size={18} color={theme.muted} />
+          <Ionicons name="arrow-back" size={18} color={onHeader.text} />
         </TouchableOpacity>
-        <Text style={[s.headerTitle, { color: theme.foreground }]}>{t('wallet.myWallet')}</Text>
+        <Text style={[s.headerTitle, { color: onHeader.text }]}>{t('wallet.myWallet')}</Text>
         <TouchableOpacity
-          style={[s.iconBtn, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]}
+          style={[s.iconBtn, onHeader.btn]}
           onPress={() => navigation.navigate('TransactionHistory')} activeOpacity={0.8}
           accessibilityRole="button" accessibilityLabel={t('tabs.history')}
         >
-          <Ionicons name="time-outline" size={16} color={theme.muted} />
+          <Ionicons name="time-outline" size={16} color={onHeader.text} />
         </TouchableOpacity>
       </View>
 

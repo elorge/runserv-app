@@ -11,12 +11,13 @@ import { authAPI } from '../../services/api';
 import { BrandMark, Glow, AuthHead, PrimaryButton } from '../../components/auth/AuthKit';
 
 import { useTranslation } from 'react-i18next';
-export default function AddPhoneScreen() {
+// onClose is given when this is opened from the "Verify your phone number" pop-up: then there is a "Not now" button instead of Sign out.
+export default function AddPhoneScreen({ onClose } = {}) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const { user, updateUser, logout } = useAuth();
   const insets = useSafeAreaInsets();
-  const [phone, setPhone] = useState('');
+  const [phone, setPhone] = useState(onClose ? (user?.phone || '') : '');
   const [code, setCode] = useState('');
   const [session, setSession] = useState(null);     // { tempToken, phoneToken, maskedContact }
   const [busy, setBusy] = useState(false);
@@ -29,7 +30,7 @@ export default function AddPhoneScreen() {
   };
   const verify = async () => {
     setBusy(true);
-    try { const r = await authAPI.verifyPhone({ code: code.trim(), tempToken: session.tempToken, phoneToken: session.phoneToken }); await updateUser({ phone: r.data.user.phone }); }
+    try { const r = await authAPI.verifyPhone({ code: code.trim(), tempToken: session.tempToken, phoneToken: session.phoneToken }); await updateUser({ phone: r.data.user.phone, phoneVerifiedAt: r.data.user.phoneVerifiedAt || new Date().toISOString() }); if (onClose) onClose(); }
     catch (e) { Alert.alert(t('ui.AddPhoneScreen.wrongCode'), e?.response?.data?.message ?? 'Check the code and try again.'); }
     finally { setBusy(false); }
   };
@@ -53,7 +54,9 @@ export default function AddPhoneScreen() {
       <PrimaryButton theme={theme} onPress={session ? verify : send} busy={busy}
         disabled={session ? code.length < 4 : phone.trim().length < 7} label={session ? 'Verify' : 'Send code'} />
       {session && <TouchableOpacity onPress={() => { setSession(null); setCode(''); }}><Text style={[st.link, { color: theme.accent }]}>{t('ui.AddPhoneScreen.useADifferentNumber')}</Text></TouchableOpacity>}
-      <TouchableOpacity onPress={logout} style={{ marginTop: 28 }}><Text style={[st.link, { color: theme.hint }]}>{t('ui.AddPhoneScreen.signOut')}</Text></TouchableOpacity>
+      {onClose
+        ? <TouchableOpacity onPress={onClose} style={{ marginTop: 28 }}><Text style={[st.link, { color: theme.hint }]}>{t('verifyPhone.notNow', 'Not now')}</Text></TouchableOpacity>
+        : <TouchableOpacity onPress={logout} style={{ marginTop: 28 }}><Text style={[st.link, { color: theme.hint }]}>{t('ui.AddPhoneScreen.signOut')}</Text></TouchableOpacity>}
     </KeyboardAvoidingView>
   );
 }
