@@ -28,7 +28,10 @@
       "env": {
         "APP_VARIANT": "customer"
       },
-      "environment": "preview"
+      "environment": "preview",
+      "android": {
+        "buildType": "apk"
+      }
     },
     "preview-driver": {
       "node": "22.19.0",
@@ -36,7 +39,10 @@
       "env": {
         "APP_VARIANT": "driver"
       },
-      "environment": "preview"
+      "environment": "preview",
+      "android": {
+        "buildType": "apk"
+      }
     },
     "production-customer": {
       "node": "22.19.0",
