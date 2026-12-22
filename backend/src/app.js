@@ -101,6 +101,9 @@ const allowedOrigins = [
   'http://localhost:5173',
   'http://localhost:3000',
   'https://runserv.onrender.com',
+  // The public website (its contact form posts to /api/public/demo-requests from the browser)
+  'https://runserv.org',
+  'https://www.runserv.org',
   process.env.CLIENT_URL,
   process.env.ADMIN_URL,
   process.env.ADMIN_URL_PREVIEW,

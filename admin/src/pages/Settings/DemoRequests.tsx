@@ -25,7 +25,7 @@ const DemoRequests: React.FC = () => {
             <div key={r.id} className="p-4 space-y-2">
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex-1 min-w-[220px]"><div className="font-medium">{r.name}{r.organisation ? ` · ${r.organisation}` : ''}</div>
-                  <div className="text-sm text-gray-600"><a className="text-primary-600" href={`mailto:${r.email}`}>{r.email}</a>{r.phone ? ` · ${r.phone}` : ''} · {label(r.interest)}</div>
+                  <div className="text-sm text-gray-600"><a className="text-primary-600" href={`mailto:${r.email}`}>{r.email}</a>{' '}<a className="ml-1 inline-block rounded bg-primary-600 px-2 py-0.5 text-xs font-medium text-white" href={`mailto:${r.email}?subject=${encodeURIComponent('Your Runserv enquiry')}&body=${encodeURIComponent(`Hi ${r.name},\n\nThank you for contacting Runserv.\n\n`)}`}>Reply</a>{r.phone ? ` · ${r.phone}` : ''} · {label(r.interest)}</div>
                   <div className="text-xs text-gray-400">{new Date(r.createdAt).toLocaleString()}</div></div>
                 <select className={selectCls} value={r.status} onChange={(e) => save(r.id, { status: e.target.value as DemoStatus })}>{STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}</select>
               </div>
