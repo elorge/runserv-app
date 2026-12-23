@@ -19,6 +19,7 @@ import EarningsScreen from '../screens/Driver/EarningsScreen';
 import DriverDocumentsScreen from '../screens/Driver/DriverDocumentsScreen';
 import RoadToOnlineScreen from '../screens/Shared/RoadToOnlineScreen';
 import WalletTopUpScreen from '../screens/Shared/WalletTopUpScreen';
+import BillPayScreen from '../screens/Customer/BillPayScreen';
 import WithdrawalScreen from '../screens/Shared/WithdrawalScreen';
 import TripChatScreen from '../screens/Shared/TripChatScreen';
 import ProfileScreen from '../screens/Shared/ProfileScreen';
@@ -85,6 +86,7 @@ const EarningsStack = () => (
       options={{ presentation: 'modal' }}
     />
     <Stack.Screen name="WalletTopUp"        component={WalletTopUpScreen}        />
+    <Stack.Screen name="BillPay"            component={BillPayScreen}            />
     <Stack.Screen name="Withdrawal"         component={WithdrawalScreen}         />
     <Stack.Screen name="TransactionHistory" component={TransactionHistoryScreen} />
     <Stack.Screen name="Support"            component={SupportScreen}            />

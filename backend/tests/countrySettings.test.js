@@ -185,3 +185,19 @@ describe('withdrawal rules', () => {
   });
   function svc() { return load().svc; }
 });
+
+describe('transfer fee (admin-set)', () => {
+  const { computeTransferFee, DEF_BY_KEY } = require('../src/services/countrySettings.service');
+  test('defaults to free', () => {
+    expect(computeTransferFee({ flat: 0, pct: 0, cap: 0, amount: 5000, currency: 'NGN' })).toEqual({ fee: 0, total: 5000 });
+  });
+  test('flat + percent', () => {
+    expect(computeTransferFee({ flat: 50, pct: 1, cap: 0, amount: 10000, currency: 'NGN' })).toEqual({ fee: 150, total: 10150 });
+  });
+  test('cap limits the fee', () => {
+    expect(computeTransferFee({ flat: 0, pct: 2, cap: 100, amount: 100000, currency: 'NGN' })).toEqual({ fee: 100, total: 100100 });
+  });
+  test('settings exist in the wallet group', () => {
+    ['transfer_fee_flat', 'transfer_fee_percent', 'transfer_fee_max'].forEach((k) => expect(DEF_BY_KEY[k].group).toBe('wallet'));
+  });
+});

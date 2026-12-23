@@ -1,0 +1,20 @@
+/* Shared header: identical on every page (home page is the reference). Loaded after each page's own CSS. */
+:root[data-theme=dark]{--bg:#030b1b;--soft:#07142b;--ink:#eef4ff;--mute:#9bacc9;--line:#14274a;--brand:#4da3ff;--accent:#2cc0ff;--ok:#3ecf8e;--card:#081a36;--on:#030b1b;--glow:rgba(44,192,255,.16)}
+header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(16px) saturate(1.4);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:12px;height:62px;max-width:1180px;margin:0 auto;padding:0 20px}
+header .logo{display:flex;align-items:center}header .logo img{height:36px;width:auto}header .logo .w{display:none}
+:root[data-theme=dark] header .logo .w{display:block}:root[data-theme=dark] header .logo .d{display:none}
+header nav{margin-left:auto;display:flex;align-items:center;gap:4px;font-size:14px;white-space:nowrap}
+header nav a:not(.btn){display:inline-block;padding:8px 12px;text-decoration:none;color:var(--mute);font-size:14px;border-radius:8px}
+header nav a:not(.btn):hover,header nav a[aria-current]{color:var(--ink)}
+header nav a.btn{display:inline-block!important;padding:8px 16px!important;font-size:14px!important;font-weight:700!important;border:0;border-radius:999px;background:linear-gradient(135deg,var(--accent),var(--brand));color:#fff!important;text-decoration:none;transform:none;box-shadow:none}
+header .ico{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:10px;width:40px;height:40px;padding:0;cursor:pointer;font-size:0;display:grid;place-items:center}
+header #theme:before{content:"☾";font-size:18px;color:var(--ink)}:root[data-theme=dark] header #theme:before{content:"☀"}
+header #menu{display:none;font-size:17px}header #menu:before{content:none}
+@media(max-width:760px){
+  header #theme{margin-left:auto}header #menu{display:grid}
+  header nav{position:absolute;top:62px;left:0;right:0;background:var(--bg);border-bottom:1px solid var(--line);flex-direction:column;align-items:stretch;padding:10px 20px;display:none;gap:0;margin-left:0}
+  header nav.open{display:flex}
+  header nav a:not(.btn){display:block;padding:12px 4px}
+  header nav a.btn{display:block!important;text-align:center;margin-top:8px;padding:12px!important}
+}

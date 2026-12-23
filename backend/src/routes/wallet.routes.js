@@ -168,6 +168,8 @@ router.get(
 // PEER TRANSFER (pending admin approval)
 // ─────────────────────────────────────────────────────────────────────────────
 
+router.get('/transfer/fee', walletController.transferFeePreview);
+
 router.post(
   '/transfer',
   [

@@ -1,6 +1,6 @@
 // mobile/src/screens/Shared/TransferScreen.js
 import { HeaderBackdrop, headerBox, onHeader } from '../../components/ui/RunservKit';
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, TextInput,
   ScrollView, StatusBar, Animated, ActivityIndicator,
@@ -50,6 +50,8 @@ export default function TransferScreen({ navigation }) {
   const [recipientPhone, setRecipientPhone] = useState('');
   const [recipientInfo,  setRecipientInfo]  = useState(null);
   const [amount,         setAmount]         = useState('');
+  const [quote,          setQuote]          = useState(null);   // { fee, total } from the server (admin-set transfer fee)
+  const [quoteLoading,   setQuoteLoading]   = useState(false);
   const [note,           setNote]           = useState('');
   const [walletBalance,  setWalletBalance]  = useState(null);
   const [lookingUp,      setLookingUp]      = useState(false);
@@ -111,8 +113,26 @@ export default function TransferScreen({ navigation }) {
     setStep(3);
   };
 
+  // Ask the server what this transfer costs (fee is set by Runserv in Admin). An older server without the fee route just means no fee.
+  useEffect(() => {
+    if (step !== 3) return undefined;
+    let alive = true;
+    const amt = parseFloat(amount) || 0;
+    setQuoteLoading(true); setQuote(null);
+    walletAPI.transferFee(amt)
+      .then((r) => { if (alive) setQuote({ fee: Number(r?.data?.fee ?? 0), total: Number(r?.data?.total ?? amt) }); })
+      .catch(() => { if (alive) setQuote({ fee: 0, total: amt }); })
+      .finally(() => { if (alive) setQuoteLoading(false); });
+    return () => { alive = false; };
+  }, [step, amount]);
+
   // ── Step 3 — Confirm & submit ─────────────────────────────────────────────
   const handleSubmit = async () => {
+    const payTotal = quote?.total ?? (parseFloat(amount) || 0);
+    if (payTotal > (walletBalance ?? 0)) {
+      Alert.alert(t('transfer.insufficientBalance'), t('transfer.yourBalanceIs', { amount: formatMoney(walletBalance ?? 0) }));
+      return;
+    }
     setSubmitting(true);
     try {
       await walletAPI.transfer({
@@ -350,7 +370,8 @@ export default function TransferScreen({ navigation }) {
                     { label: t('transfer.confirmTo'),          value: recipientInfo?.name,    color: accent    },
                     { label: t('transfer.confirmPhone'),        value: recipientInfo?.phone,   color: undefined },
                     { label: t('transfer.confirmAmount'),       value: formatMoney(amtNum), color: accent  },
-                    { label: t('transfer.confirmFee'),          value: t('walletTopUp.free'),                 color: '#5DAA72' },
+                    { label: t('transfer.confirmFee'),          value: quoteLoading ? '…' : (quote?.fee > 0 ? formatMoney(quote.fee) : t('walletTopUp.free')), color: quote?.fee > 0 ? undefined : '#5DAA72' },
+                    ...(quote?.fee > 0 ? [{ label: t('transfer.confirmYouPay'), value: formatMoney(quote.total), color: accent }] : []),
                     { label: t('transfer.confirmTheyReceive'), value: formatMoney(amtNum), color: accent  },
                     ...(note ? [{ label: t('transfer.confirmNote'), value: note, color: undefined }] : []),
                   ].map(({ label, value, color }) => (
@@ -373,7 +394,7 @@ export default function TransferScreen({ navigation }) {
                 <TouchableOpacity
                   style={[s.nextBtn, { backgroundColor: btnBg, opacity: submitting ? 0.7 : 1 }]}
                   onPress={handleSubmit}
-                  disabled={submitting}
+                  disabled={submitting || quoteLoading}
                 >
                   {submitting
                     ? <ActivityIndicator color={btnText} />

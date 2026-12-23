@@ -37,6 +37,7 @@ interface Transfer {
   senderId: string;
   recipientId: string;
   amount: number;
+  fee?: number | string;
   currency?: string;
   note: string | null;
   status: string;
@@ -355,6 +356,7 @@ const TransferRow: React.FC<{
     </td>
     <td className="px-4 py-4">
       <div className="font-bold text-gray-900">{money(transfer.amount, transfer.currency)}</div>
+      {Number(transfer.fee) > 0 && <div className="text-xs text-emerald-700">+ fee {money(Number(transfer.fee), transfer.currency)} (kept by Runserv)</div>}
       <div className="text-xs text-gray-500 font-mono mt-0.5">{transfer.reference}</div>
     </td>
     <td className="px-4 py-4">
@@ -407,6 +409,7 @@ const TransferCard: React.FC<{
 
     <div className="mt-3 flex items-baseline justify-between">
       <div className="font-bold text-gray-900 text-lg">{money(transfer.amount, transfer.currency)}</div>
+      {Number(transfer.fee) > 0 && <div className="text-xs text-emerald-700">+ fee {money(Number(transfer.fee), transfer.currency)}</div>}
       <div className="text-[11px] text-gray-400 font-mono">{transfer.reference}</div>
     </div>
 

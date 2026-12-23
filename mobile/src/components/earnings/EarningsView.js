@@ -22,6 +22,7 @@ import SpendWeek from '../wallet/SpendWeek';
 import EarningsPass from './EarningsPass';
 import TripList from './TripList';
 import CashOutCard from './CashOutCard';
+import PayRecharge from '../wallet/PayRecharge';
 import {
   normalizeTrips, previousRange, delta, dailySeries, splitOf, groupTripsByDay, earnerCode, num,
 } from '../../utils/earningsInsights';
@@ -209,6 +210,10 @@ export default function EarningsView({ navigation, kind, role, fetchEarnings, ey
                 onSeeAll={() => navigation.navigate('TransactionHistory')}
                 labels={{ title: t('earningsKit.cashOutTitle'), sub: t('earningsKit.cashOutSub'), activity: t('earningsKit.walletActivity'), seeAll: t('wallet.seeAll'), wallet: t('wallet.myWallet') }}
               />
+            </View>
+
+            <View style={st.gapTop}>
+              <PayRecharge navigation={navigation} theme={theme} />
             </View>
 
             {footer}

@@ -318,6 +318,7 @@ export const walletAPI = {
   verifyOrangeTopup:      (data)   => api.post('/wallet/topup/orange/verify', data),
   verifyBankAccount:      (params) => api.get('/wallet/verify-account', { params }),
   transfer:               (data)   => api.post('/wallet/transfer', data),
+  transferFee:            (amount) => api.get('/wallet/transfer/fee', { params: { amount } }),
   withdraw:               (data)   => api.post('/wallet/withdraw', data),
   getDepositLimits:       ()       => api.get('/wallet/deposit-limits'),
   emailTransactionHistory:(data)   => api.post('/wallet/transactions/email', data),

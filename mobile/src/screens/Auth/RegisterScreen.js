@@ -56,11 +56,10 @@ const ROLE_I18N_KEYS = {
 // keep client-side. The actual list of *which* countries are offered comes
 // from the backend (GET /countries?forRole=...) so payout/provider
 // readiness lives in exactly one place.
-const COUNTRY_FLAGS = {
-  NG: '🇳🇬', GH: '🇬🇭', CI: '🇨🇮', SN: '🇸🇳', ML: '🇲🇱', TG: '🇹🇬', BJ: '🇧🇯',
-  BF: '🇧🇫', NE: '🇳🇪', GN: '🇬🇳', GW: '🇬🇼', GM: '🇬🇲', SL: '🇸🇱', LR: '🇱🇷', CV: '🇨🇻',
-  CM: '🇨🇲', MG: '🇲🇬', BW: '🇧🇼', CD: '🇨🇩', CF: '🇨🇫',
-};
+// Built from the ISO code (two regional-indicator letters), so a country added in Admin gets its flag with no app change.
+const flagOf = (code) => (/^[A-Za-z]{2}$/.test(String(code || ''))
+  ? String.fromCodePoint(...String(code).toUpperCase().split('').map((ch) => 127397 + ch.charCodeAt(0)))
+  : '🌍');
 
 // Used only if the /countries fetch fails (e.g. offline at registration
 // time) so the screen never hard-blocks signup entirely.
@@ -465,7 +464,7 @@ export default function RegisterScreen({ navigation, route }) {
         const res  = await countryAPI.listForRegistration(roleId);
         const list = (res?.data?.countries ?? []).map(c => ({
           ...c,
-          flag: COUNTRY_FLAGS[c.code] ?? '🌍',
+          flag: flagOf(c.code),
         }));
         if (!cancelled && list.length > 0) {
           setCountries(list);

@@ -1191,6 +1191,7 @@
     "confirmPhone": "Phone",
     "confirmAmount": "Amount",
     "confirmFee": "Fee",
+    "confirmYouPay": "You pay in total",
     "confirmTheyReceive": "They receive",
     "confirmNote": "Note",
     "pendingNoteTxt": "This transfer will be held and reviewed by our team. The recipient will be credited once approved — typically within 1–2 hours.",

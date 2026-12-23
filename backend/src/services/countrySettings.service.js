@@ -129,6 +129,12 @@ def({ key: 'utc_offset_minutes',  group: 'surge', label: 'UTC offset (minutes)',
 def({ key: 'wallet_topup_min',            group: 'wallet', label: 'Minimum top-up',                       type: 'money',   base: 100,       min: 0, strictWhole: true });
 def({ key: 'wallet_topup_max',            group: 'wallet', label: 'Maximum top-up',                       type: 'money',   base: 1_000_000, min: 0, strictWhole: true });
 def({ key: 'transfer_min',                group: 'wallet', label: 'Minimum wallet-to-wallet transfer',    type: 'money',   base: 50,        min: 0, strictWhole: true });
+def({ key: 'transfer_fee_flat',           group: 'wallet', label: 'Wallet-to-wallet transfer fee — flat',            type: 'money',   base: 0, min: 0,
+     help: 'Charged to the SENDER on top of the amount (the recipient receives the full amount). 0 = free.' });
+def({ key: 'transfer_fee_percent',        group: 'wallet', label: 'Wallet-to-wallet transfer fee — percent (%)',     type: 'percent', base: 0, min: 0, max: 10,
+     help: 'Added to the flat fee. Example: 50 flat + 1% on a 10,000 transfer = 150.' });
+def({ key: 'transfer_fee_max',            group: 'wallet', label: 'Wallet-to-wallet transfer fee — cap (0 = no cap)', type: 'money',  base: 0, min: 0,
+     help: 'The most any single transfer can be charged.' });
 def({ key: 'driver_min_balance_percent',  group: 'wallet', label: 'Driver/partner wallet balance needed to accept a job (% of fare)', type: 'percent', base: 100, min: 0, max: 100,
      help: '100 = wallet must cover the whole fare (current behaviour). 0 = no balance required.' });
 
@@ -475,6 +481,23 @@ const applyWithdrawalRules = (amount, rules) => {
 };
 
 /**
+ * Fee for a wallet-to-wallet transfer, from the country's admin settings: flat + percent of the amount, then capped
+ * (cap 0 = none). The SENDER pays it on top; the recipient receives the full amount. Returns { fee, total }.
+ */
+/** Pure fee maths (unit-tested): flat + percent of the amount, capped when cap > 0, rounded for the currency. */
+const computeTransferFee = ({ flat = 0, pct = 0, cap = 0, amount, currency }) => {
+  let fee = (Number(flat) || 0) + Number(amount) * ((Number(pct) || 0) / 100);
+  if (Number(cap) > 0) fee = Math.min(fee, Number(cap));
+  fee = fee > 0 ? roundMoney(fee, currency) : 0;
+  return { fee, total: roundMoney(Number(amount) + fee, currency) };
+};
+
+const planTransferFee = async ({ countryCode, amount, currency }) => {
+  const { values } = await getEffectiveSettings(countryCode);
+  return computeTransferFee({ flat: values.transfer_fee_flat, pct: values.transfer_fee_percent, cap: values.transfer_fee_max, amount, currency });
+};
+
+/**
  * One call for every withdrawal entry point (customer wallet, driver, partner).
  * Validates the amount against the user's COUNTRY rules and returns what the
  * wallet is debited (gross), what the provider is sent (net) and the fee.
@@ -648,7 +671,7 @@ module.exports = {
   // pure
   scaleMoney, builtinValue, isInheritable, coerce, validateValue, validateConsistency, applyWithdrawalRules,
   // io
-  getEffectiveSettings, getSetting, getTopUpLimits, getWithdrawalRules, planWithdrawal,
+  getEffectiveSettings, getSetting, getTopUpLimits, getWithdrawalRules, planWithdrawal, planTransferFee, computeTransferFee,
   saveCountrySettings, copySettings, describeCountrySettings,
   isPricingReviewed, markPricingReviewed, invalidateCountrySettingsCache,
 };

@@ -774,6 +774,16 @@ exports.verifyFlutterwaveWebhook = async (req, res) => {
   res.sendStatus(200);
 };
 
+/** GET /wallet/transfer/fee?amount=  → what a transfer would cost the sender, so the app can show it before confirming. */
+exports.transferFeePreview = async (req, res) => {
+  const amount = Number(req.query.amount);
+  if (!Number.isFinite(amount) || amount <= 0) throw new AppError('Enter a valid amount', 400);
+  const wallet = await prisma.wallet.findUnique({ where: { userId: req.user.id } });
+  if (!wallet) throw new AppError('Wallet not found', 404);
+  const { fee, total } = await countrySettingsService.planTransferFee({ countryCode: req.user.countryCode ?? 'NG', amount, currency: wallet.currency });
+  res.status(200).json({ success: true, data: { amount, fee, total, currency: wallet.currency } });
+};
+
 exports.transfer = async (req, res) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) return res.status(400).json({ success: false, errors: errors.array() });
@@ -794,8 +804,12 @@ exports.transfer = async (req, res) => {
   if (amount < MIN_TRANSFER) {
     throw new AppError(`Minimum transfer is ${formatMoney(MIN_TRANSFER, senderWallet.currency)}`, 400);
   }
-  if (senderWallet.balance < amount) {
-    throw new AppError('Insufficient wallet balance', 400);
+  // Admin-set transfer fee (Admin > Country settings > Wallet). The sender pays it on top; the recipient gets the full amount.
+  const { fee, total } = await countrySettingsService.planTransferFee({ countryCode: req.user.countryCode ?? 'NG', amount, currency: senderWallet.currency });
+  if (Number(senderWallet.balance) < total) {
+    throw new AppError(fee > 0
+      ? `Insufficient wallet balance. This transfer costs ${formatMoney(total, senderWallet.currency)} (${formatMoney(amount, senderWallet.currency)} + ${formatMoney(fee, senderWallet.currency)} fee).`
+      : 'Insufficient wallet balance', 400);
   }
 
   // Guard: sender and recipient may be in different countries/currencies
@@ -809,7 +823,7 @@ exports.transfer = async (req, res) => {
   const reference = `TRF-${Date.now()}-${req.user.id.slice(0, 6)}`;
 
   await prisma.$transaction(async (tx) => {
-    await debitWallet(tx, { id: senderWallet.id }, amount, { currency: senderWallet.currency, refType: 'TRANSFER_SENT', refId: reference, actor: req.user.id, memo: 'Wallet transfer (pending approval)', idempotencyKey: `TRANSFER_SENT:${reference}` });
+    await debitWallet(tx, { id: senderWallet.id }, total, { currency: senderWallet.currency, refType: 'TRANSFER_SENT', refId: reference, actor: req.user.id, memo: 'Wallet transfer (pending approval)', idempotencyKey: `TRANSFER_SENT:${reference}` });
     const _r = [null];
     _r.push(await tx.transfer.create({
       data: {
@@ -817,6 +831,7 @@ exports.transfer = async (req, res) => {
         senderId:    req.user.id,
         recipientId: recipient.id,
         amount,
+        fee,
         note:        note ?? null,
         status:      'PENDING',
       },
@@ -825,8 +840,8 @@ exports.transfer = async (req, res) => {
       data: {
         walletId:    senderWallet.id,
         type:        'DEBIT',
-        amount,
-        description: `[PENDING] Transfer to ${recipient.firstName} ${recipient.lastName}${note ? `. Note: ${note}` : ''}`,
+        amount:      total,
+        description: `[PENDING] Transfer to ${recipient.firstName} ${recipient.lastName}${fee > 0 ? ` (incl. ${formatMoney(fee, senderWallet.currency)} fee)` : ''}${note ? `. Note: ${note}` : ''}`,
         status:      'PENDING',
         reference,
       },
@@ -843,14 +858,14 @@ exports.transfer = async (req, res) => {
     action:     'wallet_transfer_requested_self',
     entityType: 'Transfer',
     entityId:   reference,
-    details:    { amount, recipientId: recipient.id, recipientPhone, reference },
+    details:    { amount, fee, recipientId: recipient.id, recipientPhone, reference },
     req,
   });
 
   await notificationService.notify({
     userId:  req.user.id,
     title:   'Transfer Pending ⏳',
-    message: `${formatMoney(amount, senderWallet.currency)} transfer to ${recipient.firstName} ${recipient.lastName} is pending admin approval.`,
+    message: `${formatMoney(amount, senderWallet.currency)} transfer to ${recipient.firstName} ${recipient.lastName} is pending admin approval.${fee > 0 ? ` A fee of ${formatMoney(fee, senderWallet.currency)} applies (${formatMoney(total, senderWallet.currency)} in total).` : ''}`,
     type:    notificationService.TYPES.PAYMENT_RECEIVED,
     data:    { amount, recipientId: recipient.id, reference },
   });
@@ -1458,6 +1473,7 @@ exports.adminApproveTransfer = async (req, res) => {
   if (transfer.status !== 'PENDING') throw new AppError('Transfer already processed', 400);
 
   const recipientWallet = await ensureWallet(transfer.recipientId);
+  const senderWallet = transfer.sender.wallet; // used in the notifications below (was missing: approving threw AFTER crediting)
 
   // The status change is the gate: only the request that moves PENDING -> COMPLETED may credit the recipient. An
   // approve and a reject sent together both read PENDING; before, both went through (recipient paid AND sender refunded).
@@ -1489,6 +1505,7 @@ exports.adminApproveTransfer = async (req, res) => {
       senderId:    transfer.senderId,
       recipientId: transfer.recipientId,
       amount:      transfer.amount,
+      fee:         transfer.fee,
       note,
     },
     req,
@@ -1557,14 +1574,14 @@ exports.adminRejectTransfer = async (req, res) => {
 
   await prisma.$transaction(async (tx) => {
     if (!(await claim(tx.transfer, { reference, status: 'PENDING' }, { status: 'FAILED' }))) throw new AppError('Transfer already processed', 409);
-    await creditWallet(tx, { id: senderWallet.id }, transfer.amount, { currency: senderWallet.currency, refType: 'TRANSFER_REFUND', refId: reference, actor: req.user.id, idempotencyKey: `TRANSFER_REFUND:${reference}` });
+    await creditWallet(tx, { id: senderWallet.id }, Number(transfer.amount) + Number(transfer.fee || 0), { currency: senderWallet.currency, refType: 'TRANSFER_REFUND', refId: reference, actor: req.user.id, idempotencyKey: `TRANSFER_REFUND:${reference}` });
     await tx.walletTransaction.updateMany({ where: { reference, type: 'DEBIT', status: 'PENDING' }, data: { status: 'FAILED' } });
     await tx.walletTransaction.create({
       data: {
         walletId:    senderWallet.id,
         type:        'REFUND',
-        amount:      transfer.amount,
-        description: `Transfer refund — ${reason ?? 'rejected by admin'}`,
+        amount:      Number(transfer.amount) + Number(transfer.fee || 0),
+        description: `Transfer refund — ${reason ?? 'rejected by admin'}${Number(transfer.fee) > 0 ? ' (fee returned too)' : ''}`,
         status:      'COMPLETED',
         reference:   `REFUND-${reference}`,
       },

@@ -482,6 +482,7 @@ model Transfer {
   senderId    String
   recipientId String
   amount      Decimal  @db.Decimal(14, 2)
+  fee         Decimal  @default(0) @db.Decimal(14, 2)
   note        String?
   status      String   @default("PENDING")
   createdAt   DateTime @default(now())
