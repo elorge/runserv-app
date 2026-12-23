@@ -21,6 +21,7 @@ import { useRadarPulse, ScanningBar, StepDots, LocationSearchModal } from '../..
 import MomoPayModal from '../../components/MomoPayModal';
 import { PaymentSelector, useCardPayment }                           from '../../components/PaymentSelector';
 import { usePayLater }                                               from '../../hooks/usePayLater';
+import useRoadRoute                                                from '../../hooks/useRoadRoute';
 import { makeIdempotencyKey }                                        from '../../utils/payLater';
 import { PayerSelector, DEFAULT_PAYER, payerPayload }                       from '../../components/PayerSelector';
 import { handleOrgBookingError } from '../../utils/orgErrors';
@@ -226,6 +227,11 @@ export default function RequestRideScreen({ navigation, route }) {
   const [dropoffAddress, setDropoffAddress] = useState('');
   const [pickupCoords,   setPickupCoords]   = useState(null);
   const [dropoffCoords,  setDropoffCoords]  = useState(null);
+  // Road-following line between pickup and drop-off (server routing). Straight dashed line if routing is unavailable.
+  const tripRoute = useRoadRoute(
+    pickupCoords && dropoffCoords ? { latitude: pickupCoords.lat, longitude: pickupCoords.lng } : null,
+    pickupCoords && dropoffCoords ? { latitude: dropoffCoords.lat, longitude: dropoffCoords.lng } : null,
+  );
   const [placingPin,     setPlacingPin]     = useState(null);
   const [resolvingAddr,  setResolvingAddr]  = useState(false);
   const [liveAddress,    setLiveAddress]    = useState('');
@@ -634,8 +640,8 @@ const cancelPendingRide = async () => {
         {/* Route line */}
         {pickupCoords && dropoffCoords && !isPickingLocation && (
           <Polyline
-            coordinates={[{ latitude: pickupCoords.lat, longitude: pickupCoords.lng }, { latitude: dropoffCoords.lat, longitude: dropoffCoords.lng }]}
-            strokeColor={accentColor} strokeWidth={3} lineDashPattern={[8, 5]}
+            coordinates={tripRoute?.coords ?? [{ latitude: pickupCoords.lat, longitude: pickupCoords.lng }, { latitude: dropoffCoords.lat, longitude: dropoffCoords.lng }]}
+            strokeColor={accentColor} strokeWidth={tripRoute ? 6 : 3} lineDashPattern={tripRoute ? undefined : [8, 5]}
           />
         )}
         {/* Drivers around you (light picture from the server: approximate cars only) */}

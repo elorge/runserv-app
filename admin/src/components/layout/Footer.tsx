@@ -2,7 +2,7 @@
 import React from 'react';
 
 const Footer: React.FC = () => {
-  const year = new Date().getFullYear();
+  const year = Math.max(2027, new Date().getFullYear());
 
   return (
     <footer className="bg-white border-t border-gray-100 px-6 py-3 flex-shrink-0">

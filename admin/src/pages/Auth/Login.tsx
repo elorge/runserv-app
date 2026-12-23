@@ -217,7 +217,7 @@ const Login: React.FC = () => {
 
         {/* Footer */}
         <div className="text-center mt-5 text-sm text-slate-400">
-          © 2026 Runserv. All rights reserved.
+          © {Math.max(2027, new Date().getFullYear())} Runserv. All rights reserved.
           <div className="mt-1 text-xs">Powered by Elorge Technologies Limited</div>
         </div>
       </div>

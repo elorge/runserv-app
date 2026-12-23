@@ -253,7 +253,7 @@ export default function SupportScreen({ navigation }) {
 
             <Text style={[s.version,   { color: theme.hint }]}>{t('support.versionLabel', { version: '1.0.0' })}</Text>
             <Text style={[s.copyright, { color: theme.hint }]}>
-              {t('support.copyright', { year: new Date().getFullYear() })}
+              {t('support.copyright', { year: Math.max(2027, new Date().getFullYear()) })}
             </Text>
             <PoweredBy />
 

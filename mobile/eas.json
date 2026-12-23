@@ -31,7 +31,8 @@
       "environment": "preview",
       "android": {
         "buildType": "apk"
-      }
+      },
+      "channel": "preview-customer"
     },
     "preview-driver": {
       "node": "22.19.0",
@@ -42,7 +43,8 @@
       "environment": "preview",
       "android": {
         "buildType": "apk"
-      }
+      },
+      "channel": "preview-driver"
     },
     "production-customer": {
       "node": "22.19.0",
@@ -50,7 +52,8 @@
       "env": {
         "APP_VARIANT": "customer"
       },
-      "environment": "production"
+      "environment": "production",
+      "channel": "production-customer"
     },
     "production-driver": {
       "node": "22.19.0",
@@ -58,7 +61,8 @@
       "env": {
         "APP_VARIANT": "driver"
       },
-      "environment": "production"
+      "environment": "production",
+      "channel": "production-driver"
     }
   },
   "submit": {

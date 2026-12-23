@@ -107,7 +107,7 @@ exports.sendOtp = async (toEmail, code, expiryMinutes = 10) => {
       </p>
       <hr style="border:none;border-top:1px solid #eee;margin:24px 0"/>
       <p style="color:#bbb;font-size:11px">
-        © ${new Date().getFullYear()} Runserv. All rights reserved. &nbsp;•&nbsp; Powered by Elorge Technologies Limited
+        © ${Math.max(2027, new Date().getFullYear())} Runserv. All rights reserved. &nbsp;•&nbsp; Powered by Elorge Technologies Limited
       </p>
     </body></html>
   `;
@@ -154,7 +154,7 @@ exports.sendVerificationEmail = async (toEmail, firstName, verifyToken) => {
       </p>
       <hr style="border:none;border-top:1px solid #eee;margin:24px 0"/>
       <p style="color:#ccc;font-size:11px">
-        © ${new Date().getFullYear()} Runserv. All rights reserved. &nbsp;•&nbsp; Powered by Elorge Technologies Limited
+        © ${Math.max(2027, new Date().getFullYear())} Runserv. All rights reserved. &nbsp;•&nbsp; Powered by Elorge Technologies Limited
       </p>
     </body></html>
   `;
@@ -202,7 +202,7 @@ exports.sendPasswordResetEmail = async (toEmail, firstName, resetToken) => {
       </p>
       <hr style="border:none;border-top:1px solid #eee;margin:28px 0"/>
       <p style="color:#ccc;font-size:11px">
-        © ${new Date().getFullYear()} Runserv. All rights reserved. &nbsp;•&nbsp; Powered by Elorge Technologies Limited
+        © ${Math.max(2027, new Date().getFullYear())} Runserv. All rights reserved. &nbsp;•&nbsp; Powered by Elorge Technologies Limited
       </p>
     </body></html>
   `;
