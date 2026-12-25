@@ -2,6 +2,7 @@
 const express = require('express');
 const { isPhoneAcceptable } = require('../utils/phone');
 const { body, query, param } = require('express-validator');
+const { requireTxnPin } = require('../middleware/txnPin.middleware');
 const walletController = require('../controllers/wallet.controller');
 const walletGateway = require('../controllers/walletGateway.controller');
 const { authenticate, authorize } = require('../middleware/auth.middleware');
@@ -172,6 +173,7 @@ router.get('/transfer/fee', walletController.transferFeePreview);
 
 router.post(
   '/transfer',
+  requireTxnPin,
   [
     body('recipientPhone').custom(isPhoneAcceptable).withMessage('Valid phone number required'),
     body('amount').isFloat({ min: 50 }).withMessage('Minimum transfer amount is ₦50'),
@@ -186,6 +188,7 @@ router.post(
 
 router.post(
   '/withdraw',
+  requireTxnPin,
   [
     body('amount').isFloat({ min: 1 }).withMessage('Amount is required'),
     // Destination fields are validated per-rail in the controller, which

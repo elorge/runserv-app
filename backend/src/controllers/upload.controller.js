@@ -166,7 +166,7 @@ exports.uploadBase64 = async (req, res) => {
   const uri = String(base64Data);
   if (!/^data:(image\/(jpeg|png|webp)|application\/pdf);base64,/.test(uri)) throw new AppError('Only JPEG, PNG, WebP or PDF files can be uploaded.', 400);
   if (uri.length > 7 * 1024 * 1024) throw new AppError('File is too large (5 MB maximum).', 413);
-  const ALLOWED = ['runserv/general', 'runserv/documents', 'runserv/partner-documents', 'runserv/profile', 'runserv/profiles', 'runserv/documents/admin', 'runserv/support', 'runserv/kyc/photos', 'runserv/kyc/ids', 'runserv/kyc/insurance', 'runserv/kyc/roadworthy', 'runserv/kyc/address', 'runserv/kyc/guarantor', 'runserv/kyc/helmet', 'runserv/kyc/inspection', 'runserv/kyc/permits', 'runserv/kyc/vehicles', 'runserv/kyc/license'];
+  const ALLOWED = ['runserv/general', 'runserv/documents', 'runserv/partner-documents', 'runserv/profile', 'runserv/profiles', 'runserv/documents/admin', 'runserv/support', 'runserv/kyc/photos', 'runserv/kyc/ids', 'runserv/kyc/insurance', 'runserv/kyc/roadworthy', 'runserv/kyc/address', 'runserv/kyc/guarantor', 'runserv/kyc/helmet', 'runserv/kyc/inspection', 'runserv/kyc/permits', 'runserv/kyc/vehicles', 'runserv/kyc/license', 'runserv/tag/ids', 'runserv/tag/selfies', 'runserv/tag/licence', 'runserv/tag/vehicles'];
   const target = folder === undefined || folder === null || folder === '' ? 'runserv/general' : String(folder);
   if (!ALLOWED.includes(target)) throw new AppError('That upload folder is not allowed.', 400);
   // M13: validate the REAL bytes (not the declared type), and keep identity / compliance documents PRIVATE.

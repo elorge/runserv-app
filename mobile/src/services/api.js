@@ -115,6 +115,7 @@ export const authAPI = {
   biometricEnroll:  ()           => api.post('/auth/biometric/enroll'),
   biometricLogin:   (credential) => api.post('/auth/biometric/login',   { biometricToken: credential }),
   biometricDisable: (credential) => api.post('/auth/biometric/disable', { biometricToken: credential }),
+  pinLogin:         (credential, pin) => api.post('/auth/pin/login', { biometricToken: credential, pin }),
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -292,6 +293,22 @@ export const notificationAPI = {
   markAllAsRead:    ()       => api.put('/notifications/read-all'),
   deleteOne:        (id)     => api.delete(`/notifications/${id}`),
   clearAll:         ()       => api.delete('/notifications'),
+};
+
+// Tag Along (car owners sell empty seats). /config always answers; everything else is live only when the server switches it on.
+export const tagAPI = {
+  config:    () => api.get('/tag/config'),
+  hostMe:    () => api.get('/tag/host/me'),
+  hostApply: (body) => api.post('/tag/host/apply', body),
+};
+
+// PINs: login PIN (6 digits, unlocks the app / signs in on a known phone) and transaction PIN (4 digits, for transfers, withdrawals, bills)
+export const pinAPI = {
+  status:      ()                => api.get('/pin/status'),
+  requestCode: ()                => api.post('/pin/otp'),
+  verifyLogin: (pin)             => api.post('/pin/login/verify', { pin }),
+  set:         (kind, body)      => api.post(`/pin/${kind}/set`, body),      // { pin, currentPin | password | otp:{tempToken,code} }
+  remove:      (kind, body)      => api.post(`/pin/${kind}/remove`, body),
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -495,6 +512,13 @@ const uploadWithFallback = async (multipartUrl, fieldName, asset, folder) => {
 };
 
 export const uploadAPI = {
+  // Tag Along host documents (ID, selfie, licence go to PRIVATE folders and come back as a private reference; car photos are public).
+  uploadTagFile: async (asset, folder) => {
+    const ref = extractUrl(await uploadViaBase64(asset, folder));
+    if (!ref) throw new Error('Upload failed. Please try again.');
+    return ref;
+  },
+
   // M15: hand-over / failed-delivery photo, stored PRIVATELY. Returns a private reference to send as `photoUrl`
   // (no public link exists; support opens it through the audited document-access endpoint). No public base64 fallback on purpose.
   uploadPodPhoto: async (image) => {

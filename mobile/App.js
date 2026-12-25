@@ -8,6 +8,7 @@ import * as Notifications from 'expo-notifications';
 import { setupNotificationListeners } from './src/utils/notifications';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as SplashScreen from 'expo-splash-screen';
+import PinHost from './src/components/pin/PinHost';
 import { AuthProvider }     from './src/context/AuthContext';
 import { CurrencyProvider } from './src/context/CurrencyContext';
 import { CountryConfigProvider } from './src/context/CountryConfigContext';
@@ -116,6 +117,7 @@ export default function App() {
                 <RideProvider>
                   <LocationProvider>
                     <AppShell onLayout={onLayoutRootView} />
+                    <PinHost />
                   </LocationProvider>
                 </RideProvider>
               </CountryConfigProvider>

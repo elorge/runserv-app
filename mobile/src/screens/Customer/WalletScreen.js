@@ -82,7 +82,7 @@ export default function WalletScreen({ navigation }) {
   const load = useCallback(async () => {
     try {
       const [w, tx] = await Promise.all([walletAPI.getWallet(), walletAPI.getTransactions({ limit: 100 })]);
-      setWallet(w?.data?.wallet ?? null);
+      setWallet(w?.data?.wallet ? { ...w.data.wallet, publicId: w.data.publicId || null } : null);
       setTxns(tx?.data?.transactions ?? []);
       setFailed(false);
     } catch {
@@ -181,7 +181,7 @@ export default function WalletScreen({ navigation }) {
             <WalletPass
               theme={theme} loading={loading} balance={wallet?.balance ?? 0} currency={wallet?.currency ?? 'NGN'}
               formatMoney={formatMoney} hidden={hidden} onToggleHidden={toggleHidden}
-              code={passCode(wallet?.id)} flow={flow} actions={actions}
+              code={wallet?.publicId || passCode(wallet?.id)} flow={flow} actions={actions}
               labels={{
                 brand: t('wallet.brand'), balance: t('wallet.availableBalance'),
                 show: t('wallet.showBalance'), hide: t('wallet.hideBalance'), hidden: t('wallet.balanceHidden'),

@@ -26,6 +26,8 @@ const SOURCES = {
   FLEET_DOCUMENT:   { model: 'fleetPartnerDocument',   fields: ['fileUrl'],    dept: 'RIDES',      owned: false },
   // M15: the courier's proof-of-delivery / failed-delivery photo. NOT an identity document, so Runserv SUPPORT staff may open it too
   // (they review disputed and failed deliveries), still inside their markets, still audited, still a short-lived link.
+  // Tag Along host documents: ID, selfie and driver's licence. Same rules as driver documents (RIDES or unassigned admins, inside their market).
+  TAG_HOST:         { model: 'tagHost',               fields: ['idDocUrl', 'selfieUrl', 'licenceDocUrl'], dept: 'RIDES', owned: true },
   DELIVERY_PROOF:   { model: 'delivery',               fields: ['podPhotoUrl'], dept: 'DELIVERIES', depts: ['DELIVERIES', 'SUPPORT'], owned: false, viaCustomer: true, supportCanView: true },
 };
 

@@ -84,7 +84,7 @@ export default function EarningsView({ navigation, kind, role, fetchEarnings, ey
     if (cur.status === 'fulfilled') setData(cur.value?.data ?? null); else if (!data) setFailed(true);
     setPrev(before.status === 'fulfilled' ? before.value?.data ?? null : null);
     setWeekData(week.status === 'fulfilled' ? week.value?.data ?? null : null);
-    if (w.status === 'fulfilled') setWallet(w.value?.data?.wallet ?? w.value?.data ?? null);
+    if (w.status === 'fulfilled') setWallet(w.value?.data?.wallet ? { ...w.value.data.wallet, publicId: w.value.data.publicId || null } : (w.value?.data ?? null));
     if (tx.status === 'fulfilled') setTxns(tx.value?.data?.transactions ?? []);
     setShown(PAGE);
     setLoading(false); setRefreshing(false);
@@ -168,7 +168,7 @@ export default function EarningsView({ navigation, kind, role, fetchEarnings, ey
               theme={theme} role={role}
               period={period} periods={PERIODS.map((k) => ({ key: k, label: t(periodLabel[k]) }))} onPeriod={setPeriod}
               loading={loading} net={net} formatMoney={formatMoney} hidden={hidden} onToggleHidden={toggleHidden}
-              change={change} code={earnerCode(wallet?.id)} trips={trips.length} avg={avg} split={split}
+              change={change} code={wallet?.publicId || earnerCode(wallet?.id)} trips={trips.length} avg={avg} split={split}
               labels={{
                 eyebrow, take: t('earningsKit.takeHome'), show: t('wallet.showBalance'), hide: t('wallet.hideBalance'), hidden: t('wallet.balanceHidden'),
                 trips: t('earningsKit.trips'), avg: t('earningsKit.avgTrip'), vs: prevLabel ? t('earningsKit.vs', { period: prevLabel }) : '',

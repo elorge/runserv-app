@@ -37,6 +37,8 @@ import TicketDetailScreen      from '../screens/Shared/TicketDetailScreen';
 import TransferScreen          from '../screens/Shared/TransferScreen';
 import WalletTopUpScreen       from '../screens/Shared/WalletTopUpScreen';
 import BillPayScreen           from '../screens/Customer/BillPayScreen';
+import TagAlongHomeScreen      from '../screens/TagAlong/TagAlongHomeScreen';
+import BecomeHostScreen        from '../screens/TagAlong/BecomeHostScreen';
 import WithdrawalScreen        from '../screens/Shared/WithdrawalScreen';
 import ApplyToEarnScreen       from '../screens/Customer/ApplyToEarnScreen';
 import AppFeedbackScreen       from '../screens/Shared/AppFeedbackScreen';
@@ -90,6 +92,8 @@ const HistoryStack = () => (
     <Stack.Screen name="MyTickets"    component={MyTicketsScreen}    />
     <Stack.Screen name="TicketDetail" component={TicketDetailScreen} />
     <Stack.Screen name="Legal"        component={LegalScreen}        />
+    <Stack.Screen name="TagAlongHome" component={TagAlongHomeScreen} />
+    <Stack.Screen name="BecomeHost"   component={BecomeHostScreen}   />
   </Stack.Navigator>
 );
 

@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
   Alert, KeyboardAvoidingView, Platform, ScrollView,
-  Animated, Dimensions, StatusBar, Image,
+  Animated, Dimensions, StatusBar, Image, Modal,
 } from 'react-native';
 import { LinearGradient }  from 'expo-linear-gradient';
 import { Ionicons }        from '@expo/vector-icons';
@@ -14,6 +14,8 @@ import { useTheme }        from '../../context/ThemeContext';
 import PoweredBy from '../../components/PoweredBy';
 import { useTranslation }  from 'react-i18next';
 import { useBiometric }    from '../../hooks/useBiometric';
+import PinPad from '../../components/pin/PinPad';
+import { useLoginPinOn, getDeviceCredential, storeDeviceCredential, markLoginPinOff } from '../../utils/pinDevice';
 import { BrandMark, Glow, AuthHead, HeroCard, PrimaryButton } from '../../components/auth/AuthKit';
 import { authAPI }         from '../../services/api';
 import GoogleSignInButton  from '../../components/GoogleSignInButton';
@@ -110,7 +112,12 @@ const fi = StyleSheet.create({
 // ─────────────────────────────────────────────────────────────────────────────
 export default function LoginScreen({ navigation }) {
   const { theme, mode }                   = useTheme();
-  const { login, loginWithGoogle, biometricLogin }         = useAuth();
+  const { login, loginWithGoogle, biometricLogin, pinLogin }         = useAuth();
+  const pinOn = useLoginPinOn();
+  const [pinOpen, setPinOpen] = useState(false);
+  const [pinErr, setPinErr] = useState('');
+  const [pinBusy, setPinBusy] = useState(false);
+  const [pinReset, setPinReset] = useState(0);
   const { t }                             = useTranslation();
   const insets                            = useSafeAreaInsets();
   const darkMode                          = mode === 'dark';
@@ -276,6 +283,17 @@ export default function LoginScreen({ navigation }) {
     }
   };
 
+  const handlePinLogin = async (pin) => {
+    setPinBusy(true); setPinErr('');
+    const credential = await getDeviceCredential();
+    if (!credential) { setPinBusy(false); setPinOpen(false); await markLoginPinOff(); Alert.alert(t('login.setupRequiredTitle'), t('login.setupRequiredBody')); return; }
+    const res = await pinLogin(credential, pin);
+    setPinBusy(false);
+    if (res.success) { await storeDeviceCredential(res.biometricToken); setPinOpen(false); return; }
+    if (res.invalid) { setPinOpen(false); await markLoginPinOff(); Alert.alert(t('login.sessionExpiredTitle'), res.message || t('login.sessionExpiredBody')); return; }
+    setPinErr(res.message); setPinReset((n) => n + 1);
+  };
+
   const bioLabel = biometricType === 'faceid' ? 'Face ID' : biometricType === 'iris' ? 'Iris' : 'Fingerprint';
   const bioIcon  = biometricType === 'faceid' ? 'scan-outline' : 'finger-print-outline';
 
@@ -404,6 +422,29 @@ export default function LoginScreen({ navigation }) {
                 </Text>
               </TouchableOpacity>
             )}
+
+            {/* Login PIN */}
+            {pinOn && (
+              <TouchableOpacity
+                style={[s.bioBtn, { height: BTN_H, marginBottom: TINY ? 14 : 20, backgroundColor: G.card(mode), borderColor: G.border(mode) }]}
+                onPress={() => { setPinErr(''); setPinReset((n) => n + 1); setPinOpen(true); }}
+                disabled={loading}
+                activeOpacity={0.8}
+              >
+                <Ionicons name="keypad-outline" size={18} color={theme.foreground} />
+                <Text style={[s.bioTxt, { color: theme.foreground, fontSize: TINY ? 12 : 13 }]}>{t('pin.signInWithPin', { defaultValue: 'Sign in with PIN' })}</Text>
+              </TouchableOpacity>
+            )}
+            <Modal visible={pinOpen} transparent animationType="slide" onRequestClose={() => setPinOpen(false)}>
+              <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)' }}>
+                <View style={{ backgroundColor: theme.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: 36, alignItems: 'center' }}>
+                  <Text style={{ color: theme.foreground, fontSize: 20, fontWeight: '800', marginBottom: 6 }}>{t('pin.signInTitle', { defaultValue: 'Enter your PIN' })}</Text>
+                  <Text style={{ color: pinErr ? '#E05555' : theme.hint, fontSize: 14, marginBottom: 20, textAlign: 'center' }}>{pinErr || t('pin.lockSub', { defaultValue: 'Enter your 6-digit PIN to continue' })}</Text>
+                  <PinPad length={6} resetKey={pinReset} disabled={pinBusy} error={!!pinErr} onComplete={handlePinLogin} />
+                  <TouchableOpacity onPress={() => setPinOpen(false)} style={{ paddingVertical: 14 }}><Text style={{ color: theme.hint }}>{t('pin.usePasswordInstead', { defaultValue: 'Use email and password instead' })}</Text></TouchableOpacity>
+                </View>
+              </View>
+            </Modal>
 
             {/* Divider */}
             {(!bioAvailable || !bioEnabled) && (

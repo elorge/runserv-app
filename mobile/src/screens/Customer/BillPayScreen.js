@@ -5,6 +5,7 @@
 // then a receipt that follows the order until it settles (a failed order is refunded by the backend, and says so).
 // Provider-free: the app only knows categories, providers like "MTN", options and orders - never which company fulfils them.
 // Rules (labels, can-pay, idempotency key, polling rhythm) live in utils/billFlow.js and are unit-tested.
+import { withTxnPin } from '../../utils/pinFlow';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView, StatusBar, ActivityIndicator, Keyboard,
@@ -126,10 +127,11 @@ export default function BillPayScreen({ navigation, route }) {
     const sig = requestSig({ category, itemId: item.id, customer, amount });
     if (keyRef.current.sig !== sig) keyRef.current = { sig, key: newIdemKey() };
     try {
-      const r = await billsAPI.pay({ category, itemId: item.id, customerRef: cleanCustomer(customer), amount, expectedTotal: pay.total }, keyRef.current.key);
+      const r = await withTxnPin((txnPin) => billsAPI.pay({ category, itemId: item.id, customerRef: cleanCustomer(customer), amount, expectedTotal: pay.total, txnPin }, keyRef.current.key));
       if (alive.current) setOrder(r?.data ?? null);
     } catch (e) {
-      if (alive.current) {
+      if (e?.cancelled) { /* closed the PIN prompt */ }
+      else if (alive.current) {
         if (e?.status === 409) { setError(t('billPay.priceChanged')); loadStart(); } // the fee changed since the customer looked: show the new total
         else setError(msg(e, t('billPay.payError')));
       }

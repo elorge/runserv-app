@@ -42,7 +42,8 @@ const safeSendEmail = async (fn, label) => {
 
 exports.getWallet = async (req, res) => {
   const wallet = await ensureWallet(req.user.id);
-  res.status(200).json({ success: true, data: { wallet } });
+  const publicId = await require('../utils/publicId').ensurePublicId(prisma, req.user.id);
+  res.status(200).json({ success: true, data: { wallet, publicId } });
 };
 
 exports.getTransactions = async (req, res) => {

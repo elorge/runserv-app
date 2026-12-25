@@ -1,4 +1,5 @@
 // mobile/src/screens/Shared/TransferScreen.js
+import { withTxnPin } from '../../utils/pinFlow';
 import { HeaderBackdrop, headerBox, onHeader } from '../../components/ui/RunservKit';
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import {
@@ -135,17 +136,19 @@ export default function TransferScreen({ navigation }) {
     }
     setSubmitting(true);
     try {
-      await walletAPI.transfer({
+      await withTxnPin((txnPin) => walletAPI.transfer({
         recipientPhone: recipientInfo.phone,
         amount: parseFloat(amount),
         note: note.trim() || undefined,
-      });
+        txnPin,
+      }));
       Alert.alert(
         t('transfer.submittedTitle'),
         t('transfer.submittedMsg', { amount: formatMoney(parseFloat(amount)), name: recipientInfo.name }),
         [{ text: t('walletTopUp.done'), onPress: () => navigation.goBack() }]
       );
     } catch (err) {
+      if (err?.cancelled) return;
       Alert.alert(t('transfer.transferFailed'), err?.response?.data?.message ?? t('transfer.submitErrorMsg'));
     } finally {
       setSubmitting(false);

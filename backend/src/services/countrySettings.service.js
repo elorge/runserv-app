@@ -185,6 +185,33 @@ def({ key: 'support_email', group: 'support', label: 'Support email', type: 'tex
       placeholder: 'support@runserv.org',
       help: 'Leave on "Inherited" to use the global support email.' });
 
+// ── Tag Along (car owners sell empty seats; see docs/TAG_ALONG_BUILD.md) ─────────────────────────────────────────
+// Every rule is a setting so price, fees and cut-offs can follow demand without a new app. Price/km values are STARTING POINTS only:
+// set the real numbers from what fuel costs on your pilot routes before switching a country on.
+def({ key: 'tag_enabled',                     group: 'tagalong', label: 'Tag Along switched on',                          type: 'boolean', base: false, inherit: 'base', help: 'Also needs TAG_ALONG_ENABLED=true on the server. Each country must be switched on explicitly.' });
+def({ key: 'tag_service_fee_percent',         group: 'tagalong', label: 'Service fee added on top of the seat price (%)', type: 'percent', base: 12, min: 0, max: 40 });
+def({ key: 'tag_host_commission_percent',     group: 'tagalong', label: 'Commission taken from the host\'s seat price (%)', type: 'percent', base: 0,  min: 0, max: 40 });
+def({ key: 'tag_max_price_per_km',            group: 'tagalong', label: 'Highest seat price per km',                      type: 'money',   base: 50, min: 0, help: 'A host\'s price may not exceed distance × this. Change it as demand changes; booked trips keep the price people paid.' });
+def({ key: 'tag_min_price_per_km',            group: 'tagalong', label: 'Lowest seat price per km',                       type: 'money',   base: 15, min: 0 });
+def({ key: 'tag_min_seat_price',              group: 'tagalong', label: 'Lowest seat price on any route',                 type: 'money',   base: 300, min: 0 });
+def({ key: 'tag_round_trip_discount_percent', group: 'tagalong', label: 'Round-trip saving (%)',                          type: 'percent', base: 10, min: 0, max: 50 });
+def({ key: 'tag_free_cancel_minutes',         group: 'tagalong', label: 'Free cancellation until this many minutes before departure', type: 'number', base: 30, min: 0, max: 1440 });
+def({ key: 'tag_late_cancel_fee_percent',     group: 'tagalong', label: 'Late-cancel charge (% of seat price)',           type: 'percent', base: 100, min: 0, max: 100 });
+def({ key: 'tag_late_cancel_host_share_percent', group: 'tagalong', label: 'Host\'s share of a late-cancel or no-show fee (%)', type: 'percent', base: 70, min: 0, max: 100 });
+def({ key: 'tag_noshow_fee_percent',          group: 'tagalong', label: 'No-show charge (% of seat price)',               type: 'percent', base: 100, min: 0, max: 100 });
+def({ key: 'tag_alert_first_minutes',         group: 'tagalong', label: 'First arrival alert (minutes before the host arrives)',  type: 'number', base: 30, min: 5, max: 120 });
+def({ key: 'tag_alert_second_minutes',        group: 'tagalong', label: 'Second arrival alert (minutes before the host arrives)', type: 'number', base: 20, min: 2, max: 120 });
+def({ key: 'tag_pickup_grace_minutes',        group: 'tagalong', label: 'Host waits this long before marking a no-show',  type: 'number', base: 5, min: 0, max: 30 });
+def({ key: 'tag_max_seats_per_car',           group: 'tagalong', label: 'Most seats a host can offer',                    type: 'number', base: 4, min: 1, max: 8 });
+def({ key: 'tag_booking_window_days',         group: 'tagalong', label: 'How many days ahead trips can be booked',        type: 'number', base: 14, min: 1, max: 60 });
+def({ key: 'tag_payout_delay_minutes',        group: 'tagalong', label: 'Wait after completion before paying the host',   type: 'number', base: 30, min: 0, max: 1440 });
+def({ key: 'tag_host_cancel_strike_limit',    group: 'tagalong', label: 'Host cancellations (30 days) before suspension', type: 'number', base: 3, min: 1, max: 20 });
+def({ key: 'tag_min_host_rating',             group: 'tagalong', label: 'Lowest host rating before review (0 = off)',     type: 'number', base: 3.5, min: 0, max: 5 });
+def({ key: 'tag_auto_approve_after_trips',    group: 'tagalong', label: 'Auto-approve a host\'s new routes after this many completed trips (0 = always review)', type: 'number', base: 0, min: 0, max: 1000 });
+def({ key: 'tag_location_retention_days',     group: 'tagalong', label: 'Days to keep trip location data',                type: 'number', base: 90, min: 7, max: 730 });
+def({ key: 'tag_max_host_weekly_payout',      group: 'tagalong', label: 'Weekly payout ceiling for a new host (0 = none)', type: 'money',  base: 0, min: 0 });
+def({ key: 'tag_sos_phone',                   group: 'tagalong', label: 'Phone number shown after SOS (staff line)',      type: 'text',    base: '', help: 'The national emergency line is always shown first.' });
+
 const DEF_BY_KEY = Object.fromEntries(DEFS.map(d => [d.key, d]));
 const INTEGER_KEYS = new Set(['utc_offset_minutes', 'cashback_milestone_trips']);
 
@@ -198,6 +225,7 @@ const GROUPS = [
   { id: 'bonuses',          label: 'Onboarding bonuses' },
   { id: 'cashback',         label: 'Customer cashback' },
   { id: 'support',          label: 'Support contact' },
+  { id: 'tagalong',         label: 'Tag Along' },
 ];
 const PRICING_GROUPS = GROUPS.filter(g => g.pricing).map(g => g.id);
 

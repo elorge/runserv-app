@@ -95,9 +95,13 @@ export const useBiometric = () => {
   const disable = useCallback(async () => {
     try {
       // Stop the credential working anywhere (best effort: if offline it still stops working on this phone).
-      const credential = await SecureStore.getItemAsync(SECURE_TOKEN_KEY).catch(() => null);
-      if (credential) authAPI.biometricDisable(credential).catch(() => {});
-      await SecureStore.deleteItemAsync(SECURE_TOKEN_KEY);
+      // The same credential also powers the login PIN: when a PIN is on, only the fingerprint switch goes off and the credential stays.
+      const pinOn = (await SecureStore.getItemAsync('loginPinEnabled').catch(() => null)) === 'true';
+      if (!pinOn) {
+        const credential = await SecureStore.getItemAsync(SECURE_TOKEN_KEY).catch(() => null);
+        if (credential) authAPI.biometricDisable(credential).catch(() => {});
+        await SecureStore.deleteItemAsync(SECURE_TOKEN_KEY);
+      }
       await SecureStore.deleteItemAsync(BIOMETRIC_ENABLED_KEY);
       setIsEnabled(false);
     } catch {}

@@ -1,4 +1,5 @@
 // mobile/src/screens/Shared/WithdrawalScreen.js
+import { withTxnPin } from '../../utils/pinFlow';
 import { HeaderBackdrop, headerBox, onHeader } from '../../components/ui/RunservKit';
 import React, { useState, useRef, useEffect } from 'react';
 import {
@@ -327,21 +328,22 @@ export default function WithdrawalScreen({ navigation }) {
   const handleSubmit = async () => {
     setSubmitting(true);
     try {
-      await walletAPI.withdraw(
-        { rail: activeRail, ...(isMobileMoneyPayout
+      await withTxnPin((txnPin) => walletAPI.withdraw(
+        { txnPin, rail: activeRail, ...(isMobileMoneyPayout
           ? { amount: amtNum, mobileNumber, accountName: accountName || undefined }
           : isMomoPayout
             ? { amount: amtNum, mobileNumber, bankCode }
             : isManualPayout
             ? { amount: amtNum, accountNumber, bankName: manualBank.trim(), accountName: accountName.trim() }
             : { amount: amtNum, accountNumber, bankCode, accountName: accountName.trim() }) }
-      );
+      ));
       Alert.alert(
         t('withdrawal.requestedTitle'),
         t('withdrawal.requestedMsg', { amount: formatMoney(amtNum), name: accountName || manualBank || (banks.find(b => b.code === bankCode)?.name) || 'Orange Money' }),
         [{ text: t('walletTopUp.done'), onPress: () => navigation.goBack() }]
       );
     } catch (err) {
+      if (err?.cancelled) return;
       // FIX: axios interceptor already unwraps error.response.data
       Alert.alert(t('withdrawal.requestFailed'), err?.message ?? err?.error ?? t('withdrawal.submitErrorMsg'));
     } finally {

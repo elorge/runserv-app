@@ -117,6 +117,7 @@ exports.register = async (req, res) => {
     },
     select: AUTH_USER_SELECT,
   });
+  require('../utils/publicId').ensurePublicId(prisma, user.id).catch(() => {});
 
   await notificationService.notify({
     userId:  user.id,
@@ -446,6 +447,7 @@ exports.getCurrentUser = async (req, res) => {
       wallet: { select: { balance: true, currency: true } },
     },
   });
+  if (user) user.publicId = await require('../utils/publicId').ensurePublicId(prisma, req.user.id);
   res.status(200).json({ success: true, data: { user } });
 };
 
@@ -1095,11 +1097,15 @@ exports.biometricEnroll = async (req, res) => {
   res.status(201).json({ success: true, data: { biometricToken: issueBiometricToken(req.user.id, did), expiresInDays: bioDays() } });
 };
 
-/** POST /auth/biometric/login (no session): exchange the credential for a session. 401 = the credential is no longer good; the app then switches biometrics off. */
-exports.biometricLogin = async (req, res) => {
+/**
+ * Check a device credential (the token this phone was given when fingerprint or PIN sign-in was switched on) and return the user it
+ * belongs to. Shared by fingerprint sign-in and PIN sign-in. Anything wrong with the credential is a plain 401 so the app can switch the
+ * shortcut off and ask for the password.
+ */
+const resolveDeviceUser = async (req, rejectMessage) => {
   const { biometricToken } = req.body || {};
   const did = deviceIdOf(req);
-  const reject = () => new AppError('Your fingerprint sign-in is no longer valid. Please sign in with your password.', 401);
+  const reject = () => new AppError(rejectMessage, 401);
   if (!biometricToken || !did) throw reject();
   let claims;
   try { claims = jwt.verify(String(biometricToken), bioSecret(), { algorithms: ['HS256'] }); } catch { throw reject(); }
@@ -1113,10 +1119,29 @@ exports.biometricLogin = async (req, res) => {
   if (user.isSuspended) throw new AppError(`Account suspended: ${user.suspensionReason || 'Contact support'}`, 403);
   if (revocation.issuedBeforeRevocation(claims, user.sessionsRevokedAt)) throw reject();   // "log out everywhere"
   if (user.passwordChangedAt && Number(claims.iatMs ?? claims.iat * 1000) <= new Date(user.passwordChangedAt).getTime()) throw reject();   // password changed or reset since
+  return { user, did };
+};
 
+const deviceSession = (user, did, req, action) => {
   const { password: _p, emailVerifyToken: _e, passwordResetToken: _r, ...safeUser } = user;
-  logActivity({ userId: user.id, action: 'biometric_login', entityType: 'User', entityId: user.id, details: {}, req });
-  res.status(200).json({ success: true, message: 'Login successful', data: { user: safeUser, token: generateToken(user.id), biometricToken: issueBiometricToken(user.id, did) } });
+  logActivity({ userId: user.id, action, entityType: 'User', entityId: user.id, details: {}, req });
+  return { user: safeUser, token: generateToken(user.id), biometricToken: issueBiometricToken(user.id, did) };
+};
+
+/** POST /auth/biometric/login (no session): exchange the credential for a session. 401 = the credential is no longer good; the app then switches biometrics off. */
+exports.biometricLogin = async (req, res) => {
+  const { user, did } = await resolveDeviceUser(req, 'Your fingerprint sign-in is no longer valid. Please sign in with your password.');
+  res.status(200).json({ success: true, message: 'Login successful', data: deviceSession(user, did, req, 'biometric_login') });
+};
+
+/**
+ * POST /auth/pin/login { biometricToken, pin } (no session): sign in with the 6-digit login PIN on a phone that was already signed in with
+ * the password. The PIN alone is never enough: it must come with this phone's own credential, and wrong PINs lock after 5 tries.
+ */
+exports.pinLogin = async (req, res) => {
+  const { user, did } = await resolveDeviceUser(req, 'PIN sign-in is no longer available on this phone. Please sign in with your password.');
+  await require('../services/pin.service').verify(user.id, 'login', req.body?.pin);
+  res.status(200).json({ success: true, message: 'Login successful', data: deviceSession(user, did, req, 'pin_login') });
 };
 
 /** POST /auth/biometric/disable (works signed out too): stop this credential working anywhere. Always answers OK, so it reveals nothing. */

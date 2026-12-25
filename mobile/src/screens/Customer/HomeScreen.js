@@ -21,6 +21,7 @@ import { useCountryConfig } from '../../context/CountryConfigContext';
 import { useCountryCenter, regionAround, sampleDropoffFrom } from '../../utils/countryGeo';
 import { useTranslation }    from 'react-i18next';
 import { rideAPI, deliveryAPI } from '../../services/api';
+import { useTagAlong } from '../../hooks/useTagAlong';
 import ActiveRideBanner      from '../../components/ActiveRideBanner';
 import ActiveDeliveryBanner  from '../../components/ActiveDeliveryBanner';
 import MaintenanceBanner     from '../../components/MaintenanceBanner';
@@ -456,6 +457,7 @@ export default function HomeScreen({ navigation }) {
     : orgStatus === 'ACTIVE' ? (org?.organisation?.name ?? t('home.serviceBusinessSub', { defaultValue: 'Company trips' }))
     : orgStatus === 'PENDING' ? t('home.serviceBusinessPending', { defaultValue: 'Request pending' })
     : t('home.serviceBusinessLink', { defaultValue: 'Link your company' });
+  const tagAlong = useTagAlong();   // the tile shows only when the server has switched Tag Along on for this country
   const services = buildServices({ nav: navigation, maint: maintenance, warn: showMaintenanceAlert, t, orgState: { canBook, tileSub } });
 
   const recent = [
@@ -563,6 +565,20 @@ export default function HomeScreen({ navigation }) {
         <View style={{ paddingHorizontal: H_PAD, marginBottom: 14 }}>
           {services.filter((x) => x.id === 'business').map((item) => <ServiceTile key={item.id} item={item} theme={theme} wide />)}
         </View>
+
+        {tagAlong.enabled && (
+          <View style={{ paddingHorizontal: H_PAD, marginBottom: 14 }}>
+            <TouchableOpacity activeOpacity={0.85} onPress={() => navigation.navigate('TagAlongHome')}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 14, borderWidth: 1, borderRadius: 18, padding: 16, borderColor: theme.border, backgroundColor: theme.card }}>
+              <Ionicons name="people" size={26} color={theme.accent} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: theme.foreground, fontWeight: '800', fontSize: 16 }}>{t('tag.title', { defaultValue: 'Tag along' })}</Text>
+                <Text style={{ color: theme.hint, fontSize: 13 }}>{t('tag.tileSub', { defaultValue: 'Share a ride to work, or offer your empty seats' })}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={theme.hint} />
+            </TouchableOpacity>
+          </View>
+        )}
 
         {/* D. Organisation travel (conditional) */}
         <View style={{ paddingHorizontal: H_PAD }}>

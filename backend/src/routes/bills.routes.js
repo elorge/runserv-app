@@ -4,6 +4,7 @@ const { body, param } = require('express-validator');
 const { authenticate, authorize } = require('../middleware/auth.middleware');
 const globalStaff = require('../middleware/globalStaff');
 const controller = require('../controllers/bills.controller');
+const { requireTxnPin } = require('../middleware/txnPin.middleware');
 
 const router = express.Router();
 router.use(authenticate);
@@ -18,7 +19,7 @@ const payload = [
   body('customerRef').isString().isLength({ min: 4, max: 40 }),
 ];
 router.post('/validate', payload, controller.validate);
-router.post('/pay', [...payload, body('amount').optional().isFloat({ gt: 0 }), body('expectedTotal').optional().isFloat({ gt: 0 })], controller.pay);
+router.post('/pay', requireTxnPin, [...payload, body('amount').optional().isFloat({ gt: 0 }), body('expectedTotal').optional().isFloat({ gt: 0 })], controller.pay);
 
 router.get('/orders', controller.orders);
 router.get('/orders/:orderId', controller.order);

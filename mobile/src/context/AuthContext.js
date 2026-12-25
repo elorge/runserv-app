@@ -98,6 +98,21 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // pinLogin: the same device credential as fingerprint sign-in, plus the 6-digit login PIN. Same result shape as biometricLogin.
+  const pinLogin = async (credential, pin) => {
+    try {
+      const response = await authAPI.pinLogin(credential, pin);
+      const { user: u, token: t, biometricToken } = response?.data ?? {};
+      if (!u || !t) return { success: false, invalid: false, message: i18n.t('ui.AuthContext.couldNotSignYouIn') };
+      await _persistSession(u, t);
+      return { success: true, biometricToken };
+    } catch (error) {
+      const status = error?.status ?? error?.response?.status;
+      const wrongPin = /^PIN_/.test(error?.code || '');
+      return { success: false, invalid: !wrongPin && (status === 401 || status === 403), wrongPin, locked: error?.code === 'PIN_LOCKED', message: error?.message || 'Could not sign you in. Please try again.' };
+    }
+  };
+
   // ─────────────────────────────────────────────────────────────────────────
   // biometricUnlock: the in-app lock only hides a session that is still signed in, so a successful
   // fingerprint/face check is all it needs. (If the session has expired meanwhile, the next API call signs the user out.)
@@ -308,7 +323,7 @@ export const AuthProvider = ({ children }) => {
       guestSession, adoptSession, endGuestSession, completeConversion,
       biometricLocked,
       login, loginWithGoogle, register, logout, updateUser,
-      biometricLogin,
+      biometricLogin, pinLogin,
       verifyOtp, resendOtp,
       biometricLock,
       biometricUnlock,

@@ -290,11 +290,13 @@ app.use('/api/admin/alerts',  require('./routes/adminAlerts.routes')); // WP-08 
 app.use('/api/admin',         adminRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/wallet',        walletRoutes);
+app.use('/api/pin',           require('./routes/pin.routes'));
 app.use('/api/bills',         require('./routes/bills.routes')); // provider-neutral airtime / bills, paid from the wallet (opt-in: BILLS_ENABLED=true)
 app.use('/api/chat',          require('./routes/chat.routes'));  // in-app trip chat (OFF until switched Live in the admin panel)
 app.use('/api/calls',         callRoutes);
 app.use('/api/places',        placesRoutes); 
 app.use('/api/countries',     countriesRoutes);
+app.use('/api/tag',           require('./routes/tagAlong.routes')); // Tag Along (OFF until TAG_ALONG_ENABLED=true and the country setting is on)
 app.use('/api/ads',           require('./routes/adverts.routes').customer); // Home-screen sponsored ads (admin switch: ADS_ENABLED)
 
 app.use('/api/sms-webhooks', require('./routes/smsWebhook.routes'));       // WP-07: SMS delivery receipts -> smsOutbox.applyReceipt (authenticated inside)

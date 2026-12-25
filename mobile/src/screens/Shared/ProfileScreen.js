@@ -1,5 +1,5 @@
 // mobile/src/screens/Shared/ProfileScreen.js
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView,
   Alert, StatusBar, Dimensions, Animated, ActivityIndicator,
@@ -15,6 +15,9 @@ import { useTranslation } from 'react-i18next';
 import { SUPPORTED_LANGUAGES, changeLanguage } from '../../i18n';
 import { userAPI, driverAPI, partnerAPI, authAPI } from '../../services/api';
 import { useBiometric } from '../../hooks/useBiometric';
+import { openPinManager } from '../../utils/pinFlow';
+import { pinAPI } from '../../services/api';
+import { useLoginPinOn } from '../../utils/pinDevice';
 
 import i18n from '../../i18n';
 import { contentBottomPad } from '../../utils/layoutInsets';
@@ -282,6 +285,13 @@ export default function ProfileScreen({ navigation }) {
   const { t, i18n }                                                = useTranslation();
   const [languagePickerVisible, setLanguagePickerVisible]          = useState(false);
   const { isAvailable, isEnabled, biometricType, enable, disable } = useBiometric();
+  const loginPinOn = useLoginPinOn();
+  // Older accounts get their permanent Runserv ID the first time /auth/me is asked for it.
+  useEffect(() => { if (user && !user.publicId) authAPI.getCurrentUser().then((r) => { const id = r?.data?.user?.publicId; if (id) updateUser?.({ publicId: id }); }).catch(() => {}); }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [pinStatus, setPinStatus] = useState(null);
+  const loadPinStatus = useCallback(() => { pinAPI.status().then((r) => setPinStatus(r?.data?.data ?? null)).catch(() => {}); }, []);
+  useEffect(() => { loadPinStatus(); }, [loadPinStatus, loginPinOn]);
+  const managePin = async (kind) => { await openPinManager(kind); loadPinStatus(); };
   const insets                                                     = useSafeAreaInsets();
 
   const [stats,   setStats]   = useState(null);
@@ -473,7 +483,7 @@ export default function ProfileScreen({ navigation }) {
               verifiedLabel={showApprovalBadge && !loading
                 ? (isRejected ? 'Application Not Approved' : isApproved ? `Verified ${role === 'DRIVER' ? 'Driver' : 'Courier'}` : 'Pending Approval')
                 : (user?.isVerified ? 'Verified Account' : 'Pending Email Verification')}
-              idLabel={`ID · ${earnerCode(user?.id)}`}
+              idLabel={`ID · ${user?.publicId || earnerCode(user?.id)}`}
               onBack={canGoBack ? handleBack : undefined}
               onEdit={() => navigation.navigate('EditProfile')}
             />
@@ -581,7 +591,6 @@ export default function ProfileScreen({ navigation }) {
                   onValueChange={handleBiometricToggle}
                   theme={theme}
                   loading={bioLoading}
-                  last
                 />
               )}
               {!isAvailable && (
@@ -595,6 +604,21 @@ export default function ProfileScreen({ navigation }) {
                   </View>
                 </View>
               )}
+              {[
+                ['login', 'keypad-outline', t('pin.loginPinRow', { defaultValue: 'Login PIN' }), pinStatus?.hasLoginPin, t('pin.loginPinSub', { defaultValue: '6 digits. Sign in and unlock the app quickly.' })],
+                ['transaction', 'lock-closed-outline', t('pin.txnPinRow', { defaultValue: 'Transaction PIN' }), pinStatus?.hasTransactionPin, t('pin.txnPinSub', { defaultValue: '4 digits. Approves transfers, withdrawals and bill payments.' })],
+              ].map(([kind, icon, label, has, sub], i) => (
+                <TouchableOpacity key={kind} style={[tr.row, i === 1 && { paddingBottom: 6 }]} activeOpacity={0.7} onPress={() => managePin(kind)}>
+                  <View style={[tr.iconWrap, { backgroundColor: theme.accent + '14' }]}>
+                    <Ionicons name={icon} size={17} color={theme.accent} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[tr.label, { color: theme.foreground }]}>{label}</Text>
+                    <Text style={[tr.sublabel, { color: theme.hint }]}>{has ? t('pin.isOn', { defaultValue: 'On. Tap to change or remove.' }) : sub}</Text>
+                  </View>
+                  <Text style={{ color: has ? '#2EBD6B' : theme.accent, fontWeight: '700', fontSize: 13 }}>{has ? t('pin.on', { defaultValue: 'ON' }) : t('pin.set', { defaultValue: 'Set up' })}</Text>
+                </TouchableOpacity>
+              ))}
             </Section>
 
             {/* Appearance */}

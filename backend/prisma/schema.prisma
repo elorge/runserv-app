@@ -10,6 +10,7 @@ datasource db {
 
 model User {
   id                   String                  @id @default(dbgenerated("(gen_random_uuid())::text"))
+  publicId             String?                 @unique   // RS-XXXXXXXX, the person's permanent Runserv ID (see utils/publicId.js)
   email                String                  @unique
   // Nullable: people who sign up with Google add their phone number afterwards.
   phone                String?                 @unique
@@ -89,6 +90,11 @@ model User {
   bankRedemptions         BankRedemption[]        @relation("BankRedemptionUser")
 
   sessionsRevokedAt       DateTime?               @db.Timestamptz(6) // WP-03: tokens issued before this are refused (log out everywhere)
+  pin                     UserPin?
+  tagHost                 TagHost?
+  tagBookings             TagBooking[]            @relation("TagCommuter")
+  tagWaitlist             TagWaitlist[]
+  tagInterests            TagRouteInterest[]
 
   @@index([email])
   @@index([phone])
@@ -2752,4 +2758,296 @@ model TripMessageReport {
   message    TripMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
 
   @@unique([messageId, reporterId])
+}
+
+// Login PIN (6 digits, unlocks the app / signs in on a phone already used) and transaction PIN (4 digits, approves money moving
+// out). Kept in its own table so these hashes can never ride along in a user object. Hash = bcrypt(HMAC(secret, userId:pin)).
+model UserPin {
+  userId              String    @id
+  loginPinHash        String?
+  loginPinSetAt       DateTime? @db.Timestamptz(6)
+  loginPinFailed      Int       @default(0)
+  loginPinLockedUntil DateTime? @db.Timestamptz(6)
+  txnPinHash          String?
+  txnPinSetAt         DateTime? @db.Timestamptz(6)
+  txnPinFailed        Int       @default(0)
+  txnPinLockedUntil   DateTime? @db.Timestamptz(6)
+  updatedAt           DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TAG ALONG: car owners sell empty seats on a regular trip; commuters book and pay in the app (held until the trip is done).
+// Build document: docs/TAG_ALONG_BUILD.md. Everything is behind TAG_ALONG_ENABLED + the per-country `tag_enabled` setting.
+// ─────────────────────────────────────────────────────────────────────────────
+enum TagHostStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+enum TagRouteStatus {
+  DRAFT
+  PENDING_REVIEW
+  ACTIVE
+  PAUSED
+  CLOSED
+  REJECTED
+}
+enum TagDirection {
+  OUTBOUND
+  RETURN
+}
+enum TagTripStatus {
+  SCHEDULED
+  FULL
+  EN_ROUTE
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+enum TagBookingStatus {
+  HELD
+  BOARDED
+  COMPLETED
+  CANCELLED_FREE
+  CANCELLED_LATE
+  NO_SHOW
+  REFUNDED
+}
+
+model TagHost {
+  id              String        @id @default(dbgenerated("(gen_random_uuid())::text"))
+  userId          String        @unique
+  status          TagHostStatus @default(PENDING)
+  licenceNumber   String?
+  licenceExpiry   DateTime?     @db.Date
+  idDocUrl        String?
+  selfieUrl       String?
+  licenceDocUrl   String?
+  strikes         Int           @default(0)
+  ratingAvg       Decimal       @default(0) @db.Decimal(3, 2)
+  ratingCount     Int           @default(0)
+  completedTrips  Int           @default(0)
+  approvedAt      DateTime?     @db.Timestamptz(6)
+  approvedBy      String?
+  rejectionReason String?
+  createdAt       DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime      @default(now()) @updatedAt @db.Timestamptz(6)
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vehicles        TagVehicle[]
+  routes          TagRoute[]
+  trips           TagTrip[]
+
+  @@index([status])
+}
+
+model TagVehicle {
+  id              String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  hostId          String
+  plate           String   @unique
+  make            String
+  model           String
+  colour          String
+  year            Int?
+  seatsOffered    Int      @default(3)
+  photoUrls       String[]
+  insuranceExpiry DateTime? @db.Date
+  status          String   @default("ACTIVE")
+  createdAt       DateTime @default(now()) @db.Timestamptz(6)
+  host            TagHost  @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  routes          TagRoute[]
+
+  @@index([hostId])
+}
+
+model TagRoute {
+  id                 String         @id @default(dbgenerated("(gen_random_uuid())::text"))
+  hostId             String
+  vehicleId          String
+  countryCode        String         @default("NG")
+  originLabel        String
+  originLat          Float
+  originLng          Float
+  destLabel          String
+  destLat            Float
+  destLng            Float
+  corridorKey        String?
+  distanceKm         Float?
+  daysOfWeek         Int            @default(0)      // bitmask: Mon=1 Tue=2 Wed=4 Thu=8 Fri=16 Sat=32 Sun=64
+  outboundTime       String                           // "07:00" in the country's local time
+  returnTime         String?                          // "18:00", null = one way only
+  seats              Int
+  seatPrice          Decimal        @db.Decimal(14, 2)
+  returnSeatPrice    Decimal?       @db.Decimal(14, 2)
+  currency           String         @default("NGN")
+  // Admin can override the country settings for one route (demand changes by route).
+  feePercentOverride Decimal?       @db.Decimal(5, 2)
+  priceCapOverride   Decimal?       @db.Decimal(14, 2)
+  priceFloorOverride Decimal?       @db.Decimal(14, 2)
+  startsOn           DateTime       @db.Date
+  endsOn             DateTime?      @db.Date
+  status             TagRouteStatus @default(PENDING_REVIEW)
+  reviewNote         String?
+  reviewedBy         String?
+  reviewedAt         DateTime?      @db.Timestamptz(6)
+  createdAt          DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime       @default(now()) @updatedAt @db.Timestamptz(6)
+  host               TagHost        @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  vehicle            TagVehicle     @relation(fields: [vehicleId], references: [id])
+  pickupPoints       TagPickupPoint[]
+  trips              TagTrip[]
+
+  @@index([hostId])
+  @@index([status])
+  @@index([corridorKey])
+  @@index([countryCode, status])
+}
+
+model TagPickupPoint {
+  id            String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  routeId       String
+  label         String
+  lat           Float
+  lng           Float
+  sortOrder     Int      @default(0)
+  offsetMinutes Int      @default(0)
+  route         TagRoute @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  bookings      TagBooking[]
+
+  @@index([routeId])
+}
+
+model TagTrip {
+  id            String         @id @default(dbgenerated("(gen_random_uuid())::text"))
+  routeId       String
+  hostId        String
+  direction     TagDirection
+  tripDate      DateTime       @db.Date
+  departAt      DateTime       @db.Timestamptz(6)
+  seats         Int
+  seatsTaken    Int            @default(0)
+  seatPrice     Decimal        @db.Decimal(14, 2)
+  currency      String         @default("NGN")
+  feePercent    Decimal        @db.Decimal(5, 2)
+  status        TagTripStatus  @default(SCHEDULED)
+  startedAt     DateTime?      @db.Timestamptz(6)
+  completedAt   DateTime?      @db.Timestamptz(6)
+  cancelledAt   DateTime?      @db.Timestamptz(6)
+  cancelReason  String?
+  payoutDueAt   DateTime?      @db.Timestamptz(6)
+  payoutDoneAt  DateTime?      @db.Timestamptz(6)
+  alert1SentAt  DateTime?      @db.Timestamptz(6)
+  alert2SentAt  DateTime?      @db.Timestamptz(6)
+  createdAt     DateTime       @default(now()) @db.Timestamptz(6)
+  route         TagRoute       @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  host          TagHost        @relation(fields: [hostId], references: [id])
+  bookings      TagBooking[]
+  waitlist      TagWaitlist[]
+  events        TagTripEvent[]
+  reports       TagReport[]
+
+  @@unique([routeId, tripDate, direction])
+  @@index([departAt])
+  @@index([status])
+  @@index([hostId])
+}
+
+model TagBooking {
+  id                String           @id @default(dbgenerated("(gen_random_uuid())::text"))
+  reference         String           @unique
+  tripId            String
+  commuterId        String
+  pickupPointId     String?
+  status            TagBookingStatus @default(HELD)
+  seatPrice         Decimal          @db.Decimal(14, 2)
+  serviceFee        Decimal          @db.Decimal(14, 2)
+  total             Decimal          @db.Decimal(14, 2)
+  hostCommission    Decimal          @default(0) @db.Decimal(14, 2)
+  hostPayout        Decimal?         @db.Decimal(14, 2)
+  cancelFee         Decimal?         @db.Decimal(14, 2)
+  currency          String           @default("NGN")
+  bundleId          String?
+  boardingCodeHash  String?
+  boardingAttempts  Int              @default(0)
+  boardedAt         DateTime?        @db.Timestamptz(6)
+  cancelledAt       DateTime?        @db.Timestamptz(6)
+  ratingByCommuter  Int?
+  ratingByHost      Int?
+  createdAt         DateTime         @default(now()) @db.Timestamptz(6)
+  trip              TagTrip          @relation(fields: [tripId], references: [id])
+  commuter          User             @relation("TagCommuter", fields: [commuterId], references: [id])
+  pickupPoint       TagPickupPoint?  @relation(fields: [pickupPointId], references: [id])
+
+  @@index([tripId])
+  @@index([commuterId])
+  @@index([status])
+  @@index([bundleId])
+}
+
+model TagWaitlist {
+  id         String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  tripId     String
+  userId     String
+  createdAt  DateTime  @default(now()) @db.Timestamptz(6)
+  notifiedAt DateTime? @db.Timestamptz(6)
+  expiresAt  DateTime? @db.Timestamptz(6)
+  trip       TagTrip   @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tripId, userId])
+  @@index([tripId, createdAt])
+}
+
+model TagRouteInterest {
+  id            String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  userId        String
+  countryCode   String    @default("NG")
+  originLabel   String
+  originLat     Float
+  originLng     Float
+  destLabel     String
+  destLat       Float
+  destLng       Float
+  corridorKey   String?
+  daysOfWeek    Int       @default(0)
+  preferredTime String?
+  notifiedAt    DateTime? @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(6)
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([corridorKey])
+  @@index([userId])
+}
+
+model TagReport {
+  id            String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  tripId        String?
+  reporterId    String
+  againstUserId String?
+  kind          String
+  details       String?
+  status        String    @default("OPEN")
+  resolvedBy    String?
+  resolution    String?
+  resolvedAt    DateTime? @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(6)
+  trip          TagTrip?  @relation(fields: [tripId], references: [id])
+
+  @@index([status])
+  @@index([tripId])
+}
+
+model TagTripEvent {
+  id        String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  tripId    String
+  bookingId String?
+  type      String
+  actorId   String?
+  payload   Json?
+  at        DateTime @default(now()) @db.Timestamptz(6)
+  trip      TagTrip  @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId, at])
 }

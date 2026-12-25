@@ -39,7 +39,7 @@ const isPrivateMarker = (v) => v === PRIVATE_MARKER;
 
 // Folders that hold identity / vehicle-compliance documents. Everything else (profile photos, vehicle photos, helmet photo,
 // support attachments, delivery proof) stays on ordinary public delivery because riders/customers are shown those.
-const SENSITIVE_FOLDER_RE = /^runserv\/(kyc\/(photos|ids|insurance|roadworthy|address|guarantor|inspection|permits|license)|documents(\/(licenses|insurance|ids|vehicles))?|partner-documents|fleet\/documents)$/;
+const SENSITIVE_FOLDER_RE = /^runserv\/(tag\/(ids|selfies|licence)|kyc\/(photos|ids|insurance|roadworthy|address|guarantor|inspection|permits|license)|documents(\/(licenses|insurance|ids|vehicles))?|partner-documents|fleet\/documents)$/;
 const isSensitiveFolder = (folder) => SENSITIVE_FOLDER_RE.test(String(folder || ''));
 
 // The profile columns that hold a document link. Responses never carry their raw value (middleware/scrubDocumentUrls.js).
@@ -48,6 +48,7 @@ const DOC_URL_FIELDS = [
   'insuranceUrl', 'vehicleRegUrl', 'roadWorthinessUrl', 'vehicleInspectionUrl', 'hackneyCertUrl',
   'dispatchPermitUrl', 'operatorPermitUrl', 'riderCardUrl', 'guarantorLetterUrl', 'guarantorIdUrl',
   'fileUrl', // FleetPartnerDocument
+  'idDocUrl', 'selfieUrl', 'licenceDocUrl', // TagHost (Tag Along host documents)
 ];
 
 /** Identify a file by its first bytes — never by file name or the client-supplied MIME header. */
