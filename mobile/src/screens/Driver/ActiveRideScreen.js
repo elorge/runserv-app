@@ -17,6 +17,7 @@ import { useTranslation }    from 'react-i18next';
 import { rideAPI }           from '../../services/api';
 import socketService         from '../../services/socket';
 import liveLocation from '../../services/liveLocation';
+import { useActiveTrip } from '../hooks/useActiveTrip';
 import * as Location         from '../../shims/Location';
 
 const { height } = Dimensions.get('window');
@@ -186,6 +187,8 @@ export default function ActiveRideScreen({ route, navigation }) {
   const rideId    = route?.params?.rideId;
 
   const [ride,    setRide]    = useState(null);
+  // Keep the screen awake and keep sending the car's position if the phone locks, until the ride is over.
+  useActiveTrip('driver-ride', !['COMPLETED', 'CANCELLED'].includes(ride?.status), { bg: { kind: 'socket', role: 'DRIVER' } });
   const [myLoc,   setMyLoc]   = useState(null);
   const [loading, setLoading] = useState(true);
   const [acting,  setActing]  = useState(false);

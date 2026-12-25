@@ -1,6 +1,8 @@
 // mobile/src/screens/Customer/DeliveryTrackingScreen.js
 import TripChatButton from '../../components/TripChatButton';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useActiveTrip } from '../hooks/useActiveTrip';
+
 import HandoverCodeCard from '../../components/HandoverCodeCard';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView,
@@ -217,6 +219,7 @@ export default function DeliveryTrackingScreen({ route, navigation }) {
   const deliveryId = route?.params?.deliveryId;
 
   const [delivery,        setDelivery]        = useState(null);
+  useActiveTrip('customer-delivery', !!delivery && !['DELIVERED', 'COMPLETED', 'CANCELLED'].includes(delivery.status));
   const [partnerLocation, setPartnerLocation] = useState(null);
   const [following, setFollowing] = useState(true);
   const [nowTick, setNowTick] = useState(Date.now());

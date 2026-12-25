@@ -16,5 +16,12 @@ exports.book = async (req, res) => {
 };
 exports.join = async (req, res) => ok(res, await svc.joinWaitlist(prisma, me(req), req.params.id));
 exports.leave = async (req, res) => ok(res, await svc.leaveWaitlist(prisma, me(req), req.params.id));
+const cancelSvc = require('../services/tagAlong/tagCancel.service');
+exports.cancelQuote = async (req, res) => ok(res, { quote: await cancelSvc.cancelQuote(prisma, me(req), req.params.id) });
+exports.cancel = async (req, res) => {
+  const r = await cancelSvc.cancelBooking(prisma, me(req), req.params.id, { notify: notificationService.notify });
+  await logActivity({ userId: req.user.id, action: 'tag_cancel_booking', entityType: 'tagBooking', entityId: req.params.id, details: r, req });
+  ok(res, r);
+};
 exports.mine = async (req, res) => ok(res, { bookings: await svc.myBookings(prisma, me(req), req.query.scope) });
 exports.one = async (req, res) => ok(res, { booking: await svc.bookingDetail(prisma, me(req), req.params.id) });

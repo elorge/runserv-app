@@ -28,4 +28,6 @@ router.post('/routes/:id/close', id, staff, routeCtl.adminClose);
 router.patch('/routes/:id/overrides', id, staff, routeCtl.overrides);
 router.get('/trips', staff, bookCtl.trips);
 router.get('/bookings', staff, bookCtl.bookings);
+router.post('/trips/:id/cancel', id, staff, bookCtl.cancelTrip);
+router.post('/bookings/:id/refund', id, staff, bookCtl.refundBooking);
 module.exports = router;

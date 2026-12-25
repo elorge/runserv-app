@@ -205,8 +205,14 @@ def({ key: 'tag_pickup_grace_minutes',        group: 'tagalong', label: 'Host wa
 def({ key: 'tag_max_seats_per_car',           group: 'tagalong', label: 'Most seats a host can offer',                    type: 'number', base: 4, min: 1, max: 8 });
 def({ key: 'tag_booking_cutoff_minutes',      group: 'tagalong', label: 'Booking closes this long before departure',      type: 'number', base: 15, min: 0, max: 240 });
 def({ key: 'tag_search_radius_km',            group: 'tagalong', label: 'How far from a rider\'s start and end a trip can be and still show', type: 'number', base: 8, min: 1, max: 50 });
+def({ key: 'tag_start_early_minutes',         group: 'tagalong', label: 'Host can start the trip this long before departure', type: 'number', base: 60, min: 0, max: 240 });
+def({ key: 'tag_fallback_speed_kmh',          group: 'tagalong', label: 'Average speed used for arrival alerts when road routing is unavailable (km/h)', type: 'number', base: 25, min: 10, max: 90 });
+def({ key: 'tag_eta_traffic_factor',        group: 'tagalong', label: 'Traffic allowance: multiplies the road-routing travel time (1.5 = 50% slower than free flow). Each route then learns its own from real arrivals', type: 'number', base: 1.5, min: 1, max: 3 });
+def({ key: 'tag_stop_minutes',                group: 'tagalong', label: 'Minutes added to the arrival time for each earlier pickup stop', type: 'number', base: 3, min: 0, max: 15 });
+def({ key: 'tag_arrive_radius_m',            group: 'tagalong', label: 'Host must be within this many metres of the pickup to tap Arrived or No-show (0 = off)', type: 'number', base: 400, min: 0, max: 2000 });
 def({ key: 'tag_booking_window_days',         group: 'tagalong', label: 'How many days ahead trips can be booked',        type: 'number', base: 14, min: 1, max: 60 });
 def({ key: 'tag_payout_delay_minutes',        group: 'tagalong', label: 'Wait after completion before paying the host',   type: 'number', base: 30, min: 0, max: 1440 });
+def({ key: 'tag_waitlist_offer_minutes',      group: 'tagalong', label: 'A waitlisted rider has this long to book an open seat before the next is told', type: 'number', base: 15, min: 1, max: 120 });
 def({ key: 'tag_host_cancel_strike_limit',    group: 'tagalong', label: 'Host cancellations (30 days) before suspension', type: 'number', base: 3, min: 1, max: 20 });
 def({ key: 'tag_min_host_rating',             group: 'tagalong', label: 'Lowest host rating before review (0 = off)',     type: 'number', base: 3.5, min: 0, max: 5 });
 def({ key: 'tag_auto_approve_after_trips',    group: 'tagalong', label: 'Auto-approve a host\'s new routes after this many completed trips (0 = always review)', type: 'number', base: 0, min: 0, max: 1000 });

@@ -1,7 +1,7 @@
 // mobile/src/screens/TagAlong/MyTagBookingsScreen.js
 // A rider's seats: upcoming (with the boarding code and car plate) and past.
 import React, { useCallback, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, RefreshControl, Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -26,6 +26,20 @@ export default function MyTagBookingsScreen({ navigation, route: nav }) {
     return tagAPI.myBookings(scope).then((r) => setList(r?.data?.bookings || [])).catch((e) => { setList([]); setError(e?.message || 'Could not load your bookings.'); });
   }, [scope]);
   useFocusEffect(useCallback(() => { setList(null); load(); }, [load]));
+
+  const cancel = async (b) => {
+    let q;
+    try { q = (await tagAPI.cancelQuote(b.id))?.data?.quote; } catch (e) { Alert.alert(t('tag.title', { defaultValue: 'Tag along' }), e?.message || 'Could not check the cancellation.'); return; }
+    const body = q?.free
+      ? t('tag.cancelFreeBody', { defaultValue: 'You will get {{amt}} back in your wallet.', amt: money(q.refund, q.currency) })
+      : t('tag.cancelLateBody', { defaultValue: 'This is close to departure, so a charge of {{fee}} applies. You will get {{amt}} back.', fee: money(q?.fee, q?.currency), amt: money(q?.refund, q?.currency) });
+    Alert.alert(t('tag.cancelBookingTitle', { defaultValue: 'Cancel this seat?' }), body, [
+      { text: t('tag.keepSeat', { defaultValue: 'Keep seat' }), style: 'cancel' },
+      { text: t('tag.cancelSeat', { defaultValue: 'Cancel seat' }), style: 'destructive', onPress: async () => {
+        try { await tagAPI.cancelBooking(b.id); await load(); } catch (e) { Alert.alert(t('tag.title', { defaultValue: 'Tag along' }), e?.message || 'Could not cancel.'); }
+      } },
+    ]);
+  };
 
   return (
     <View style={[s.root, { backgroundColor: theme.background, paddingTop: insets.top }]}>
@@ -57,6 +71,16 @@ export default function MyTagBookingsScreen({ navigation, route: nav }) {
             {b.pickup && <Text style={{ color: theme.hint }}>{t('tag.pickupAt', { defaultValue: 'Pickup' })}: {b.pickup.label}</Text>}
             <Text style={{ color: theme.hint }}>{b.trip.host?.firstName} {b.trip.host?.initial}. · {b.trip.vehicle?.colour} {b.trip.vehicle?.make} · <Text style={{ color: theme.foreground, fontWeight: '700' }}>{b.trip.vehicle?.plate}</Text></Text>
             <Text style={{ color: theme.hint }}>{money(b.total, b.currency)} · {b.reference}</Text>
+            {['EN_ROUTE', 'IN_PROGRESS'].includes(b.trip.status) && ['HELD', 'BOARDED'].includes(b.status) && (
+              <TouchableOpacity onPress={() => navigation.navigate('TrackDriver', { id: b.id })} style={[s.track, { backgroundColor: theme.accent }]}>
+                <Ionicons name="navigate" size={18} color="#fff" /><Text style={{ color: '#fff', fontWeight: '800' }}>{t('tag.trackDriver', { defaultValue: 'Follow your driver' })}</Text>
+              </TouchableOpacity>
+            )}
+            {b.status === 'HELD' && ['SCHEDULED', 'FULL'].includes(b.trip.status) && (
+              <TouchableOpacity onPress={() => cancel(b)} style={{ alignSelf: 'flex-start', marginTop: 10 }}>
+                <Text style={{ color: '#E05555', fontWeight: '700' }}>{t('tag.cancelSeat', { defaultValue: 'Cancel seat' })}</Text>
+              </TouchableOpacity>
+            )}
             {!!b.boardingCode && (
               <View style={[s.code, { borderColor: theme.accent }]}>
                 <Text style={{ color: theme.hint, fontSize: 12 }}>{t('tag.boardingCode', { defaultValue: 'Boarding code. Show it to your driver.' })}</Text>
@@ -78,5 +102,6 @@ const s = StyleSheet.create({
   tab: { borderWidth: 1, borderRadius: 20, paddingHorizontal: 16, height: 36, alignItems: 'center', justifyContent: 'center' },
   card: { borderWidth: 1, borderRadius: 18, padding: 16, marginBottom: 12 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  track: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 44, borderRadius: 14, marginTop: 12 },
   code: { borderWidth: 1, borderStyle: 'dashed', borderRadius: 14, padding: 12, alignItems: 'center', marginTop: 12 },
 });

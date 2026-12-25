@@ -120,6 +120,10 @@ module.exports = {
             'Runserv needs your location to find nearby drivers and show your position on the map.',
           locationAlwaysAndWhenInUsePermission:
             'Runserv uses your location to track your ride in real time.',
+          // Active trips keep sharing the car's position when the phone locks (foreground service on Android, background mode on iOS).
+          isAndroidBackgroundLocationEnabled: true,
+          isAndroidForegroundServiceEnabled: true,
+          isIosBackgroundLocationEnabled: true,
         },
       ],
       './plugins/withRemoveMediaPermissions.js'
@@ -149,7 +153,7 @@ module.exports = {
       },
       package:     V.id,
       googleServicesFile: V.gAndroid,
-      permissions: ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'POST_NOTIFICATIONS'],
+      permissions: ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'ACCESS_BACKGROUND_LOCATION', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_LOCATION', 'POST_NOTIFICATIONS', 'WAKE_LOCK'],
       config: {
         googleMaps: {
           apiKey: ANDROID_KEY,

@@ -57,6 +57,7 @@ export default function TagAlongHomeScreen({ navigation }) {
             <>
               <Text style={{ color: theme.hint, marginBottom: 12 }}>{t('tag.approved', { defaultValue: 'You are an approved host. Add the trip you make regularly and riders can book your empty seats.' })}</Text>
               <TouchableOpacity style={[s.btn, { backgroundColor: theme.accent }]} onPress={() => navigation.navigate('HostRoutes')}><Text style={s.btnTxt}>{t('tag.myRoutes', { defaultValue: 'My routes' })}</Text></TouchableOpacity>
+              <TouchableOpacity style={[s.btn, { backgroundColor: theme.accent, marginTop: 10 }]} onPress={() => navigation.navigate('HostTrips')}><Text style={s.btnTxt}>{t('tag.myTrips', { defaultValue: 'Today\'s trips' })}</Text></TouchableOpacity>
             </>
           )}
           {status === 'REJECTED' && (

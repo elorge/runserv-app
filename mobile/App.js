@@ -16,6 +16,7 @@ import { LocationProvider } from './src/context/LocationContext';
 import { RideProvider }     from './src/context/RideContext';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import AppNavigator         from './src/navigation/AppNavigator';
+import ActiveTripManager    from './src/components/ActiveTripManager';
 import ErrorBoundary        from './src/components/ErrorBoundary';
 import socketService        from './src/services/socket';
 import { initI18n }         from './src/i18n';
@@ -117,6 +118,7 @@ export default function App() {
                 <RideProvider>
                   <LocationProvider>
                     <AppShell onLayout={onLayoutRootView} />
+                    <ActiveTripManager />
                     <PinHost />
                   </LocationProvider>
                 </RideProvider>

@@ -20,4 +20,19 @@ router.post('/routes/:id/pause', rid, routeCtl.pause);
 router.post('/routes/:id/resume', rid, routeCtl.resume);
 router.post('/routes/:id/close', rid, routeCtl.close);
 
+
+// The day of the trip.
+const run = require('../controllers/tagTripRun.controller');
+const rateLimit = require('express-rate-limit');
+const pingLimit = rateLimit({ windowMs: 60 * 1000, max: 40, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => req.user?.id || req.ip, message: { success: false, code: 'TAG_RATE_LIMIT', message: 'Too many location updates.' } });
+const codeLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 40, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => req.user?.id || req.ip, message: { success: false, code: 'TAG_RATE_LIMIT', message: 'Too many attempts. Please wait a few minutes.' } });
+router.get('/trips', run.trips);
+router.post('/trips/:id/start', rid, run.start);
+router.post('/trips/:id/location', rid, pingLimit, run.location);
+router.post('/trips/:id/arrive', rid, run.arrive);
+router.post('/trips/:id/complete', rid, run.complete);
+router.post('/trips/:id/cancel', rid, run.cancelTrip);
+router.post('/bookings/:id/board', rid, codeLimit, run.board);
+router.post('/bookings/:id/no-show', rid, run.noShow);
+
 module.exports = router;

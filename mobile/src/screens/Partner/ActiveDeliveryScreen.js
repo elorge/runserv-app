@@ -21,6 +21,7 @@ import i18n                  from '../../i18n';
 import { deliveryAPI }       from '../../services/api';
 import socketService         from '../../services/socket';
 import liveLocation from '../../services/liveLocation';
+import { useActiveTrip } from '../hooks/useActiveTrip';
 import * as Location         from 'expo-location';
 
 const { height } = Dimensions.get('window');
@@ -208,6 +209,7 @@ export default function ActiveDeliveryScreen({ route, navigation }) {
   const deliveryId = route?.params?.deliveryId;
 
   const [delivery,      setDelivery]      = useState(null);
+  useActiveTrip('partner-delivery', !['DELIVERED', 'COMPLETED', 'CANCELLED'].includes(delivery?.status), { bg: { kind: 'socket', role: 'DELIVERY_PARTNER' } });
   const [myLoc,         setMyLoc]         = useState(null);
   const [loading,       setLoading]       = useState(true);
   const [acting,        setActing]        = useState(false);

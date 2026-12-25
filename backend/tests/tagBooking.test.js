@@ -41,11 +41,12 @@ const mk = () => {
       findUnique: async ({ where }) => d.waitlist.find((w) => w.tripId === where.tripId_userId.tripId && w.userId === where.tripId_userId.userId) || null,
       count: async () => d.waitlist.length,
     },
+    walletTransaction: { create: async ({ data }) => { d.walletTx = d.walletTx || []; d.walletTx.push(data); } },
     wallet: { updateMany: async ({ where, data }) => { const n = data.balance.decrement; if (d.balance < where.balance.gte) return { count: 0 }; d.balance -= n; return { count: 1 }; }, findUnique: async () => ({ id: 'w1', currency: 'NGN' }) },
     ledgerEntry: { createMany: async ({ data }) => { d.ledger.push(...data); } },
   });
   const prisma = { db, ...api(db),
-    $transaction: async (fn) => { const snap = JSON.stringify(db); const real = { trips: db.trips }; try { return await fn(api(db)); } catch (e) { const s = JSON.parse(snap); db.bookings = s.bookings; db.waitlist = s.waitlist; db.events = s.events; db.ledger = s.ledger; db.balance = s.balance; for (const k of Object.keys(db.trips)) { db.trips[k].seatsTaken = s.trips[k].seatsTaken; db.trips[k].status = s.trips[k].status; } throw e; } } };
+    $transaction: async (fn) => { const snap = JSON.stringify(db); const real = { trips: db.trips }; try { return await fn(api(db)); } catch (e) { const s = JSON.parse(snap); db.bookings = s.bookings; db.waitlist = s.waitlist; db.events = s.events; db.ledger = s.ledger; db.balance = s.balance; db.walletTx = s.walletTx; for (const k of Object.keys(db.trips)) { db.trips[k].seatsTaken = s.trips[k].seatsTaken; db.trips[k].status = s.trips[k].status; } throw e; } } };
   return prisma;
 };
 const user = { id: 'c1', countryCode: 'NG' };
@@ -78,6 +79,7 @@ describe('book', () => {
     const accts = p.db.ledger.map((l) => `${l.direction}:${l.account}`);
     expect(accts).toEqual(['DEBIT:WALLET:w1', 'CREDIT:TAG_ESCROW:t1']);
     expect(notify).toHaveBeenCalledTimes(2);
+    expect(p.db.walletTx).toHaveLength(1); expect(p.db.walletTx[0]).toMatchObject({ type: 'DEBIT', amount: 2240 });   // shows in the rider's wallet history
   });
   test('the last seat marks the trip FULL; the next rider is told it is full', async () => {
     const p = mk(); p.db.users.c2 = { id: 'c2', phoneVerifiedAt: new Date(), countryCode: 'NG', firstName: 'D' };

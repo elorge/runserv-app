@@ -312,6 +312,17 @@ export const tagAPI = {
   leaveWaitlist: (id) => api.delete(`/tag/trips/${id}/waitlist`),
   myBookings:  (scope) => api.get('/tag/bookings', { params: { scope } }),
   booking:     (id)   => api.get(`/tag/bookings/${id}`),
+  track:       (id)   => api.get(`/tag/bookings/${id}/track`),
+  hostTrips:   ()     => api.get('/tag/host/trips'),
+  startTrip:   (id)   => api.post(`/tag/host/trips/${id}/start`),
+  sendLocation: (id, p) => api.post(`/tag/host/trips/${id}/location`, p),
+  arrive:      (id, pickupPointId) => api.post(`/tag/host/trips/${id}/arrive`, { pickupPointId }),
+  board:       (bookingId, code) => api.post(`/tag/host/bookings/${bookingId}/board`, { code }),
+  noShow:      (bookingId) => api.post(`/tag/host/bookings/${bookingId}/no-show`),
+  completeTrip: (id)  => api.post(`/tag/host/trips/${id}/complete`),
+  cancelQuote:  (bookingId) => api.get(`/tag/bookings/${bookingId}/cancel-quote`),
+  cancelBooking: (bookingId) => api.post(`/tag/bookings/${bookingId}/cancel`),
+  hostCancelTrip: (id, reason) => api.post(`/tag/host/trips/${id}/cancel`, { reason }),
 };
 
 // PINs: login PIN (6 digits, unlocks the app / signs in on a known phone) and transaction PIN (4 digits, for transfers, withdrawals, bills)

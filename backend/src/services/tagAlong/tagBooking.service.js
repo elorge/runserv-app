@@ -139,6 +139,8 @@ const book = async (prisma, user, tripId, { pickupPointId } = {}, { settings = r
         if (e instanceof AppError && /Insufficient/.test(e.message)) throw err('Your wallet balance is not enough. Top up and try again.', 402, 'TAG_INSUFFICIENT_FUNDS', { needed: q.total });
         throw e;
       }
+      const wallet = await tx.wallet.findUnique({ where: { userId: me.id }, select: { id: true } });
+      if (wallet) await tx.walletTransaction.create({ data: { walletId: wallet.id, type: 'DEBIT', amount: q.total, description: `Tag Along seat ${created.reference}`, status: 'COMPLETED', reference: `TAGBOOK-${bookingId}` } });
       await tx.tagTripEvent.create({ data: { tripId, bookingId, type: 'BOOKED', actorId: me.id, payload: { total: q.total } } });
       await tx.tagWaitlist.deleteMany({ where: { tripId, userId: me.id } });
       return created;

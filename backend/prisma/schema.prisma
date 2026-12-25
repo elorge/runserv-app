@@ -2886,6 +2886,9 @@ model TagRoute {
   feePercentOverride Decimal?       @db.Decimal(5, 2)
   priceCapOverride   Decimal?       @db.Decimal(14, 2)
   priceFloorOverride Decimal?       @db.Decimal(14, 2)
+  // Learned from real arrivals: the traffic allowance for this route's arrival times (null = use the country setting).
+  etaFactor          Float?
+  etaSamples         Int            @default(0)
   startsOn           DateTime       @db.Date
   endsOn             DateTime?      @db.Date
   status             TagRouteStatus @default(PENDING_REVIEW)
@@ -2940,6 +2943,10 @@ model TagTrip {
   payoutDoneAt  DateTime?      @db.Timestamptz(6)
   alert1SentAt  DateTime?      @db.Timestamptz(6)
   alert2SentAt  DateTime?      @db.Timestamptz(6)
+  lastLat        Float?
+  lastLng        Float?
+  lastAccuracyM  Float?
+  lastLocationAt DateTime?     @db.Timestamptz(6)
   createdAt     DateTime       @default(now()) @db.Timestamptz(6)
   route         TagRoute       @relation(fields: [routeId], references: [id], onDelete: Cascade)
   host          TagHost        @relation(fields: [hostId], references: [id])
@@ -2947,6 +2954,7 @@ model TagTrip {
   waitlist      TagWaitlist[]
   events        TagTripEvent[]
   reports       TagReport[]
+  locations     TagTripLocation[]
 
   @@unique([routeId, tripDate, direction])
   @@index([departAt])
@@ -2972,6 +2980,12 @@ model TagBooking {
   boardingCodeHash  String?
   boardingAttempts  Int              @default(0)
   boardedAt         DateTime?        @db.Timestamptz(6)
+  alert1SentAt      DateTime?        @db.Timestamptz(6)
+  alert2SentAt      DateTime?        @db.Timestamptz(6)
+  arrivedAt         DateTime?        @db.Timestamptz(6)
+  lastEtaMin        Int?
+  etaPredMin        Int?
+  etaPredAt         DateTime?        @db.Timestamptz(6)
   cancelledAt       DateTime?        @db.Timestamptz(6)
   ratingByCommuter  Int?
   ratingByHost      Int?
@@ -3050,4 +3064,18 @@ model TagTripEvent {
   trip      TagTrip  @relation(fields: [tripId], references: [id], onDelete: Cascade)
 
   @@index([tripId, at])
+}
+
+// Where the host's phone was during a trip. Kept for `tag_location_retention_days`, then deleted by the daily clean-up.
+model TagTripLocation {
+  id        String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  tripId    String
+  lat       Float
+  lng       Float
+  accuracyM Float?
+  at        DateTime @default(now()) @db.Timestamptz(6)
+  trip      TagTrip  @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId, at])
+  @@index([at])
 }

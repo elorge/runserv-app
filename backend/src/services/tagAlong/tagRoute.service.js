@@ -85,6 +85,7 @@ const routeView = (r) => r && ({
   feePercentOverride: r.feePercentOverride === null || r.feePercentOverride === undefined ? null : Number(r.feePercentOverride),
   priceCapOverride: r.priceCapOverride === null || r.priceCapOverride === undefined ? null : Number(r.priceCapOverride),
   priceFloorOverride: r.priceFloorOverride === null || r.priceFloorOverride === undefined ? null : Number(r.priceFloorOverride),
+  etaFactor: r.etaFactor == null ? null : Number(r.etaFactor), etaSamples: r.etaSamples || 0,
   pickupPoints: (r.pickupPoints || []).slice().sort((a, b) => a.sortOrder - b.sortOrder).map((p) => ({ id: p.id, label: p.label, lat: p.lat, lng: p.lng, offsetMinutes: p.offsetMinutes })),
   vehicle: r.vehicle ? { plate: r.vehicle.plate, make: r.vehicle.make, model: r.vehicle.model, colour: r.vehicle.colour } : undefined,
   createdAt: r.createdAt,
@@ -235,11 +236,12 @@ const setOverrides = async (prisma, { routeId, admin, body, audit, settings = re
   if (data.priceCapOverride !== null && data.priceFloorOverride !== null && data.priceFloorOverride > data.priceCapOverride) throw err('The lowest price cannot be above the highest.', 400, 'TAG_BAD_VALUE');
   const route = await prisma.tagRoute.findUnique({ where: { id: routeId } });
   if (!route) throw err('Route not found.', 404, 'TAG_NOT_FOUND');
-  const updated = await prisma.tagRoute.update({ where: { id: routeId }, data });
+  const reset = body.resetEtaFactor === true ? { etaFactor: null, etaSamples: 0 } : {};
+  const updated = await prisma.tagRoute.update({ where: { id: routeId }, data: { ...data, ...reset } });
   // Unbooked future trips carry the old fee: rebuild them. Booked trips keep what people paid.
   if (route.status === 'ACTIVE') { await gen.pruneFutureTrips(prisma, routeId, now); await gen.generateForRoute(prisma, { ...route, ...updated }, { settings, now }); }
-  if (audit) await audit({ userId: admin.id, action: 'tag_route_overrides', entityType: 'tagRoute', entityId: routeId, details: data });
-  return { id: routeId, ...data };
+  if (audit) await audit({ userId: admin.id, action: 'tag_route_overrides', entityType: 'tagRoute', entityId: routeId, details: { ...data, ...reset } });
+  return { id: routeId, ...data, ...reset };
 };
 
 module.exports = { validateRouteInput, createRoute, updateRoute, myRoutes, hostChange, changeStatus, review, setOverrides, quoteBand, routeView, corridorKey, haversineKm, roadDistanceKm, MAX_OPEN_ROUTES };

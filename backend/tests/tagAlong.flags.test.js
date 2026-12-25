@@ -29,7 +29,8 @@ test('all Tag Along settings exist, are in their own group, and Tag Along starts
 });
 test('the migration creates every table the schema declares', () => {
   const fs = require('fs'); const path = require('path');
-  const sql = fs.readFileSync(path.join(__dirname, '../prisma/migrations/20261224100000_tag_along/migration.sql'), 'utf8');
+  const dir = path.join(__dirname, '../prisma/migrations');
+  const sql = fs.readdirSync(dir).filter((d) => /tag/i.test(d)).sort().map((d) => fs.readFileSync(path.join(dir, d, 'migration.sql'), 'utf8')).join('\n');   // every Tag Along migration, slice by slice
   const schema = fs.readFileSync(path.join(__dirname, '../prisma/schema.prisma'), 'utf8');
   for (const m of schema.match(/^model Tag\w+/gm)) expect(sql).toContain(`CREATE TABLE IF NOT EXISTS "${m.replace('model ', '')}"`);
   expect(sql).toContain('"seatsTaken" <= "seats"');

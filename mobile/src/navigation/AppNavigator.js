@@ -11,6 +11,8 @@ import CustomerNavigator from './CustomerNavigator';
 import DriverNavigator   from './DriverNavigator';
 import PartnerNavigator  from './PartnerNavigator';
 import BiometricLockScreen      from '../screens/Auth/BiometricLockScreen';
+import { useActiveTripState } from '../hooks/useActiveTrip';
+import { useAppLockWatcher } from '../hooks/useInactivityLogout';
 import LocationPermissionScreen from '../screens/Auth/LocationPermissionScreen';
 import { settingsAPI } from '../services/api';
 import MaintenanceGate from '../components/MaintenanceGate';
@@ -38,6 +40,8 @@ const LoadingScreen = () => {
 // ─── Root screen that handles everything ─────────────────────────────────────
 const RootScreen = () => {
   const { user, loading, biometricLocked } = useAuth();
+  const { active: tripActive } = useActiveTripState();
+  useAppLockWatcher(user && user.role !== 'CUSTOMER');   // drivers and couriers lock too (the rider app does it from its Home screen)
   const { loaded: themeLoaded }            = useTheme();
   const [locationGranted, setLocationGranted] = useState(null); // null = loading
   // Driver app only: the role a rider picked on Register before "Sign up with Google" (undefined = not read yet, null = none).
@@ -84,7 +88,8 @@ const RootScreen = () => {
   if (loading || !themeLoaded) return <LoadingScreen />;
 
   // 2. Biometric lock gate (only while logged in)
-  if (user && biometricLocked) return <BiometricLockScreen />;
+  // During an active trip the app is NOT replaced: the trip screen stays mounted (tracking, sockets) with the unlock pad on top.
+  if (user && biometricLocked && !tripActive) return <BiometricLockScreen />;
 
   // 3. Not logged in → auth flow
   if (!user) return <AuthNavigator />;
@@ -120,7 +125,7 @@ const RootScreen = () => {
   const home = user.role === 'CUSTOMER' ? <CustomerNavigator /> : user.role === 'DRIVER' ? <DriverNavigator /> : <PartnerNavigator />;
   // SMS is on and this person's number is not verified yet: a pop-up (with "Later") asks them to verify it.
   const askToVerify = phoneRequired && !!user.phone && !user.phoneVerifiedAt;
-  return (<>{home}{askToVerify && <VerifyPhonePrompt />}</>);
+  return (<>{home}{askToVerify && <VerifyPhonePrompt />}{biometricLocked && tripActive && <View style={StyleSheet.absoluteFill}><BiometricLockScreen overlay /></View>}</>);
 };
 
 // ── Minimal Stack ─────────────────────────────────────────────────────────────

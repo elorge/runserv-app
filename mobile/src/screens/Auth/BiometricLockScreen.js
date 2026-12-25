@@ -16,7 +16,7 @@ import { useLoginPinOn } from '../../utils/pinDevice';
 
 const { width } = Dimensions.get('window');
 
-export default function BiometricLockScreen() {
+export default function BiometricLockScreen({ overlay = false } = {}) {
   const { theme, mode }                = useTheme();
   const { t }                          = useTranslation();
   const { biometricUnlock, logout }    = useAuth();               // ✅ fixed
@@ -70,7 +70,8 @@ export default function BiometricLockScreen() {
   const label    = biometricType === 'faceid' ? t('biometricLock.faceId') : biometricType === 'iris' ? t('biometricLock.irisScan') : t('biometricLock.fingerprint');
 
   return (
-    <Animated.View style={[s.root, { backgroundColor: theme.background, opacity: fadeAnim }]}>
+    <Animated.View style={[s.root, { backgroundColor: overlay ? (darkMode ? 'rgba(0,0,0,0.9)' : 'rgba(255,255,255,0.92)') : theme.background, opacity: fadeAnim }]}>
+      {overlay && <View style={s.banner}><Text style={{ color: theme.foreground, fontWeight: '700', fontSize: 13 }}>{t('activeTrip.banner', { defaultValue: 'Trip in progress. Tracking carries on while locked.' })}</Text></View>}
       <StatusBar barStyle={darkMode ? 'light-content' : 'dark-content'} backgroundColor="transparent" translucent />
       <View style={[s.orb, { backgroundColor: darkMode ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.03)' }]} />
       <View style={s.center}>
@@ -107,6 +108,7 @@ export default function BiometricLockScreen() {
 
 const s = StyleSheet.create({
   root:   { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  banner: { position: 'absolute', top: 54, left: 20, right: 20, alignItems: 'center' },
   orb:    { position: 'absolute', width: width * 1.2, height: width * 1.2, borderRadius: width * 0.6, top: -width * 0.7, alignSelf: 'center' },
   center: { alignItems: 'center', paddingHorizontal: 40 },
   ring: {

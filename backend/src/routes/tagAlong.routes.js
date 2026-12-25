@@ -26,6 +26,7 @@ router.use('/host', require('./tagHost.routes'));
 // Riders: find trips, book a seat (payment held), waitlist, my bookings.
 const id = param('id').isString().isLength({ min: 8, max: 64 });
 const bookLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => req.user?.id || req.ip, message: { success: false, code: 'TAG_RATE_LIMIT', message: 'Too many attempts. Please wait a few minutes.' } });
+const cancelLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => req.user?.id || req.ip, message: { success: false, code: 'TAG_RATE_LIMIT', message: 'Too many tries. Please wait a few minutes.' } });
 router.get('/trips', ctl.search);
 router.get('/trips/:id', id, ctl.detail);
 router.post('/trips/:id/book', id, bookLimit, requireTxnPin, ctl.book);
@@ -33,5 +34,8 @@ router.post('/trips/:id/waitlist', id, ctl.join);
 router.delete('/trips/:id/waitlist', id, ctl.leave);
 router.get('/bookings', ctl.mine);
 router.get('/bookings/:id', id, ctl.one);
+router.get('/bookings/:id/cancel-quote', id, ctl.cancelQuote);
+router.post('/bookings/:id/cancel', id, cancelLimit, ctl.cancel);
+router.get('/bookings/:id/track', id, require('../controllers/tagTripRun.controller').track);
 
 module.exports = router;

@@ -1,0 +1,5 @@
+-- Tag Along: arrival times that learn from real trips.
+ALTER TABLE "TagRoute" ADD COLUMN IF NOT EXISTS "etaFactor" DOUBLE PRECISION;
+ALTER TABLE "TagRoute" ADD COLUMN IF NOT EXISTS "etaSamples" INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE "TagBooking" ADD COLUMN IF NOT EXISTS "etaPredMin" INTEGER;
+ALTER TABLE "TagBooking" ADD COLUMN IF NOT EXISTS "etaPredAt" TIMESTAMPTZ(6);

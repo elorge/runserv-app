@@ -73,6 +73,7 @@ const Routes: React.FC = () => {
                     <p className="text-gray-900">Seat price <span className="font-semibold">{money(r.seatPrice, r.currency)}</span>{r.returnSeatPrice && r.returnSeatPrice !== r.seatPrice ? ` / back ${money(r.returnSeatPrice, r.currency)}` : ''}</p>
                     <p className={outOfBand ? 'text-amber-600' : 'text-gray-500'}>Allowed {money(r.band.min, r.currency)} to {money(r.band.max, r.currency)}{outOfBand ? ' (now outside: settings changed)' : ''}</p>
                     <p className="text-gray-500">Service fee {r.feePercentOverride === null ? `${r.defaultFeePercent}% (default)` : `${r.feePercentOverride}% (this route)`}</p>
+                    <p className="text-gray-500">Arrival traffic allowance {r.etaFactor === null ? 'country setting (not learned yet)' : `x${r.etaFactor} learned from ${r.etaSamples} trip(s)`}</p>
                   </div>
                   <div className="min-w-[200px] text-sm">
                     <p className="text-gray-900">{r.host.user.firstName} {r.host.user.lastName} <span className="text-xs text-gray-400">{r.host.user.publicId || ''}</span></p>
@@ -102,7 +103,7 @@ const Routes: React.FC = () => {
         footer={<>
           <Button variant="outline" onClick={close}>Cancel</Button>
           {acting?.kind === 'tune'
-            ? <Button loading={busy} onClick={() => run(() => tagAdminAPI.routeOverrides(acting.route.id, { feePercentOverride: asNum(fee), priceCapOverride: asNum(cap), priceFloorOverride: asNum(floor) }), 'Saved')}>Save</Button>
+            ? <>{acting.route.etaFactor !== null && <Button variant="outline" loading={busy} onClick={() => run(() => tagAdminAPI.routeOverrides(acting.route.id, { feePercentOverride: asNum(fee), priceCapOverride: asNum(cap), priceFloorOverride: asNum(floor), resetEtaFactor: true }), 'Arrival timing reset')}>Reset learned timing</Button>}<Button loading={busy} onClick={() => run(() => tagAdminAPI.routeOverrides(acting.route.id, { feePercentOverride: asNum(fee), priceCapOverride: asNum(cap), priceFloorOverride: asNum(floor) }), 'Saved')}>Save</Button></>
             : <Button variant="danger" loading={busy} disabled={acting?.kind === 'reject' && note.trim().length < 5}
                 onClick={() => acting && run(() => (acting.kind === 'reject' ? tagAdminAPI.rejectRoute(acting.route.id, note.trim()) : tagAdminAPI.routeAction(acting.route.id, acting.kind as 'pause' | 'close', note.trim() || undefined)),
                   acting.kind === 'reject' ? 'Route declined' : acting.kind === 'pause' ? 'Route paused' : 'Route closed')}>
