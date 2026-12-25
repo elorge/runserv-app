@@ -3,6 +3,10 @@
 const express = require('express');
 const { authenticate } = require('../middleware/auth.middleware');
 const flags = require('../services/tagAlong/tagFlags');
+const { param } = require('express-validator');
+const { requireTxnPin } = require('../middleware/txnPin.middleware');
+const rateLimit = require('express-rate-limit');
+const ctl = require('../controllers/tagBooking.controller');
 
 const router = express.Router();
 router.use(authenticate);
@@ -18,5 +22,16 @@ router.get('/config', async (req, res, next) => {
 // Everything below is live only when both switches are on.
 router.use(flags.requireEnabled);
 router.use('/host', require('./tagHost.routes'));
+
+// Riders: find trips, book a seat (payment held), waitlist, my bookings.
+const id = param('id').isString().isLength({ min: 8, max: 64 });
+const bookLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => req.user?.id || req.ip, message: { success: false, code: 'TAG_RATE_LIMIT', message: 'Too many attempts. Please wait a few minutes.' } });
+router.get('/trips', ctl.search);
+router.get('/trips/:id', id, ctl.detail);
+router.post('/trips/:id/book', id, bookLimit, requireTxnPin, ctl.book);
+router.post('/trips/:id/waitlist', id, ctl.join);
+router.delete('/trips/:id/waitlist', id, ctl.leave);
+router.get('/bookings', ctl.mine);
+router.get('/bookings/:id', id, ctl.one);
 
 module.exports = router;

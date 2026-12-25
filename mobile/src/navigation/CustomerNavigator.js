@@ -39,6 +39,11 @@ import WalletTopUpScreen       from '../screens/Shared/WalletTopUpScreen';
 import BillPayScreen           from '../screens/Customer/BillPayScreen';
 import TagAlongHomeScreen      from '../screens/TagAlong/TagAlongHomeScreen';
 import BecomeHostScreen        from '../screens/TagAlong/BecomeHostScreen';
+import HostRoutesScreen        from '../screens/TagAlong/HostRoutesScreen';
+import CreateRouteScreen       from '../screens/TagAlong/CreateRouteScreen';
+import FindRideScreen          from '../screens/TagAlong/FindRideScreen';
+import TagTripScreen           from '../screens/TagAlong/TagTripScreen';
+import MyTagBookingsScreen     from '../screens/TagAlong/MyTagBookingsScreen';
 import WithdrawalScreen        from '../screens/Shared/WithdrawalScreen';
 import ApplyToEarnScreen       from '../screens/Customer/ApplyToEarnScreen';
 import AppFeedbackScreen       from '../screens/Shared/AppFeedbackScreen';
@@ -94,6 +99,11 @@ const HistoryStack = () => (
     <Stack.Screen name="Legal"        component={LegalScreen}        />
     <Stack.Screen name="TagAlongHome" component={TagAlongHomeScreen} />
     <Stack.Screen name="BecomeHost"   component={BecomeHostScreen}   />
+    <Stack.Screen name="HostRoutes"   component={HostRoutesScreen}   />
+    <Stack.Screen name="CreateRoute"  component={CreateRouteScreen}  />
+    <Stack.Screen name="FindRide"     component={FindRideScreen}     />
+    <Stack.Screen name="TagTrip"      component={TagTripScreen}      />
+    <Stack.Screen name="MyTagBookings" component={MyTagBookingsScreen} />
   </Stack.Navigator>
 );
 

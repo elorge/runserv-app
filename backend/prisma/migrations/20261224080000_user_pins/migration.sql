@@ -1,6 +1,4 @@
 -- Login PIN + transaction PIN (hashed; see services/pin.service.js). One row per user, created on first use.
---   2) cd backend && npx prisma migrate resolve --applied 20261224080000_user_pins
---   3) npx prisma generate
 CREATE TABLE IF NOT EXISTS "UserPin" (
   "userId"              TEXT NOT NULL,
   "loginPinHash"        TEXT,

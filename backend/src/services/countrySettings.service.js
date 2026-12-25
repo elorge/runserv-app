@@ -203,6 +203,8 @@ def({ key: 'tag_alert_first_minutes',         group: 'tagalong', label: 'First a
 def({ key: 'tag_alert_second_minutes',        group: 'tagalong', label: 'Second arrival alert (minutes before the host arrives)', type: 'number', base: 20, min: 2, max: 120 });
 def({ key: 'tag_pickup_grace_minutes',        group: 'tagalong', label: 'Host waits this long before marking a no-show',  type: 'number', base: 5, min: 0, max: 30 });
 def({ key: 'tag_max_seats_per_car',           group: 'tagalong', label: 'Most seats a host can offer',                    type: 'number', base: 4, min: 1, max: 8 });
+def({ key: 'tag_booking_cutoff_minutes',      group: 'tagalong', label: 'Booking closes this long before departure',      type: 'number', base: 15, min: 0, max: 240 });
+def({ key: 'tag_search_radius_km',            group: 'tagalong', label: 'How far from a rider\'s start and end a trip can be and still show', type: 'number', base: 8, min: 1, max: 50 });
 def({ key: 'tag_booking_window_days',         group: 'tagalong', label: 'How many days ahead trips can be booked',        type: 'number', base: 14, min: 1, max: 60 });
 def({ key: 'tag_payout_delay_minutes',        group: 'tagalong', label: 'Wait after completion before paying the host',   type: 'number', base: 30, min: 0, max: 1440 });
 def({ key: 'tag_host_cancel_strike_limit',    group: 'tagalong', label: 'Host cancellations (30 days) before suspension', type: 'number', base: 3, min: 1, max: 20 });

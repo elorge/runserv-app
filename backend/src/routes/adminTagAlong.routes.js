@@ -5,6 +5,8 @@ const express = require('express');
 const { param } = require('express-validator');
 const { authorize } = require('../middleware/auth.middleware');
 const controller = require('../controllers/tagHost.controller');
+const routeCtl = require('../controllers/tagRoute.controller');
+const bookCtl = require('../controllers/tagAdminBooking.controller');
 
 const router = express.Router();
 const staff = authorize('ADMIN', 'SUPER_ADMIN');
@@ -16,4 +18,14 @@ router.post('/hosts/:id/approve', id, staff, controller.approve);
 router.post('/hosts/:id/reject', id, staff, controller.reject);
 router.post('/hosts/:id/suspend', id, staff, controller.suspend);
 router.post('/hosts/:id/reinstate', id, staff, controller.reinstate);
+
+router.get('/routes', staff, routeCtl.adminList);
+router.post('/routes/:id/approve', id, staff, routeCtl.approve);
+router.post('/routes/:id/reject', id, staff, routeCtl.reject);
+router.post('/routes/:id/pause', id, staff, routeCtl.adminPause);
+router.post('/routes/:id/resume', id, staff, routeCtl.adminResume);
+router.post('/routes/:id/close', id, staff, routeCtl.adminClose);
+router.patch('/routes/:id/overrides', id, staff, routeCtl.overrides);
+router.get('/trips', staff, bookCtl.trips);
+router.get('/bookings', staff, bookCtl.bookings);
 module.exports = router;

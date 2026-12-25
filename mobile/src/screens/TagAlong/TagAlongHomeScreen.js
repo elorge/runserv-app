@@ -38,7 +38,9 @@ export default function TagAlongHomeScreen({ navigation }) {
 
         <View style={card}>
           <Text style={[s.h, { color: theme.foreground }]}>{t('tag.rideTitle', { defaultValue: 'Find a ride' })}</Text>
-          <Text style={{ color: theme.hint }}>{t('tag.rideSoon', { defaultValue: 'Seats on offer will appear here very soon.' })}</Text>
+          <Text style={{ color: theme.hint, marginBottom: 12 }}>{t('tag.rideIntro', { defaultValue: 'Pick where you are going and see who is heading your way. You pay in the app; the driver never collects cash.' })}</Text>
+          <TouchableOpacity style={[s.btn, { backgroundColor: theme.accent }]} onPress={() => navigation.navigate('FindRide')}><Text style={s.btnTxt}>{t('tag.findRide', { defaultValue: 'Find a ride' })}</Text></TouchableOpacity>
+          <TouchableOpacity style={{ alignItems: 'center', paddingTop: 14 }} onPress={() => navigation.navigate('MyTagBookings')}><Text style={{ color: theme.accent, fontWeight: '700' }}>{t('tag.myBookings', { defaultValue: 'My bookings' })}</Text></TouchableOpacity>
         </View>
 
         <View style={card}>
@@ -51,7 +53,12 @@ export default function TagAlongHomeScreen({ navigation }) {
             </>
           )}
           {status === 'PENDING' && <Text style={{ color: theme.hint }}>{t('tag.pending', { defaultValue: 'We are reviewing your application. You will get a notification once it is decided.' })}</Text>}
-          {status === 'APPROVED' && <Text style={{ color: theme.hint }}>{t('tag.approved', { defaultValue: 'You are an approved host. Creating your route comes next, very soon.' })}</Text>}
+          {status === 'APPROVED' && (
+            <>
+              <Text style={{ color: theme.hint, marginBottom: 12 }}>{t('tag.approved', { defaultValue: 'You are an approved host. Add the trip you make regularly and riders can book your empty seats.' })}</Text>
+              <TouchableOpacity style={[s.btn, { backgroundColor: theme.accent }]} onPress={() => navigation.navigate('HostRoutes')}><Text style={s.btnTxt}>{t('tag.myRoutes', { defaultValue: 'My routes' })}</Text></TouchableOpacity>
+            </>
+          )}
           {status === 'REJECTED' && (
             <>
               <Text style={{ color: '#E05555', marginBottom: 6 }}>{t('tag.rejected', { defaultValue: 'Your application was not approved.' })}</Text>

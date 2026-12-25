@@ -87,6 +87,7 @@ if (require('./services/ledgerReconciliation.service').start(logger)) logger.inf
 if (require('./services/fleetTripMonitor.service').start(logger)) logger.info('[Cron] Fleet trip safety-net scan scheduled');
 if (require('./services/payments/sweeper.job').start(logger)) logger.info('[Cron] Payment sweeper scheduled');
 if (require('./services/topUpExpiry.job').start(logger)) logger.info('[Cron] Abandoned top-up clean-up scheduled');
+if (require('./services/tagGenerator.job').start(logger)) logger.info('[Cron] Tag Along trip generator scheduled');
 if (require('./services/payLater/reconcile.job').start(logger)) logger.info('[Cron] Pay-later reconciliation scheduled');
 if (require('./services/bills/reconcile.job').start(logger)) logger.info('[Cron] Bill-order reconciliation scheduled');
 if (require('./services/chat.job').start(logger)) logger.info('[Cron] Chat retention clean-up scheduled');

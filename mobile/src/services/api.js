@@ -300,6 +300,18 @@ export const tagAPI = {
   config:    () => api.get('/tag/config'),
   hostMe:    () => api.get('/tag/host/me'),
   hostApply: (body) => api.post('/tag/host/apply', body),
+  priceBand:   (p)    => api.get('/tag/host/price-band', { params: p }),
+  myRoutes:    ()     => api.get('/tag/host/routes'),
+  createRoute: (body) => api.post('/tag/host/routes', body),
+  updateRoute: (id, body) => api.patch(`/tag/host/routes/${id}`, body),
+  routeAction: (id, action) => api.post(`/tag/host/routes/${id}/${action}`),
+  search:      (p)    => api.get('/tag/trips', { params: p }),
+  trip:        (id)   => api.get(`/tag/trips/${id}`),
+  book:        (id, body) => api.post(`/tag/trips/${id}/book`, body),
+  joinWaitlist:  (id) => api.post(`/tag/trips/${id}/waitlist`),
+  leaveWaitlist: (id) => api.delete(`/tag/trips/${id}/waitlist`),
+  myBookings:  (scope) => api.get('/tag/bookings', { params: { scope } }),
+  booking:     (id)   => api.get(`/tag/bookings/${id}`),
 };
 
 // PINs: login PIN (6 digits, unlocks the app / signs in on a known phone) and transaction PIN (4 digits, for transfers, withdrawals, bills)

@@ -321,6 +321,8 @@ const Sidebar: React.FC = () => {
     { name: 'Payments',  href: '/payments',  icon: CreditCard, show: can.viewPayments  },
     { name: 'Bill payments', href: '/bills', icon: Receipt, show: can.managePartnerships },
     { name: 'Tag Along hosts', href: '/tag-along/hosts', icon: Car, show: can.managePartnerships },
+    { name: 'Tag Along routes', href: '/tag-along/routes', icon: Car, show: can.managePartnerships },
+    { name: 'Tag Along trips', href: '/tag-along/trips', icon: Car, show: can.managePartnerships },
     { name: 'Trip chat', href: '/trip-chat', icon: MessageCircle, show: can.managePartnerships },
     { name: 'Payment providers', href: '/payment-providers', icon: ShieldCheck, show: can.viewPayments && can.viewGlobal },
     { name: 'Demo requests', href: '/demo-requests', icon: Inbox, show: can.managePartnerships },
@@ -337,7 +339,7 @@ const Sidebar: React.FC = () => {
   const coreItems     = navigation.filter(i => i.show && ['/', '/users', '/feedback'].includes(i.href));
   const opsItems      = navigation.filter(i => i.show && ['/drivers', '/rides', '/partners', '/deliveries'].includes(i.href));
   const financeItems  = navigation.filter(i => i.show && ['/wallets', '/payments', '/payment-providers', '/bills', '/trip-chat', '/approvals', '/reconciliation', '/ops-alerts', '/audit-log'].includes(i.href));
-  const featureItems  = navigation.filter(i => i.show && ['/corporate', '/tag-along/hosts'].includes(i.href));
+  const featureItems  = navigation.filter(i => i.show && ['/corporate', '/tag-along/hosts', '/tag-along/routes', '/tag-along/trips'].includes(i.href));
   const partnerItems  = navigation.filter(i => i.show && ['/fleets', '/banks'].includes(i.href));
   const systemItems   = navigation.filter(i => i.show && ['/support/tickets', '/demo-requests', '/ads', '/analytics', '/countries', '/country-settings', '/staff', '/settings', '/settings/maps'].includes(i.href));
 

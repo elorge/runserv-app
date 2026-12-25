@@ -1,5 +1,3 @@
---   2) cd backend && npx prisma migrate resolve --applied 20261224100000_tag_along
---   3) npx prisma generate
 -- Tag Along (slice 0): tables only. Nothing reads them until TAG_ALONG_ENABLED=true and the country setting `tag_enabled` is on.
 DO $$ BEGIN CREATE TYPE "TagHostStatus"    AS ENUM ('PENDING','APPROVED','REJECTED','SUSPENDED'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 DO $$ BEGIN CREATE TYPE "TagRouteStatus"   AS ENUM ('DRAFT','PENDING_REVIEW','ACTIVE','PAUSED','CLOSED','REJECTED'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
