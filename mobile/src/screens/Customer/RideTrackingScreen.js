@@ -2,6 +2,7 @@
 import SearchingPulse from '../../components/SearchingPulse';
 import TripChatButton from '../../components/TripChatButton';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useActiveTrip } from '../../hooks/useActiveTrip';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView,
   Alert, StatusBar, Dimensions, Animated, ActivityIndicator,
@@ -245,6 +246,8 @@ export default function RideTrackingScreen({ route, navigation }) {
   const accentFg        = theme.accentFg ?? (mode === 'dark' ? '#111111' : '#FFFFFF');
 
   const [ride,           setRide]           = useState(null);
+  // From the moment the ride is requested until it ends: screen stays awake, no idle lock, unlock pad shows over the map if the phone locks.
+  useActiveTrip('customer-ride', !ride || !['COMPLETED', 'CANCELLED'].includes(ride.status));
   const [driverLocation, setDriverLocation] = useState(null);
   const [following, setFollowing] = useState(true);
   const [nowTick, setNowTick] = useState(Date.now());

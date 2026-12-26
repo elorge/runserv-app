@@ -86,8 +86,8 @@ const bookingView = (b, { withCode = false } = {}) => {
   const trip = b.trip; const leg = trip?.route ? legOf(trip) : null;
   const pickup = b.pickupPoint ? { id: b.pickupPoint.id, label: b.pickupPoint.label, lat: b.pickupPoint.lat, lng: b.pickupPoint.lng, offsetMinutes: b.pickupPoint.offsetMinutes } : leg?.pickups?.[0] || null;
   return {
-    id: b.id, reference: b.reference, status: b.status, currency: b.currency, seatPrice: Number(b.seatPrice), serviceFee: Number(b.serviceFee), total: Number(b.total),
-    cancelFee: b.cancelFee === null || b.cancelFee === undefined ? null : Number(b.cancelFee), createdAt: b.createdAt, boardedAt: b.boardedAt,
+    id: b.id, tripId: b.tripId, reference: b.reference, status: b.status, currency: b.currency, seatPrice: Number(b.seatPrice), serviceFee: Number(b.serviceFee), total: Number(b.total),
+    ratedByMe: b.ratingByCommuter ?? null, cancelFee: b.cancelFee === null || b.cancelFee === undefined ? null : Number(b.cancelFee), createdAt: b.createdAt, boardedAt: b.boardedAt,
     ...(withCode && LIVE.includes(b.status) && b.status === 'HELD' && { boardingCode: boardingCode(b.id) }),
     trip: trip && { id: trip.id, direction: trip.direction, departAt: trip.departAt, status: trip.status, from: leg?.from, to: leg?.to,
       host: trip.host?.user ? { firstName: trip.host.user.firstName, initial: (trip.host.user.lastName || '').slice(0, 1).toUpperCase() } : undefined,
@@ -109,6 +109,8 @@ const book = async (prisma, user, tripId, { pickupPointId } = {}, { settings = r
   if (trip.host.userId === me.id) throw err('You cannot book your own trip.', 403, 'TAG_OWN_TRIP');
   if (trip.route.status !== 'ACTIVE' || trip.host.status !== 'APPROVED' || !['SCHEDULED', 'FULL'].includes(trip.status)) throw err('This trip is no longer available.', 409, 'TAG_TRIP_CLOSED');
   const { values } = await settings.getEffectiveSettings(trip.route.countryCode);
+  if (values.tag_bookings_paused === true) throw err('New Tag Along bookings are paused for a short while. Please try again later.', 503, 'TAG_PAUSED');
+  await require('./tagTerms.service').requireAccepted(prisma, me.id, 'RIDER', values);
   if (new Date(trip.departAt).getTime() - now.getTime() < Number(values.tag_booking_cutoff_minutes || 0) * 60000) throw err('Booking for this trip has closed.', 409, 'TAG_BOOKING_CLOSED');
   if (trip.seatsTaken >= trip.seats) throw err('This trip is full. Join the waitlist and we will tell you if a seat opens.', 409, 'TAG_TRIP_FULL');
 

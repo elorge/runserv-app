@@ -29,6 +29,7 @@ const publicConfig = async (countryCode, { settings } = {}) => {
     bookingWindowDays: values.tag_booking_window_days,
     pickupGraceMinutes: values.tag_pickup_grace_minutes,
     sosPhone: values.tag_sos_phone || '',
+    emergencyNumber: values.tag_emergency_number || '112',
   };
 };
 

@@ -3,7 +3,7 @@ const svc = require('../src/services/tagAlong/tagBooking.service');
 const walletOps = require('../src/services/walletOps');
 
 const NOW = new Date('2026-12-28T05:00:00Z');
-const VALUES = { tag_booking_cutoff_minutes: 15, tag_search_radius_km: 8, tag_host_commission_percent: 0, utc_offset_minutes: 60 };
+const VALUES = { tag_booking_cutoff_minutes: 15, tag_search_radius_km: 8, tag_host_commission_percent: 0, utc_offset_minutes: 60, tag_terms_required: false };
 const settings = { getEffectiveSettings: async () => ({ values: VALUES, currency: 'NGN' }) };
 
 const mk = () => {
@@ -71,6 +71,14 @@ describe('search', () => {
 });
 
 describe('book', () => {
+  test('a rider who has not accepted the terms cannot book, and nothing is taken', async () => {
+    const p = mk(); p.tagTermsAcceptance = { findFirst: async () => null };
+    const strict = { getEffectiveSettings: async () => ({ values: { ...VALUES, tag_terms_required: true }, currency: 'NGN' }) };
+    await expect(svc.book(p, user, 't1', {}, ctx({ settings: strict }))).rejects.toMatchObject({ code: 'TAG_TERMS_REQUIRED', status: 403 });
+    expect(p.__db ? p.__db.bookings.length : 0).toBe(0);
+    p.tagTermsAcceptance = { findFirst: async () => ({ id: 'x' }) };
+    await expect(svc.book(p, user, 't1', {}, ctx({ settings: strict }))).resolves.toBeTruthy();
+  });
   test('takes the money into escrow, counts the seat, gives a boarding code and notifies both people', async () => {
     const p = mk(); const notify = jest.fn().mockResolvedValue();
     const b = await svc.book(p, user, 't1', { pickupPointId: 'p2' }, ctx({ notify }));

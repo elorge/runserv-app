@@ -30,14 +30,37 @@ export interface TagTripRow { lastLocationAt?: string | null; startedAt?: string
 export interface TagBookingRow { id: string; reference: string; status: string; total: number; seatPrice: number; serviceFee: number; currency: string; createdAt: string; commuter: { name: string; publicId: string | null; phone: string | null }; trip: { id: string; departAt: string; status: string; from: string; to: string } }
 export interface Paged { total: number; page: number; pages: number }
 
+export interface TagReportPerson { id: string; name: string; phone: string | null; publicId: string | null }
+export interface TagReportRow {
+  id: string; kind: string; status: 'OPEN' | 'RESOLVED'; details: string | null; createdAt: string; resolution: string | null; resolvedAt: string | null;
+  sos: null | { role: 'HOST' | 'RIDER'; bookingId: string | null; phoneLocation: { lat: number; lng: number } | null; carLocation: { lat: number; lng: number; at: string } | null; tripStatus: string };
+  reporter: TagReportPerson | null; against: TagReportPerson | null;
+  trip: null | { id: string; departAt: string; status: string; from?: string; to?: string; hostId: string; host: string | null };
+}
+export interface TagReportList { total: number; pages: number; reports: TagReportRow[] }
+
+export interface TagStuckItem { tripId: string; kind: 'RUNNING_TOO_LONG' | 'NO_LOCATION' | 'PAYOUT_OVERDUE'; detail: string; route: string; departAt: string; host?: string | null; hostPhone?: string | null; lastLocationAt?: string | null }
+export interface TagBookingTotals { count: number; total: number; serviceFee: number; hostPayout: number; cancelFee: number }
+export interface TagReconcileResult { checkedAt: string; trips: number; problems: { tripId: string; currency: string; ledger: number; expected: number; difference: number }[] }
+export interface TagFinance {
+  days: number; since: string;
+  currencies: { currency: string; heldNow: number; heldCount: number; revenue: number; revenueReversed: number; bookings: Record<string, TagBookingTotals> }[];
+  hosts: Record<string, number>; openSos: number; openReports: number; lastReconcile: TagReconcileResult | null; stuck: TagStuckItem[];
+}
+
 export const tagAdminAPI = {
   trips: (params: { status?: string; when?: 'upcoming' | 'past' | 'live'; page?: number }) => d<Paged & { trips: TagTripRow[] }>(api.get('/tag/trips', { params })),
   bookings: (params: { status?: string; q?: string; page?: number }) => d<Paged & { bookings: TagBookingRow[]; heldTotal: number; heldCount: number }>(api.get('/tag/bookings', { params })),
   routes: (params: { status?: RouteStatus; page?: number }) => d<TagRouteList>(api.get('/tag/routes', { params })),
   approveRoute: (id: string) => d<any>(api.post(`/tag/routes/${id}/approve`)),
   rejectRoute: (id: string, note: string) => d<any>(api.post(`/tag/routes/${id}/reject`, { note })),
-  routeAction: (id: string, action: 'pause' | 'resume' | 'close', note?: string) => d<any>(api.post(`/tag/routes/${id}/${action}`, { note })),
+  routeAction: (id: string, action: 'pause' | 'resume' | 'close', note?: string, cancelBooked?: boolean) => d<any>(api.post(`/tag/routes/${id}/${action}`, { note, cancelBooked })),
   routeOverrides: (id: string, body: { feePercentOverride: number | null; priceCapOverride: number | null; priceFloorOverride: number | null; resetEtaFactor?: boolean }) => d<any>(api.patch(`/tag/routes/${id}/overrides`, body)),
+  finance: (days = 30) => d<TagFinance>(api.get('/tag/finance', { params: { days } })),
+  reconcile: () => d<TagReconcileResult>(api.post('/tag/reconcile')),
+  forceClose: (id: string, reason: string) => d<any>(api.post(`/tag/trips/${id}/force-close`, { reason })),
+  reports: (params: { status?: 'OPEN' | 'RESOLVED' | 'ALL'; page?: number }) => d<TagReportList>(api.get('/tag/reports', { params })),
+  resolveReport: (id: string, body: { resolution: string; suspendHost?: boolean }) => d<any>(api.post(`/tag/reports/${id}/resolve`, body)),
   cancelTrip: (id: string, reason: string, strike = false) => d<any>(api.post(`/tag/trips/${id}/cancel`, { reason, strike })),
   refundBooking: (id: string, body: { reason: string; amount?: number }) => d<any>(api.post(`/tag/bookings/${id}/refund`, body)),
   hosts: (params: { status?: HostStatus; q?: string; page?: number }) => d<TagHostList>(api.get('/tag/hosts', { params })),

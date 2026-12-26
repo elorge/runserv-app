@@ -3,6 +3,7 @@
 import React, {
   useState, useEffect, useRef, useCallback,
 } from 'react';
+import { useActiveTrip } from '../../hooks/useActiveTrip';
 import {
   View, Text, TouchableOpacity, StyleSheet,
   StatusBar, Dimensions, Animated, ActivityIndicator,
@@ -365,6 +366,7 @@ export default function HomeScreen({ navigation }) {
   const [rideHistory,     setRideHistory]     = useState([]);
   const [deliveryHistory, setDeliveryHistory] = useState([]);
   const [activeRide,      setActiveRide]      = useState(null);
+  useActiveTrip('customer-ride-home', !!activeRide);
   const [activeDelivery,  setActiveDelivery]  = useState(null);
   const [maintenance,     setMaintenance]     = useState({ isOn: false, isScheduled: false, message: '', endsAt: null });
   const [historyLoading,  setHistoryLoading]  = useState(true);

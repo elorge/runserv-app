@@ -70,3 +70,30 @@ All in `services/tagAlong/tagCancel.service.js`; every refund comes out of `TAG_
 * **Staff (admin Tag Along trips page):** "Cancel trip" (reason required, strike optional) and "Refund" per booking. A held booking is cancelled with a full refund. An already settled booking (completed, no-show, late cancel) can get one goodwill refund per booking, paid from `PLATFORM:TAG_REVENUE`, capped at what the rider was charged. Everything is written to the audit log.
 * No migration in this slice.
 * Not done: pausing or closing a route does not cancel trips that already have riders (staff cancel those by hand); ratings and SOS are slice 6.
+
+## Slice 6 (done): safety and trust
+
+All in `services/tagAlong/tagSafety.service.js`. No migration (uses the existing `TagReport` table and the rating columns).
+* **Share my trip:** `POST /api/tag/bookings/:id/share` returns a link `/api/tag/share/<token>/page`. The token is the booking id plus an HMAC (`TAG_SHARE_SECRET`, falling back to existing secrets). The page needs no sign-in, shows rider first name, driver first name, car colour/make/plate, route, state and (while the trip runs) the car on a map, refreshing every 15 s. No phone numbers, no boarding code. It stops working 2 hours after the trip ends. All text is filled by the browser from JSON, and the page has its own strict CSP.
+* **SOS** (`POST /api/tag/trips/:id/sos`, rider on the trip or its host): the app first offers "Call 112" (setting `tag_emergency_number`) or "Alert Runserv only". The server saves a `TagReport` of kind SOS with the phone's position and the car's last position, writes a trip event and raises a CRITICAL ops alert (in-app to staff plus the webhook if set) with names, phones and the plate. A second tap returns the same report. If alert delivery fails, the report is still saved and shows at the top of the admin Reports page.
+* **Reports** (`POST /api/tag/trips/:id/report`): kinds unsafe driving, behaviour, car did not match, payment, driver did not come, other. Max 5 per person per day.
+* **Ratings** (`POST /api/tag/bookings/:id/rate`, 1 to 5): only on COMPLETED bookings, once each way, within `tag_rating_window_days` (7). A rider rates the host (running average on the host); the host rates the rider (stored on the booking). A host whose average falls below `tag_min_host_rating` (3.5) after at least `tag_rating_min_count` (5) ratings is paused (status SUSPENDED), told, and an ops alert is raised; staff can reinstate on the hosts page.
+* **Admin:** new page Tag Along reports (open SOS always on top, links to the phone and car locations, close with a note, optionally suspend the host).
+* **Mobile:** SOS + Share my trip on the rider's follow-your-driver screen and on My bookings while a trip runs; SOS and Report on the host's run screen; star ratings after a completed trip (rider rates the driver, host rates each rider); "Report a problem" after a trip.
+
+## Slice 7 (done): pilot hardening
+
+No migration. See also `docs/TAG_ALONG_PILOT_RUNBOOK.md` (go/no-go list, dry-run script, daily checks, emergency stops).
+* `services/tagAlong/tagWatch.service.js` and the minute job (`tagTripJobs`):
+  * **Trips nobody started:** a scheduled trip 4 hours past departure (hosts can start up to 3 hours after) is cancelled by the system, every rider refunded, the host gets a strike (suspension at the strike limit).
+  * **Stuck-trip watcher** (every 10 minutes): a running trip more than 8 hours after departure, a running trip with riders and no car location for 30 minutes, and a host payout more than a day overdue each raise one ops alert (critical, or warning for payouts).
+  * **Escrow check** (every day, and "Run now" in admin): for each trip the ledger balance of `TAG_ESCROW:<tripId>` must equal the total of bookings still held (held, boarded, and completed or no-show not yet paid out). Any difference raises a critical alert and is listed.
+  * **Force close** (admin): a stuck running trip is closed by staff; riders still waiting are refunded, riders on board count as ridden and the host is paid for them; with nobody on board the trip is cancelled.
+* **Admin Tag Along finance and health page:** money held now, Runserv revenue and goodwill refunds, host payouts, bookings by status for the last 7/30/90 days, host counts, open SOS and reports, the escrow check, and the list of trips that need a person with a Close trip button.
+* **Safety valves:** setting `tag_bookings_paused` stops new bookings only (nothing else changes for existing riders); one overall rate limit of 900 requests per 10 minutes per person on all Tag Along routes.
+
+## Slice 8: cascade, lost contact, terms
+
+- **Route closed or host suspended with riders booked.** `tagCancel.cancelRouteTrips` / `cancelHostFutureTrips` cancel future trips that have held bookings and refund riders in full. Closing a route always does it (host closing own route with riders = a strike; staff closing = no strike). Pausing leaves booked trips running unless staff tick "Also cancel trips that already have riders" in the admin Pause dialog. Host suspension (staff, report, low rating, strike limit) cancels the host's future booked trips, no strike.
+- **Lost contact.** `tagWatch.autoRecover` runs every minute. Quiet for `tag_lost_contact_warn_minutes` (30): host and riders are told once per hour. Quiet for `tag_lost_contact_close_minutes` (90, 0 = never): trip is force-closed, waiting riders refunded, boarded riders completed, host payout delayed 4x.
+- **Terms.** `src/content/tagTerms.js` (versioned text), `TagTermsAcceptance` table (migration `20261227100000_tag_terms`), `GET /api/tag/terms?role=`, `POST /api/tag/terms/accept`. Booking needs RIDER acceptance; host application, route creation and starting a trip need HOST acceptance (error `TAG_TERMS_REQUIRED`, the app opens `TagTermsScreen`). Setting `tag_terms_required` (default on). Draft text and lawyer questions: `docs/TAG_ALONG_LEGAL_DRAFT.md`.

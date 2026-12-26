@@ -323,6 +323,8 @@ const Sidebar: React.FC = () => {
     { name: 'Tag Along hosts', href: '/tag-along/hosts', icon: Car, show: can.managePartnerships },
     { name: 'Tag Along routes', href: '/tag-along/routes', icon: Car, show: can.managePartnerships },
     { name: 'Tag Along trips', href: '/tag-along/trips', icon: Car, show: can.managePartnerships },
+    { name: 'Tag Along finance', href: '/tag-along/finance', icon: Car, show: can.managePartnerships },
+    { name: 'Tag Along reports', href: '/tag-along/reports', icon: Car, show: can.managePartnerships },
     { name: 'Trip chat', href: '/trip-chat', icon: MessageCircle, show: can.managePartnerships },
     { name: 'Payment providers', href: '/payment-providers', icon: ShieldCheck, show: can.viewPayments && can.viewGlobal },
     { name: 'Demo requests', href: '/demo-requests', icon: Inbox, show: can.managePartnerships },

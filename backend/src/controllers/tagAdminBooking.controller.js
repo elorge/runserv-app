@@ -21,6 +21,18 @@ exports.refundBooking = async (req, res) => {
   await logActivity({ userId: req.user.id, action: 'tag_admin_refund_booking', entityType: 'tagBooking', entityId: req.params.id, details: { ...r, reason: req.body?.reason }, req });
   res.json({ success: true, data: r });
 };
+const watchSvc = require('../services/tagAlong/tagWatch.service');
+exports.finance = async (req, res) => res.json({ success: true, data: { ...(await watchSvc.finance(prisma, { days: Math.min(365, Math.max(1, parseInt(req.query.days, 10) || 30)) })), stuck: await watchSvc.findStuck(prisma) } });
+exports.reconcile = async (req, res) => {
+  const r = await watchSvc.reconcile(prisma);
+  await logActivity({ userId: req.user.id, action: 'tag_reconcile', entityType: 'tagEscrow', entityId: 'all', details: { trips: r.trips, problems: r.problems.length }, req });
+  res.json({ success: true, data: r });
+};
+exports.forceClose = async (req, res) => {
+  const r = await watchSvc.forceCloseTrip(prisma, { id: req.user.id }, req.params.id, { reason: req.body?.reason }, { notify: notificationService.notify });
+  await logActivity({ userId: req.user.id, action: 'tag_force_close_trip', entityType: 'tagTrip', entityId: req.params.id, details: { ...r, reason: req.body?.reason }, req });
+  res.json({ success: true, data: r });
+};
 exports.trips = async (req, res) => {
   const { page: pg, limit } = page(req);
   const market = marketWhere(req.user, req.query.country);

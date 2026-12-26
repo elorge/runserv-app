@@ -80,6 +80,7 @@ export default function BecomeHostScreen({ navigation }) {
       });
       Alert.alert(t('tag.sentTitle', { defaultValue: 'Application sent' }), t('tag.sentBody', { defaultValue: 'We will review it and notify you.' }), [{ text: 'OK', onPress: () => navigation.goBack() }]);
     } catch (e) {
+      if (e?.code === 'TAG_TERMS_REQUIRED') { navigation.navigate('TagTerms', { role: 'HOST' }); return; }
       if (e?.details?.fields) setErrors(e.details.fields);
       Alert.alert('', e?.message || t('tag.applyFailed', { defaultValue: 'Could not send your application.' }));
     } finally { setSaving(false); }

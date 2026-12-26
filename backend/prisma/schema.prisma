@@ -92,6 +92,7 @@ model User {
   sessionsRevokedAt       DateTime?               @db.Timestamptz(6) // WP-03: tokens issued before this are refused (log out everywhere)
   pin                     UserPin?
   tagHost                 TagHost?
+  tagTerms                TagTermsAcceptance[]
   tagBookings             TagBooking[]            @relation("TagCommuter")
   tagWaitlist             TagWaitlist[]
   tagInterests            TagRouteInterest[]
@@ -3078,4 +3079,17 @@ model TagTripLocation {
 
   @@index([tripId, at])
   @@index([at])
+}
+
+model TagTermsAcceptance {
+  id         String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  userId     String
+  role       String
+  version    String
+  ip         String?
+  acceptedAt DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, role, version])
+  @@index([userId])
 }

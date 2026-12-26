@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="assets/favicon.png"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png"><meta name="theme-color" content="#001a40"><meta property="og:image" content="https://www.runserv.org/assets/hero-rider.webp"><script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Runserv","url":"https://www.runserv.org/","logo":"https://www.runserv.org/assets/icon-512.png","email":"support@runserv.org"}</script><title>Runserv: rides, deliveries and business mobility, starting in Lagos</title>
-<meta name="description" content="Runserv lets companies move staff and parcels on one monthly invoice, gives fleets and drivers a clear payout trail, and gives riders a simple app. Request a demo.">
+<meta name="description" content="Runserv lets companies move staff and parcels on one monthly invoice, gives fleets and drivers a clear payout trail, and gives riders a simple app, including Tag along for sharing a ride going your way. Request a demo.">
 <link rel="canonical" href="https://runserv.org/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Runserv"><meta property="og:url" content="https://runserv.org/">
 <meta property="og:title" content="Runserv: rides, deliveries and business mobility">
@@ -22,12 +22,12 @@ a{color:inherit}.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
 header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 header .wrap{display:flex;align-items:center;gap:12px;height:62px}
 .logo{font-weight:900;font-size:22px;letter-spacing:-.04em;text-decoration:none}.logo b{color:var(--accent)}
-nav{margin-left:auto;display:flex;align-items:center;gap:4px}nav a{padding:8px 12px;text-decoration:none;color:var(--mute);font-size:14px;border-radius:8px}nav a:hover{color:var(--ink)}
+nav{margin-left:auto;display:flex;align-items:center;gap:4px;white-space:nowrap}nav a{padding:8px 12px;text-decoration:none;color:var(--mute);font-size:14px;border-radius:8px}nav a:hover{color:var(--ink)}
 .btn{display:inline-block;background:var(--brand);color:var(--on);border:0;border-radius:10px;padding:12px 22px;font-family:inherit;font-weight:700;font-size:15px;cursor:pointer;text-decoration:none}
 .btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}.btn.sm{padding:8px 16px;font-size:14px}
 .ico{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:10px;width:40px;height:40px;cursor:pointer;font-size:17px}
-#menu{display:none}@media(max-width:760px){#theme{margin-left:auto}}
-@media(max-width:760px){#menu{display:block}nav{position:absolute;top:62px;left:0;right:0;background:var(--bg);border-bottom:1px solid var(--line);flex-direction:column;align-items:stretch;padding:10px 20px;display:none}nav.open{display:flex}nav a{padding:12px 4px}}
+#menu{display:none}@media(max-width:1120px){#theme{margin-left:auto}}
+@media(max-width:1120px){#menu{display:block}nav{position:absolute;top:62px;left:0;right:0;background:var(--bg);border-bottom:1px solid var(--line);flex-direction:column;align-items:stretch;padding:10px 20px;display:none}nav.open{display:flex}nav a{padding:12px 4px}}
 .hero{padding:64px 0 40px;background:radial-gradient(900px 400px at 85% -10%,color-mix(in srgb,var(--accent) 22%,transparent),transparent),var(--bg)}
 .hero .wrap{display:grid;gap:36px;grid-template-columns:1.15fr .85fr;align-items:center}@media(max-width:860px){.hero .wrap{grid-template-columns:1fr}}
 .eyebrow{font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--brand)}
@@ -68,6 +68,7 @@ footer{border-top:1px solid var(--line);padding:30px 0;color:var(--mute);font-si
 .legal{display:none;padding:50px 0;max-width:760px}.legal h1{font-size:34px}.legal h2{font-size:20px;margin:26px 0 6px}.legal p,.legal li{color:var(--mute)}
 body.lg main{display:none}body.lg .legal.on{display:block}
 
+@media(max-width:1260px){nav a{padding:8px 9px;font-size:13.5px}nav .btn.sm{padding:8px 14px}}
 /* ===== Runserv brand layer: palette taken from the RS logo ===== */
 :root{--bg:#fff;--soft:#f2f7ff;--ink:#041229;--mute:#526079;--line:#e1e9f6;--brand:#0070e0;--accent:#00a6f0;--card:#fff;--on:#fff;--glow:rgba(0,112,224,.16)}
 :root[data-theme=dark]{--bg:#030b1b;--soft:#07142b;--ink:#eef4ff;--mute:#9bacc9;--line:#14274a;--brand:#4da3ff;--accent:#2cc0ff;--card:#081a36;--on:#030b1b;--glow:rgba(44,192,255,.16)}
@@ -111,6 +112,11 @@ header{background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:b
 .band{display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 14%,var(--soft)),var(--soft));border:1px solid var(--line);border-radius:28px;padding:36px 40px}.band h3{margin:0;font-size:clamp(22px,2.6vw,30px);letter-spacing:-.03em}.band p{margin:6px 0 0;color:var(--mute)}
 footer{padding:48px 0 36px;background:var(--soft);border-top:1px solid var(--line)}footer .fg{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:32px;margin-bottom:28px}footer .logo img{height:44px}footer h4{margin:0 0 10px;font-size:13px;letter-spacing:.08em;text-transform:uppercase}footer .fg a{display:block;margin:0 0 8px;text-decoration:none;color:var(--mute)}footer .fg a:hover{color:var(--ink)}
 #apps{display:none!important}
+.tagband{padding:48px 0}.tg{display:grid;grid-template-columns:1.25fr .75fr;gap:36px;align-items:center;color:#fff;border-radius:36px;padding:56px;background:radial-gradient(700px 360px at 90% 0,rgba(0,176,240,.35),transparent 60%),linear-gradient(160deg,#000d22,#002a6b)}
+.tg h2{color:#fff;margin:8px 0 12px;text-wrap:balance}.tg .lead{color:#bcd2f2;margin:0 0 16px}.tg .btn{background:#fff;color:#00265a}.tg .btn.alt{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+.tgl{list-style:none;padding:0;margin:0;display:grid;gap:8px}.tgl li{position:relative;padding-left:30px;color:#dbe8fb;font-size:15.5px}.tgl li:before{content:"✓";position:absolute;left:0;top:2px;width:20px;height:20px;border-radius:50%;background:#3dd68c;color:#032;display:grid;place-items:center;font-size:12px;font-weight:900}
+.tgc{background:var(--card);color:var(--ink);border-radius:24px;padding:24px;box-shadow:0 30px 80px rgba(0,0,0,.45);display:grid;gap:6px;justify-items:start}.tgc img{width:72px;height:72px;object-fit:contain}.tgc b{font-size:20px;letter-spacing:-.02em}.tgc span{color:var(--mute);font-size:15px}.tgc i{font-style:normal;font-weight:800;color:var(--brand);font-size:22px;margin-top:6px}.tgc small{color:var(--mute);font-size:12px}
+@media(max-width:860px){.tg{grid-template-columns:1fr;padding:36px 24px;border-radius:24px}.tagband{padding:32px 12px}}
 .rv{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}.rv.in{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}}
 @media(max-width:860px){#download .dl{grid-template-columns:1fr;padding:40px 24px}#download{border-radius:24px;margin:0 12px}footer .fg{grid-template-columns:1fr}.stage{margin-top:12px}.hero{padding:56px 0 72px}section{padding:64px 0}}
@@ -120,7 +126,7 @@ footer{padding:48px 0 36px;background:var(--soft);border-top:1px solid var(--lin
 <body>
 <a class="skip" href="#contact">Skip to contact</a>
 <header><div class="wrap"><a class="logo" href="#top" aria-label="Runserv home"><img class="d" src="assets/logo.webp" alt="Runserv" width="105" height="36"><img class="w" src="assets/logo-white.webp" alt="" width="105" height="36"></a>
-<nav id="nav" aria-label="Main"><a href="#why">Why Runserv</a><a href="#who">Who it’s for</a><a href="#how">How it works</a><a href="companies.html">Companies</a><a href="fleets.html">Fleet partners</a><a href="banks.html">Banks</a><a href="#faq">FAQ</a><a href="#contact">Contact</a><a class="btn sm" href="#download">Try the preview</a></nav>
+<nav id="nav" aria-label="Main"><a href="#why">Why Runserv</a><a href="#who">Who it’s for</a><a href="#how">How it works</a><a href="tag-along.html">Tag along</a><a href="companies.html">Companies</a><a href="fleets.html">Fleet partners</a><a href="banks.html">Banks</a><a href="#faq">FAQ</a><a href="#contact">Contact</a><a class="btn sm" href="#download">Try the preview</a></nav>
 <button class="ico" id="theme" aria-label="Switch light or dark theme" title="Theme">◐</button><button class="ico" id="menu" aria-label="Menu" aria-expanded="false">☰</button></div></header>
 
 <main id="top">
@@ -160,6 +166,11 @@ footer{padding:48px 0 36px;background:var(--soft);border-top:1px solid var(--lin
 </div>
 <p style="margin-top:22px"><a class="btn" href="#download">Try the preview</a> <a class="btn alt" href="#contact">Drive with Runserv</a></p></div></section>
 
+<section class="tagband" id="tagalong"><div class="wrap"><div class="tg rv"><div><div class="eyebrow" style="color:#7fd4ff">New · Tag along · Pilot starting in Lagos</div><h2>Going the same way? Tag along.</h2><p class="lead">Drivers who are already making a trip share their empty seats. Riders going the same way share the cost. Payment is held until the trip ends, the car is tracked live, and 112 is one tap away.</p>
+<ul class="tgl"><li>Seat prices are capped, so it stays a cost share, not a taxi fare</li><li>Full refund if the host cancels or never starts the trip</li><li>Share my trip, SOS and ratings built in</li></ul>
+<p style="margin:22px 0 0"><a class="btn" href="tag-along.html">See how Tag along works →</a> <a class="btn alt" href="#contact" id="tgwl">Join the waiting list</a></p></div>
+<div class="tgc" aria-hidden="true"><img src="assets/car-blue.webp" alt="" width="120" height="120" loading="lazy"><b>Agbara → Victoria Island</b><span>Monday · 7:30 am · 2 seats left</span><i>₦2,016 a seat</i><small>Sample trip, made-up details</small></div></div></div></section>
+
 <section id="who"><div class="wrap"><h2>Built for each side of the market</h2><p class="lead">Everyone signs in to the same Runserv and sees only what their role allows.</p>
 <div class="grid">
 <div class="card"><span class="tag">Companies</span><h3>Staff rides and deliveries</h3><p>Departments, budgets, approval rules and a prepaid wallet or monthly invoice. Every trip has a purpose and a cost centre.</p><p><a href="companies.html"><b>Register your company →</b></a></p></div>
@@ -193,6 +204,7 @@ footer{padding:48px 0 36px;background:var(--soft);border-top:1px solid var(--lin
 <section class="soft" id="faq"><div class="wrap"><h2>Questions</h2><p class="lead">Short answers. Ask us anything else below.</p>
 <details><summary>How do I become a driver or courier?</summary><p>Download the Runserv Driver app, sign in, choose whether you want to drive passengers or deliver parcels, and upload your documents. We review them and tell you when you are approved.</p></details>
 <details><summary>Is Runserv a registered company?</summary><p>Yes. Runserv is a trading name of Elorge Technologies Limited, RC 9521453, registered in Nigeria. Our address is Plot 35, Block “C”, Central Business District, OPIC Estate, Agbara, Lagos-Ogun Corridor, Nigeria.</p></details>
+<details><summary>What is Tag along?</summary><p>Tag along lets a driver who is already making a trip share the empty seats, and riders going the same way share the cost. Payment is held until the trip ends. It is opening as a pilot in Lagos. <a href="tag-along.html">Read how it works</a>.</p></details>
 <details><summary>Where does Runserv operate?</summary><p>We are starting in Lagos. Tell us your city in the form and we will say when we get there.</p></details>
 <details><summary>Do drivers need a wallet balance to take company trips?</summary><p>No. Drivers accept company trips without any wallet balance, and no cash is collected.</p></details>
 <details><summary>Can a company pay on credit?</summary><p>Every company starts prepaid. Monthly credit is switched on only after we verify the company and agree a limit and written terms.</p></details>
@@ -224,7 +236,7 @@ footer{padding:48px 0 36px;background:var(--soft);border-top:1px solid var(--lin
 
 
 <footer><div class="wrap"><div class="fg"><div><a class="logo" href="#top" aria-label="Runserv home" style="margin:0 0 12px"><img class="d" src="assets/logo.webp" alt="Runserv" width="128" height="44"><img class="w" src="assets/logo-white.webp" alt="" width="128" height="44"></a><p style="color:var(--mute);max-width:30ch;margin:0">Rides, deliveries and business mobility, starting in Lagos.</p><div class="social" data-social style="margin-top:16px"></div></div>
-<div><h4>Runserv</h4><a href="#download">Get the app</a><a href="companies.html">Companies</a><a href="fleets.html">Fleet partners</a><a href="banks.html">Banks</a><a href="#who">Who it’s for</a><a href="#faq">FAQ</a></div><div><h4>Contact</h4><a href="#contact">Request a demo</a><a href="mailto:support@runserv.org">support@runserv.org</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div></div>
+<div><h4>Runserv</h4><a href="#download">Get the app</a><a href="tag-along.html">Tag along</a><a href="companies.html">Companies</a><a href="fleets.html">Fleet partners</a><a href="banks.html">Banks</a><a href="#who">Who it’s for</a><a href="#faq">FAQ</a></div><div><h4>Contact</h4><a href="#contact">Request a demo</a><a href="mailto:support@runserv.org">support@runserv.org</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div></div>
 <span>© <span id="y"></span> Runserv. All rights reserved.</span><p style="margin:10px 0 0;font-size:12.5px;color:var(--mute);line-height:1.6">Elorge Technologies Limited (trading as Runserv) · RC 9521453<br>Plot 35, Block “C”, Central Business District, OPIC Estate, Agbara, Lagos-Ogun Corridor, Nigeria</p></div></footer>
 
 <script src="assets/stores.js"></script><script src="assets/qr.js"></script>
@@ -233,7 +245,7 @@ footer{padding:48px 0 36px;background:var(--soft);border-top:1px solid var(--lin
 var CFG=Object.assign({api:"https://api.runserv.org",whatsapp:"",phone:""},window.RS_STORES||{});
 var $=function(s){return document.querySelector(s)},$$=function(s){return document.querySelectorAll(s)};
 var ROLES={
-rd:{h:"Book a ride or send a parcel in minutes.",s:"Cars, bikes, tricycles and cargo vans around you. See who is nearby, track your trip live and pay from your wallet. Work trips can be covered by your employer.",c:"Try the preview",i:"RIDES",a:"#download"},
+rd:{h:"Book a ride or send a parcel in minutes.",s:"Cars, bikes, tricycles and cargo vans around you. See who is nearby, track your trip live and pay from your wallet. Or tag along in a car already going your way and share the cost.",c:"Try the preview",i:"RIDES",a:"#download"},
 co:{h:"Move your people and parcels. Pay once a month.",s:"Staff book rides and deliveries on the company. You set budgets and approval rules, and get one clear invoice.",c:"Request a company demo",i:"CORPORATE"},
 fl:{h:"Put your vehicles to work. See every naira.",s:"Register cars and drivers, keep documents valid, and see each trip, our fee and your net in one place.",c:"Talk to us about fleets",i:"FLEET"},
 dr:{h:"Drive. Get paid clearly.",s:"Accept company and personal trips, see earnings per job and withdraw to a bank or mobile-money account.",c:"Ask about driving with Runserv",i:"RIDES"},
@@ -297,7 +309,7 @@ lb.addEventListener("click",function(e){if(e.target!==im)close()});document.addE
 $$("img.dv, .stage img.art").forEach(function(el){el.classList.add("zoomable");el.tabIndex=0;el.setAttribute("role","button");el.setAttribute("aria-label","Open picture full screen");
  function open(){last=el;im.src=el.currentSrc||el.src;im.alt=el.alt||"Runserv";lb.classList.add("on");document.body.style.overflow="hidden";lb.querySelector("button").focus()}
  el.addEventListener("click",open);el.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}})})})();
-if(soon)$("#soon").hidden=false;var w=$("#wl");if(w)w.onclick=function(){var e=document.querySelector("input[name=interest][value=RIDES]");if(e)e.checked=true};
+if(soon)$("#soon").hidden=false;var tw=$("#tgwl");if(tw)tw.onclick=function(){var e=document.querySelector("input[name=interest][value=RIDES]");if(e)e.checked=true};var w=$("#wl");if(w)w.onclick=function(){var e=document.querySelector("input[name=interest][value=RIDES]");if(e)e.checked=true};
 $$(".qr").forEach(function(e){e.innerHTML=rsQR("https://www.runserv.org/app/"+(e.dataset.q==="driver"?"?for=driver":""))});
 (function(){var rm=matchMedia("(prefers-reduced-motion:reduce)").matches;$$(".rt svg").forEach(function(v){if(!v.pauseAnimations)return;if(rm){v.pauseAnimations();v.setCurrentTime(6.6)}else if("IntersectionObserver"in window){new IntersectionObserver(function(e){e[0].isIntersecting?v.unpauseAnimations():v.pauseAnimations()}).observe(v)}})})();
 var t=$$("section h2,.card,.steps>div,.dash,details,.band,.app");t.forEach(function(e){e.classList.add("rv")});

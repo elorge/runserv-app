@@ -72,7 +72,7 @@ const hostTrips = async (prisma, user, { now = new Date() } = {}) => {
       id: t.id, direction: t.direction, departAt: t.departAt, status: t.status, seats: t.seats, seatsTaken: t.seatsTaken, currency: t.currency,
       from: ret ? r.destLabel : r.originLabel, to: ret ? r.originLabel : r.destLabel, payoutDueAt: t.payoutDueAt, payoutDoneAt: t.payoutDoneAt,
       riders: t.bookings.filter((b) => ['HELD', 'BOARDED', 'COMPLETED', 'NO_SHOW'].includes(b.status)).map((b) => ({
-        bookingId: b.id, name: shortName(b.commuter), status: b.status, arrivedAt: b.arrivedAt, boardedAt: b.boardedAt,
+        bookingId: b.id, name: shortName(b.commuter), status: b.status, rated: b.ratingByHost ?? null, arrivedAt: b.arrivedAt, boardedAt: b.boardedAt,
         pickup: b.pickupPoint ? { id: b.pickupPoint.id, label: b.pickupPoint.label } : { id: null, label: ret ? r.destLabel : r.originLabel },
       })),
     };
@@ -83,6 +83,7 @@ const startTrip = async (prisma, user, tripId, { settings = require('../countryS
   const trip = await loadHostTrip(prisma, user, tripId);
   if (!['SCHEDULED', 'FULL'].includes(trip.status)) throw err('This trip cannot be started.', 409, 'TAG_BAD_STATE');
   const values = await settingsFor(settings, trip);
+  await require('./tagTerms.service').requireAccepted(prisma, user.id, 'HOST', values);
   const early = Number(values.tag_start_early_minutes ?? 60) * 60000; const t0 = new Date(trip.departAt).getTime();
   if (now.getTime() < t0 - early) throw err(`You can start this trip ${values.tag_start_early_minutes ?? 60} minutes before it leaves.`, 409, 'TAG_START_WINDOW');
   if (now.getTime() > t0 + START_LATE_MS) throw err('This trip is too far past its time to start.', 409, 'TAG_START_WINDOW');
@@ -198,7 +199,7 @@ const completeTrip = async (prisma, user, tripId, { settings = require('../count
 const track = async (prisma, user, bookingId, { settings = require('../countrySettings.service'), routing = require('../maps/routing.service'), now = new Date() } = {}) => {
   const b = await prisma.tagBooking.findUnique({ where: { id: bookingId }, include: { pickupPoint: true, trip: { include: TRIP_INCLUDE } } });
   if (!b || b.commuterId !== user.id) throw err('Booking not found.', 404, 'TAG_NOT_FOUND');
-  const trip = b.trip; const base = { bookingStatus: b.status, tripStatus: trip.status, arrived: !!b.arrivedAt };
+  const trip = b.trip; const base = { tripId: trip.id, bookingStatus: b.status, tripStatus: trip.status, arrived: !!b.arrivedAt };
   if (!RUNNING.includes(trip.status) || !['HELD', 'BOARDED'].includes(b.status)) return { ...base, live: false };
   const fresh = trip.lastLocationAt && now.getTime() - new Date(trip.lastLocationAt).getTime() < STALE_LOCATION_MS;
   if (!fresh) return { ...base, live: true, location: null, message: 'Waiting for the driver\'s location.' };

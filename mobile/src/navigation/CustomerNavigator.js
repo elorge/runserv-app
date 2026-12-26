@@ -46,6 +46,7 @@ import TagTripScreen           from '../screens/TagAlong/TagTripScreen';
 import MyTagBookingsScreen     from '../screens/TagAlong/MyTagBookingsScreen';
 import HostTripsScreen         from '../screens/TagAlong/HostTripsScreen';
 import HostTripRunScreen       from '../screens/TagAlong/HostTripRunScreen';
+import TagTermsScreen          from '../screens/TagAlong/TagTermsScreen';
 import TrackDriverScreen       from '../screens/TagAlong/TrackDriverScreen';
 import WithdrawalScreen        from '../screens/Shared/WithdrawalScreen';
 import ApplyToEarnScreen       from '../screens/Customer/ApplyToEarnScreen';
@@ -109,6 +110,7 @@ const HistoryStack = () => (
     <Stack.Screen name="MyTagBookings" component={MyTagBookingsScreen} />
     <Stack.Screen name="HostTrips"    component={HostTripsScreen}    />
     <Stack.Screen name="HostTripRun"  component={HostTripRunScreen}  />
+    <Stack.Screen name="TagTerms"     component={TagTermsScreen}     />
     <Stack.Screen name="TrackDriver"  component={TrackDriverScreen}  />
   </Stack.Navigator>
 );

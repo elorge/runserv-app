@@ -43,7 +43,7 @@ const fakePrisma = () => {
       update: async ({ where, data }) => Object.assign(db.vehicles.find((v) => v.id === where.id), data),
     } };
 };
-const settings = { getEffectiveSettings: async () => ({ values: { tag_max_seats_per_car: 4 } }) };
+const settings = { getEffectiveSettings: async () => ({ values: { tag_max_seats_per_car: 4, tag_terms_required: false } }) };
 const user = { id: 'u1', phoneVerifiedAt: new Date(), countryCode: 'NG' };
 const future = () => { const a = good(); a.licenceExpiry = new Date(Date.now() + 365 * 864e5).toISOString().slice(0, 10); return a; };
 

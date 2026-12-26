@@ -80,7 +80,6 @@ const Trips: React.FC = () => {
                     <td className="pr-3">{t.seatsTaken}/{t.seats}</td><td className="pr-3">{money(t.seatPrice, t.currency)} <span className="text-xs text-gray-400">+{t.feePercent}%</span></td><td className="pr-3">{t.status.replace('_', ' ').toLowerCase()}</td>
                     <td className="text-xs text-gray-600">{t.status === 'EN_ROUTE' || t.status === 'IN_PROGRESS' ? <span className={t.lastLocationAt && Date.now() - new Date(t.lastLocationAt).getTime() < 120000 ? 'text-green-700' : 'text-amber-600'}>{ago(t.lastLocationAt)}</span> : t.status === 'COMPLETED' ? (t.payoutDoneAt ? 'paid' : t.payoutDueAt ? `payout due ${when(t.payoutDueAt)}` : '') : ''}</td>
                   <td className="text-right">{['SCHEDULED', 'FULL'].includes(t.status) && <button onClick={() => cancelTrip(t)} className="text-xs text-red-600 hover:underline">Cancel trip</button>}</td>
-                  <td className="text-right">{['HELD', 'COMPLETED', 'NO_SHOW', 'CANCELLED_LATE'].includes(b.status) && <button onClick={() => refund(b)} className="text-xs text-red-600 hover:underline">Refund</button>}</td>
                   </tr>))}</tbody>
               </table>
             ) : (
@@ -92,6 +91,7 @@ const Trips: React.FC = () => {
                     <td className="pr-3">{b.commuter.name} <span className="text-xs text-gray-400">{b.commuter.publicId || ''}</span><br /><span className="text-xs text-gray-500">{b.commuter.phone || ''}</span></td>
                     <td className="pr-3">{b.trip.from} to {b.trip.to}<br /><span className="text-xs text-gray-500">{when(b.trip.departAt)}</span></td>
                     <td className="pr-3">{money(b.total, b.currency)}<br /><span className="text-xs text-gray-500">fee {money(b.serviceFee, b.currency)}</span></td><td>{b.status.replace('_', ' ').toLowerCase()}</td>
+                  <td className="text-right">{['HELD', 'COMPLETED', 'NO_SHOW', 'CANCELLED_LATE'].includes(b.status) && <button onClick={() => refund(b)} className="text-xs text-red-600 hover:underline">Refund</button>}</td>
                   </tr>))}</tbody>
               </table>
             )}

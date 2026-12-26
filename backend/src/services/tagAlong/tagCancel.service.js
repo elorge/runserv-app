@@ -145,6 +145,7 @@ const cancelTripCore = async (prisma, trip, { actorId, reason, strike, walletOps
       const s = await prisma.tagHost.updateMany({ where: { id: trip.hostId, status: 'APPROVED' }, data: { status: 'SUSPENDED' } });
       suspended = s.count === 1;
       if (suspended) {
+        await cancelHostFutureTrips(prisma, trip.hostId, { reason: 'The host account was suspended', notify, now, walletOps, settings }).catch(() => {});
         if (notify) notify({ userId: trip.host.userId, title: 'Host account suspended', message: `You cancelled ${recent} trips with riders in 30 days. Please contact Runserv support.`, type: 'TAG_HOST', data: {} }).catch(() => {});
         try { Promise.resolve(require('../opsAlert.service').raiseAndDeliver({ kind: 'TAG_HOST_SUSPENDED', dedupeKey: `tag-host-susp:${trip.hostId}`, severity: 'WARNING', title: 'Tag Along host auto-suspended', message: `Host ${trip.hostId} cancelled ${recent} trips with riders in 30 days.`, data: { hostId: trip.hostId } })).catch(() => {}); } catch (_) { /* alerting is best effort */ }
       }
@@ -170,6 +171,29 @@ const adminCancelTrip = async (prisma, admin, tripId, { reason, strike = false }
   if (!trip) throw err('Trip not found.', 404, 'TAG_NOT_FOUND');
   if (!OPEN.includes(trip.status)) throw err('This trip cannot be cancelled.', 409, 'TAG_BAD_STATE');
   return cancelTripCore(prisma, trip, { actorId: admin.id, reason: String(reason).trim().slice(0, 200), strike: !!strike, walletOps, settings, notify, now, hostCancel: false });
+};
+
+/** The system cancels a trip nobody started (the host never showed up). Riders are refunded; the host gets a strike if there were riders. */
+const systemCancelTrip = async (prisma, tripId, { reason, strike = true, settings = require('../countrySettings.service'), walletOps = require('../walletOps'), notify, now = new Date() } = {}) => {
+  const trip = await prisma.tagTrip.findUnique({ where: { id: tripId }, include: { route: true, host: true } });
+  if (!trip || !OPEN.includes(trip.status)) return null;
+  return cancelTripCore(prisma, trip, { actorId: null, reason: String(reason || 'Cancelled by Runserv').slice(0, 200), strike, walletOps, settings, notify, now, hostCancel: true });
+};
+
+/** Cancel every future trip of a route that already has riders (route closed, or paused by staff who chose to). */
+const cancelRouteTrips = async (prisma, routeId, { reason, strike = false, notify, now = new Date(), ...deps } = {}) => {
+  const trips = await prisma.tagTrip.findMany({ where: { routeId, status: { in: OPEN }, departAt: { gt: now }, bookings: { some: { status: 'HELD' } } }, select: { id: true }, take: 200 });
+  let n = 0;
+  for (const t of trips) { try { if (await systemCancelTrip(prisma, t.id, { reason, strike, notify, now, ...deps })) n += 1; } catch (_) { /* the sweep and the unstarted-trip job pick up what is left */ } }
+  return n;
+};
+
+/** A host was suspended or paused: their booked trips cannot go ahead. Riders are refunded; no extra strike. */
+const cancelHostFutureTrips = async (prisma, hostId, { reason = 'The host account was suspended', notify, now = new Date(), ...deps } = {}) => {
+  const trips = await prisma.tagTrip.findMany({ where: { hostId, status: { in: OPEN }, bookings: { some: { status: 'HELD' } } }, select: { id: true }, take: 200 });
+  let n = 0;
+  for (const t of trips) { try { if (await systemCancelTrip(prisma, t.id, { reason, strike: false, notify, now, ...deps })) n += 1; } catch (_) { /* swept later */ } }
+  return n;
 };
 
 /**
@@ -206,4 +230,4 @@ const adminRefundBooking = async (prisma, admin, bookingId, { amount, reason } =
   return { bookingId: b.id, mode: 'goodwill', refunded: amt };
 };
 
-module.exports = { quoteCancel, cancelQuote, cancelBooking, hostCancelTrip, adminCancelTrip, adminRefundBooking, refundTripBookings, refundSweep, offerSeats, waitlistSweep };
+module.exports = { cancelRouteTrips, cancelHostFutureTrips, refundHeldBooking, systemCancelTrip, quoteCancel, cancelQuote, cancelBooking, hostCancelTrip, adminCancelTrip, adminRefundBooking, refundTripBookings, refundSweep, offerSeats, waitlistSweep };

@@ -24,6 +24,7 @@ const Routes: React.FC = () => {
   const [note, setNote] = useState('');
   const [fee, setFee] = useState(''); const [cap, setCap] = useState(''); const [floor, setFloor] = useState('');
   const [busy, setBusy] = useState(false);
+  const [cancelBooked, setCancelBooked] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true); setErr('');
@@ -34,7 +35,7 @@ const Routes: React.FC = () => {
   const close = () => { setActing(null); setNote(''); };
   const run = async (fn: () => Promise<any>, ok: string) => {
     setBusy(true);
-    try { await fn(); toast.success(ok); close(); await load(); } catch (e: any) { toast.error(apiError(e)); } finally { setBusy(false); }
+    try { const r = await fn(); toast.success(r?.cancelledTrips ? `${ok} - ${r.cancelledTrips} booked trip(s) cancelled and refunded` : ok); close(); await load(); } catch (e: any) { toast.error(apiError(e)); } finally { setBusy(false); }
   };
   const openTune = (r: TagRouteRow) => { setFee(r.feePercentOverride === null ? '' : String(r.feePercentOverride)); setCap(r.priceCapOverride === null ? '' : String(r.priceCapOverride)); setFloor(r.priceFloorOverride === null ? '' : String(r.priceFloorOverride)); setActing({ route: r, kind: 'tune' }); };
   const asNum = (s: string) => (s.trim() === '' ? null : Number(s));
@@ -88,7 +89,7 @@ const Routes: React.FC = () => {
                     <Button size="sm" variant="success" disabled={busy || r.host.status !== 'APPROVED'} onClick={() => run(() => tagAdminAPI.approveRoute(r.id), 'Route approved')}><CheckCircle2 className="w-4 h-4 mr-1" />Approve</Button>
                     <Button size="sm" variant="danger" disabled={busy} onClick={() => setActing({ route: r, kind: 'reject' })}><XCircle className="w-4 h-4 mr-1" />Decline with a note</Button>
                   </>}
-                  {r.status === 'ACTIVE' && <Button size="sm" variant="outline" disabled={busy} onClick={() => setActing({ route: r, kind: 'pause' })}><Pause className="w-4 h-4 mr-1" />Pause</Button>}
+                  {r.status === 'ACTIVE' && <Button size="sm" variant="outline" disabled={busy} onClick={() => { setCancelBooked(false); setActing({ route: r, kind: 'pause' }); }}><Pause className="w-4 h-4 mr-1" />Pause</Button>}
                   {r.status === 'PAUSED' && <Button size="sm" variant="outline" disabled={busy} onClick={() => run(() => tagAdminAPI.routeAction(r.id, 'resume'), 'Route resumed')}><Play className="w-4 h-4 mr-1" />Resume</Button>}
                   {r.status !== 'CLOSED' && r.status !== 'REJECTED' && <Button size="sm" variant="outline" disabled={busy} onClick={() => setActing({ route: r, kind: 'close' })}><Ban className="w-4 h-4 mr-1" />Close</Button>}
                   {r.status !== 'CLOSED' && <Button size="sm" variant="outline" disabled={busy} onClick={() => openTune(r)}><SlidersHorizontal className="w-4 h-4 mr-1" />Price and fee</Button>}
@@ -105,7 +106,7 @@ const Routes: React.FC = () => {
           {acting?.kind === 'tune'
             ? <>{acting.route.etaFactor !== null && <Button variant="outline" loading={busy} onClick={() => run(() => tagAdminAPI.routeOverrides(acting.route.id, { feePercentOverride: asNum(fee), priceCapOverride: asNum(cap), priceFloorOverride: asNum(floor), resetEtaFactor: true }), 'Arrival timing reset')}>Reset learned timing</Button>}<Button loading={busy} onClick={() => run(() => tagAdminAPI.routeOverrides(acting.route.id, { feePercentOverride: asNum(fee), priceCapOverride: asNum(cap), priceFloorOverride: asNum(floor) }), 'Saved')}>Save</Button></>
             : <Button variant="danger" loading={busy} disabled={acting?.kind === 'reject' && note.trim().length < 5}
-                onClick={() => acting && run(() => (acting.kind === 'reject' ? tagAdminAPI.rejectRoute(acting.route.id, note.trim()) : tagAdminAPI.routeAction(acting.route.id, acting.kind as 'pause' | 'close', note.trim() || undefined)),
+                onClick={() => acting && run(() => (acting.kind === 'reject' ? tagAdminAPI.rejectRoute(acting.route.id, note.trim()) : tagAdminAPI.routeAction(acting.route.id, acting.kind as 'pause' | 'close', note.trim() || undefined, acting.kind === 'pause' ? cancelBooked : undefined)),
                   acting.kind === 'reject' ? 'Route declined' : acting.kind === 'pause' ? 'Route paused' : 'Route closed')}>
                 {acting?.kind === 'reject' ? 'Decline' : acting?.kind === 'pause' ? 'Pause' : 'Close'}
               </Button>}
@@ -122,6 +123,8 @@ const Routes: React.FC = () => {
           <>
             <p className="text-sm text-gray-600 mb-2">{acting?.kind === 'reject' ? 'The host reads this note, so say what to fix. At least 5 characters.' : 'Optional note, sent to the host.'}</p>
             <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={4} maxLength={300} className="w-full border border-gray-300 rounded-lg p-2 text-sm" placeholder="For example: please add a pickup point nearer the estate gate." />
+            {acting?.kind === 'pause' && <label className="flex items-start gap-2 text-sm mt-3"><input type="checkbox" className="mt-1" checked={cancelBooked} onChange={(e) => setCancelBooked(e.target.checked)} /><span>Also cancel trips that already have riders (they are refunded in full and the host gets no strike). Leave unticked to let booked trips run.</span></label>}
+            {acting?.kind === 'close' && <p className="text-sm text-amber-700 mt-3">Closing also cancels trips that already have riders. They are refunded in full.</p>}
           </>
         )}
       </Modal>

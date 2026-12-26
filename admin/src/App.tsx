@@ -77,6 +77,8 @@ import BillSettings       from '@/pages/Bills/BillSettings';
 import TagHostApplications from '@/pages/TagAlong/HostApplications';
 import TagRoutes from '@/pages/TagAlong/Routes';
 import TagTrips from '@/pages/TagAlong/Trips';
+import TagReports from '@/pages/TagAlong/Reports';
+import TagFinance from '@/pages/TagAlong/Finance';
 import TripChatSettings   from '@/pages/Chat/TripChatSettings';
 import OpsAlerts          from '@/pages/Alerts/OpsAlerts';
 import AuditLog           from '@/pages/Audit/AuditLog';
@@ -309,6 +311,8 @@ function App() {
           <Route path="/tag-along/hosts" element={<PartnershipsRoute><TagHostApplications /></PartnershipsRoute>} />
           <Route path="/tag-along/routes" element={<PartnershipsRoute><TagRoutes /></PartnershipsRoute>} />
           <Route path="/tag-along/trips" element={<PartnershipsRoute><TagTrips /></PartnershipsRoute>} />
+          <Route path="/tag-along/finance" element={<PartnershipsRoute><TagFinance /></PartnershipsRoute>} />
+          <Route path="/tag-along/reports" element={<PartnershipsRoute><TagReports /></PartnershipsRoute>} />
           <Route path="/trip-chat" element={<PartnershipsRoute><TripChatSettings /></PartnershipsRoute>} />
           <Route path="/audit-log" element={<PartnershipsRoute><AuditLog /></PartnershipsRoute>} />
           <Route path="/ops-alerts" element={<PartnershipsRoute><OpsAlerts /></PartnershipsRoute>} />

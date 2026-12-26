@@ -34,6 +34,7 @@ export default function TagTripScreen({ navigation, route: nav }) {
       navigation.replace('MyTagBookings', { justBooked: true });
     } catch (e) {
       if (e?.cancelled) { /* closed the PIN prompt */ }
+      else if (e?.code === 'TAG_TERMS_REQUIRED') navigation.navigate('TagTerms', { role: 'RIDER' });
       else if (e?.code === 'TAG_INSUFFICIENT_FUNDS') Alert.alert(t('tag.title', { defaultValue: 'Tag along' }), e.message, [{ text: t('common.cancel', { defaultValue: 'Cancel' }), style: 'cancel' }, { text: t('tag.topUp', { defaultValue: 'Top up' }), onPress: () => navigation.navigate('WalletTab', { screen: 'WalletTopUp' }) }]);
       else { Alert.alert(t('tag.title', { defaultValue: 'Tag along' }), e?.message || 'Could not book this seat.'); load(); }
     } finally { setBusy(false); }

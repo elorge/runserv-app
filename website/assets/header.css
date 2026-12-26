@@ -11,10 +11,12 @@ header nav a.btn{display:inline-block!important;padding:8px 16px!important;font-
 header .ico{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:10px;width:40px;height:40px;padding:0;cursor:pointer;font-size:0;display:grid;place-items:center}
 header #theme:before{content:"☾";font-size:18px;color:var(--ink)}:root[data-theme=dark] header #theme:before{content:"☀"}
 header #menu{display:none;font-size:17px}header #menu:before{content:none}
-@media(max-width:760px){
+@media(max-width:1120px){
   header #theme{margin-left:auto}header #menu{display:grid}
   header nav{position:absolute;top:62px;left:0;right:0;background:var(--bg);border-bottom:1px solid var(--line);flex-direction:column;align-items:stretch;padding:10px 20px;display:none;gap:0;margin-left:0}
   header nav.open{display:flex}
   header nav a:not(.btn){display:block;padding:12px 4px}
   header nav a.btn{display:block!important;text-align:center;margin-top:8px;padding:12px!important}
 }
+@media(max-width:1260px){header nav a:not(.btn){padding:8px 9px;font-size:13.5px}header nav a.btn{padding:8px 14px!important}}
+header .ico{flex:none}

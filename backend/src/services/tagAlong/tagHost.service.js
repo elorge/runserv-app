@@ -66,6 +66,7 @@ const apply = async (prisma, user, input, { settings } = {}) => {
   if (!user.phoneVerifiedAt) throw err('Please verify your phone number first.', 403, 'TAG_PHONE_NOT_VERIFIED');
   const svc = settings || require('../countrySettings.service');
   const { values } = await svc.getEffectiveSettings(user.countryCode || 'NG');
+  await require('./tagTerms.service').requireAccepted(prisma, user.id, 'HOST', values);
   const check = validateApplication(input, { maxSeats: values.tag_max_seats_per_car });
   if (!check.ok) throw Object.assign(err('Please check the highlighted details.', 422, 'TAG_APPLICATION_INVALID'), { details: { fields: check.errors } });
   const a = check.value;
@@ -111,6 +112,7 @@ const decide = async (prisma, { hostId, action, admin, reason, notify, audit }) 
   });
   if (r.count !== 1) throw err('Another reviewer just changed this application.', 409, 'TAG_BAD_STATE');
   if (audit) await audit({ userId: admin.id, action: `tag_host_${action}`, entityType: 'tagHost', entityId: hostId, details: { reason: note || null, from: host.status, to: d.to } });
+  if (action === 'suspend') await require('./tagCancel.service').cancelHostFutureTrips(prisma, hostId, { reason: 'The host account was suspended', notify }).catch(() => {});
   if (notify) await notify({ userId: host.userId, title: d.title, message: d.msg(note), type: 'TAG_HOST', data: { status: d.to } }).catch(() => {});
   return { id: hostId, status: d.to };
 };

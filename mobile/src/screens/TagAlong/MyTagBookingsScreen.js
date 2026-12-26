@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../context/ThemeContext';
 import { tagAPI } from '../../services/api';
+import { SosButton, ReportButton, ShareTripButton, StarRow } from '../../components/TagSafety';
 import { timeText, dateText, money } from './tagFormat';
 
 const LABEL = { HELD: 'Booked', BOARDED: 'On board', COMPLETED: 'Completed', CANCELLED_FREE: 'Cancelled', CANCELLED_LATE: 'Cancelled', NO_SHOW: 'Missed', REFUNDED: 'Refunded' };
@@ -76,6 +77,14 @@ export default function MyTagBookingsScreen({ navigation, route: nav }) {
                 <Ionicons name="navigate" size={18} color="#fff" /><Text style={{ color: '#fff', fontWeight: '800' }}>{t('tag.trackDriver', { defaultValue: 'Follow your driver' })}</Text>
               </TouchableOpacity>
             )}
+            {['HELD', 'BOARDED'].includes(b.status) && ['EN_ROUTE', 'IN_PROGRESS'].includes(b.trip.status) && (
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+                <ShareTripButton bookingId={b.id} theme={theme} />
+                <SosButton tripId={b.tripId} theme={theme} style={{ flex: 1 }} />
+              </View>
+            )}
+            {b.status === 'COMPLETED' && <StarRow bookingId={b.id} value={b.ratedByMe} theme={theme} label={t('tag.rateHost', { defaultValue: 'Rate your driver' })} />}
+            {['COMPLETED', 'NO_SHOW', 'BOARDED'].includes(b.status) && <ReportButton tripId={b.tripId} theme={theme} />}
             {b.status === 'HELD' && ['SCHEDULED', 'FULL'].includes(b.trip.status) && (
               <TouchableOpacity onPress={() => cancel(b)} style={{ alignSelf: 'flex-start', marginTop: 10 }}>
                 <Text style={{ color: '#E05555', fontWeight: '700' }}>{t('tag.cancelSeat', { defaultValue: 'Cancel seat' })}</Text>

@@ -4,26 +4,12 @@
 import { useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 import { useActiveTripState } from '../hooks/useActiveTrip';
-import { useRide } from '../context/RideContext';
 import { startBackgroundTrip, stopBackgroundTrip } from '../services/backgroundTrip';
-import { registerActiveTrip, unregisterActiveTrip } from '../services/activeTrip';
 
 const TAG = 'runserv-active-trip';
-const DONE = ['COMPLETED', 'CANCELLED', 'CANCELED', 'EXPIRED', 'DECLINED'];
 
 export default function ActiveTripManager() {
   const { active, bg } = useActiveTripState();
-  const rideCtx = useRide?.();
-  const ride = rideCtx?.activeRide;
-  const customerRideOn = !!ride && !DONE.includes(String(ride.status || '').toUpperCase());
-
-  // A customer's own ride counts as an active trip everywhere in the app (no extra code in each ride screen).
-  useEffect(() => {
-    if (!customerRideOn) return undefined;
-    registerActiveTrip('customer-ride', {});
-    return () => unregisterActiveTrip('customer-ride');
-  }, [customerRideOn]);
-
   useEffect(() => {
     if (Platform.OS === 'web') return undefined;
     let KeepAwake; try { KeepAwake = require('expo-keep-awake'); } catch (_) { return undefined; }

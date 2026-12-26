@@ -111,6 +111,7 @@ const createRoute = async (prisma, user, input, { settings = require('../country
   const { host, vehicle } = await loadHost(prisma, user.id);
   const country = user.countryCode || 'NG';
   const { values, currency } = await settings.getEffectiveSettings(country);
+  await require('./tagTerms.service').requireAccepted(prisma, user.id, 'HOST', values);
   const open = await prisma.tagRoute.count({ where: { hostId: host.id, status: { in: ['DRAFT', 'PENDING_REVIEW', 'ACTIVE', 'PAUSED'] } } });
   if (open >= MAX_OPEN_ROUTES) throw err(`You can have up to ${MAX_OPEN_ROUTES} routes open at a time. Close one first.`, 409, 'TAG_ROUTE_LIMIT');
 
@@ -195,15 +196,25 @@ const updateRoute = async (prisma, user, routeId, patch, { settings = require('.
 
 const HOST_ACTIONS = { pause: { from: ['ACTIVE'], to: 'PAUSED' }, resume: { from: ['PAUSED'], to: 'ACTIVE' }, close: { from: ['DRAFT', 'PENDING_REVIEW', 'ACTIVE', 'PAUSED', 'REJECTED'], to: 'CLOSED' } };
 
-const changeStatus = async (prisma, { route, action, notify, audit, admin, note, settings, now = new Date() }) => {
+/**
+ * Closing a route also cancels its future trips that already have riders (riders refunded in full; a host who closes their own route
+ * with riders booked gets a strike, staff closing it does not). Pausing keeps booked trips going (riders keep their seats) unless staff
+ * pause with cancelBooked = true.
+ */
+const changeStatus = async (prisma, { route, action, notify, audit, admin, note, settings, cancelBooked = false, now = new Date() }) => {
   const d = HOST_ACTIONS[action];
   if (!d.from.includes(route.status)) throw err(`This route is ${route.status.toLowerCase().replace('_', ' ')}; that action does not apply.`, 409, 'TAG_BAD_STATE');
   if (action === 'resume' && !route.reviewedAt) throw err('This route has not been approved yet.', 409, 'TAG_BAD_STATE');
   const r = await prisma.tagRoute.updateMany({ where: { id: route.id, status: route.status }, data: { status: d.to } });
   if (r.count !== 1) throw err('This route just changed. Please refresh.', 409, 'TAG_BAD_STATE');
-  if (d.to !== 'ACTIVE') await gen.pruneFutureTrips(prisma, route.id, now);
-  else await gen.generateForRoute(prisma, { ...route, status: 'ACTIVE' }, { settings: settings || require('../countrySettings.service'), now });
-  return { id: route.id, status: d.to };
+  let cancelledTrips = 0;
+  if (d.to !== 'ACTIVE') {
+    await gen.pruneFutureTrips(prisma, route.id, now);
+    if (d.to === 'CLOSED' || (action === 'pause' && admin && cancelBooked === true)) {
+      cancelledTrips = await require('./tagCancel.service').cancelRouteTrips(prisma, route.id, { reason: d.to === 'CLOSED' ? 'This route was closed' : 'This route was paused by Runserv', strike: !admin && d.to === 'CLOSED', notify, now, settings });
+    }
+  } else await gen.generateForRoute(prisma, { ...route, status: 'ACTIVE' }, { settings: settings || require('../countrySettings.service'), now });
+  return { id: route.id, status: d.to, cancelledTrips };
 };
 
 const hostChange = async (prisma, user, routeId, action, ctx = {}) => changeStatus(prisma, { route: await ownRoute(prisma, user.id, routeId), action, ...ctx });

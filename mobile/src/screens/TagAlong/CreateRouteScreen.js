@@ -78,6 +78,7 @@ export default function CreateRouteScreen({ navigation, route: nav }) {
         status === 'ACTIVE' ? t('tag.routeLive', { defaultValue: 'Your route is live. Riders can book your seats.' }) : t('tag.routeSent', { defaultValue: 'Sent for review. You will get a notification once it is decided.' }),
         [{ text: 'OK', onPress: () => navigation.goBack() }]);
     } catch (e) {
+      if (e?.code === 'TAG_TERMS_REQUIRED') { navigation.navigate('TagTerms', { role: 'HOST' }); return; }
       const d = e?.details || e?.response?.data?.details;
       if (d?.fields) setFields(d.fields);
       Alert.alert(t('tag.title', { defaultValue: 'Tag along' }), e?.message || 'Could not save the route.');

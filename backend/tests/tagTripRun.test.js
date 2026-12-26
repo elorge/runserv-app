@@ -5,7 +5,7 @@ const booking = require('../src/services/tagAlong/tagBooking.service');
 const walletOps = require('../src/services/walletOps');
 
 const T0 = new Date('2026-12-28T06:00:00Z');                       // departure
-const VALUES = { tag_start_early_minutes: 60, tag_pickup_grace_minutes: 5, tag_payout_delay_minutes: 30, tag_alert_first_minutes: 30, tag_alert_second_minutes: 20, tag_fallback_speed_kmh: 30, tag_eta_traffic_factor: 1.3, tag_stop_minutes: 2, tag_max_host_weekly_payout: 0, tag_location_retention_days: 90 };
+const VALUES = { tag_start_early_minutes: 60, tag_pickup_grace_minutes: 5, tag_payout_delay_minutes: 30, tag_alert_first_minutes: 30, tag_alert_second_minutes: 20, tag_fallback_speed_kmh: 30, tag_eta_traffic_factor: 1.3, tag_stop_minutes: 2, tag_max_host_weekly_payout: 0, tag_location_retention_days: 90, tag_terms_required: false };
 const settings = { getEffectiveSettings: async () => ({ values: { ...VALUES, ...(settings.over || {}) }, currency: 'NGN' }) };
 const user = { id: 'host1' };
 

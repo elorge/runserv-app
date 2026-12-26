@@ -2,6 +2,7 @@
 // Running one trip: start (location sharing begins), tap "I have arrived" at each pickup, type each rider's 4-digit code,
 // mark a no-show after the wait, complete the trip. Keep this screen open while driving.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { SosButton, ReportButton, ShareTripButton, StarRow } from '../../components/TagSafety';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -39,6 +40,7 @@ export default function HostTripRunScreen({ navigation, route: nav }) {
     setBusy(key);
     try { await fn(); await load(); if (okMsg) setError(''); }
     catch (e) {
+      if (e?.code === 'TAG_TERMS_REQUIRED') { navigation.navigate('TagTerms', { role: 'HOST' }); return; }
       const extra = e?.code === 'TAG_CODE_WRONG' && e?.details?.attemptsLeft !== undefined ? ` (${e.details.attemptsLeft} tries left)` : '';
       Alert.alert(t('tag.title', { defaultValue: 'Tag along' }), `${e?.message || 'Something went wrong.'}${extra}`);
     } finally { setBusy(null); }
@@ -103,6 +105,13 @@ export default function HostTripRunScreen({ navigation, route: nav }) {
             </TouchableOpacity>
           )}
 
+          {running && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14 }}>
+              <ReportButton tripId={id} theme={theme} />
+              <SosButton tripId={id} theme={theme} />
+            </View>
+          )}
+
           {groups.map((g) => {
             const waiting = g.riders.filter((r) => r.status === 'HELD');
             const arrived = waiting.length > 0 && waiting.every((r) => r.arrivedAt);
@@ -120,6 +129,7 @@ export default function HostTripRunScreen({ navigation, route: nav }) {
                       <Text style={{ color: theme.foreground, fontWeight: '700' }}>{r.name}</Text>
                       <Text style={{ color: r.status === 'NO_SHOW' ? '#E05555' : r.status === 'HELD' ? theme.hint : theme.accent, fontWeight: '700' }}>{{ HELD: t('tag.waiting', { defaultValue: 'Waiting' }), BOARDED: t('tag.onBoard', { defaultValue: 'On board' }), COMPLETED: t('tag.done', { defaultValue: 'Done' }), NO_SHOW: t('tag.noShow', { defaultValue: 'No-show' }) }[r.status]}</Text>
                     </View>
+                    {r.status === 'COMPLETED' && <StarRow bookingId={r.bookingId} value={r.rated} theme={theme} label={t('tag.rateRider', { defaultValue: 'Rate this rider' })} />}
                     {running && r.status === 'HELD' && (
                       <View style={[s.row, { marginTop: 8, gap: 8 }]}>
                         <TextInput value={codes[r.bookingId] || ''} onChangeText={(v) => setCodes((c) => ({ ...c, [r.bookingId]: v.replace(/\D/g, '').slice(0, 4) }))} keyboardType="number-pad" maxLength={4} placeholder={t('tag.code', { defaultValue: 'Rider\'s code' })} placeholderTextColor={theme.hint}

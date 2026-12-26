@@ -3,7 +3,7 @@ const pricing = require('../src/services/tagAlong/tagPricing');
 const gen = require('../src/services/tagAlong/tagGenerator');
 const svc = require('../src/services/tagAlong/tagRoute.service');
 
-const VALUES = { tag_max_price_per_km: 50, tag_min_price_per_km: 15, tag_min_seat_price: 300, tag_service_fee_percent: 12, tag_max_seats_per_car: 4, tag_booking_window_days: 14, tag_auto_approve_after_trips: 0, utc_offset_minutes: 60 };
+const VALUES = { tag_max_price_per_km: 50, tag_min_price_per_km: 15, tag_min_seat_price: 300, tag_service_fee_percent: 12, tag_max_seats_per_car: 4, tag_booking_window_days: 14, tag_auto_approve_after_trips: 0, utc_offset_minutes: 60, tag_terms_required: false };
 const settings = { getEffectiveSettings: async () => ({ values: VALUES, currency: 'NGN' }) };
 const NOW = new Date('2026-12-28T05:00:00Z'); // Monday 06:00 Lagos
 
@@ -92,7 +92,7 @@ const fake = (over = {}) => {
       findMany: async () => db.routes,
     },
     tagPickupPoint: { deleteMany: async () => ({ count: 1 }) },
-    tagTrip: { createMany: async ({ data }) => { db.trips.push(...data); return { count: data.length }; }, deleteMany: async () => { db.pruned = (db.pruned || 0) + 1; return { count: 0 }; } },
+    tagTrip: { findMany: async () => [], createMany: async ({ data }) => { db.trips.push(...data); return { count: data.length }; }, deleteMany: async () => { db.pruned = (db.pruned || 0) + 1; return { count: 0 }; } },
   };
   return prisma;
 };

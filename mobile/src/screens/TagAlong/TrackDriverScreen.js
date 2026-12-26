@@ -1,6 +1,7 @@
 // mobile/src/screens/TagAlong/TrackDriverScreen.js
 // A rider follows the car: time to their own pickup, distance, and a map with the car and the pickup point.
 import React, { useCallback, useEffect, useState } from 'react';
+import { SosButton, ReportButton, ShareTripButton, StarRow } from '../../components/TagSafety';
 import { useActiveTrip } from '../hooks/useActiveTrip';
 
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
@@ -50,6 +51,13 @@ export default function TrackDriverScreen({ navigation, route: nav }) {
           {!!d.pickupLabel && !d.arrived && d.bookingStatus === 'HELD' && <Text style={{ color: theme.hint, marginTop: 4 }}>{d.pickupLabel}{d.distanceKm ? ` · ${d.distanceKm} km` : ''}</Text>}
           {car && <Text style={{ color: theme.hint, fontSize: 12, marginTop: 6 }}>{t('tag.updated', { defaultValue: 'Updated' })} {car.ageSeconds < 90 ? `${car.ageSeconds}s` : `${Math.round(car.ageSeconds / 60)} min`} {t('tag.ago', { defaultValue: 'ago' })}</Text>}
           {booking?.boardingCode && d.bookingStatus === 'HELD' && <Text style={{ color: theme.foreground, marginTop: 10 }}>{t('tag.boardingCode', { defaultValue: 'Boarding code. Show it to your driver.' })} <Text style={{ fontWeight: '800', letterSpacing: 4 }}>{booking.boardingCode}</Text></Text>}
+          {d.live && (
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+              <ShareTripButton bookingId={id} theme={theme} />
+              <SosButton tripId={booking?.tripId || booking?.trip?.id || d.tripId} theme={theme} style={{ flex: 1 }} />
+            </View>
+          )}
+          {d.live && (booking?.tripId || booking?.trip?.id || d.tripId) ? <ReportButton tripId={booking?.tripId || booking?.trip?.id || d.tripId} theme={theme} /> : null}
         </>}
       </View>
     </View>

@@ -26,7 +26,7 @@ exports.update = async (req, res) => {
   const route = await routes.updateRoute(prisma, await userCtx(req), req.params.id, req.body || {});
   res.status(200).json({ success: true, data: { route } });
 };
-const hostAction = (action) => async (req, res) => res.status(200).json({ success: true, data: await routes.hostChange(prisma, await userCtx(req), req.params.id, action) });
+const hostAction = (action) => async (req, res) => res.status(200).json({ success: true, data: await routes.hostChange(prisma, await userCtx(req), req.params.id, action, { notify: notificationService.notify }) });
 exports.pause = hostAction('pause'); exports.resume = hostAction('resume'); exports.close = hostAction('close');
 
 // ── Staff ────────────────────────────────────────────────────────────────────
@@ -69,8 +69,8 @@ const reviewAction = (action) => async (req, res) => {
 exports.approve = reviewAction('approve'); exports.reject = reviewAction('reject');
 const adminStatus = (action) => async (req, res) => {
   const route = await guard(req);
-  const out = await routes.changeStatus(prisma, { route, action, admin: req.user });
-  await logActivity({ userId: req.user.id, action: `tag_route_${action}`, entityType: 'tagRoute', entityId: route.id, details: { note: String(req.body?.note || '').slice(0, 200) || null }, req });
+  const out = await routes.changeStatus(prisma, { route, action, admin: req.user, notify: notificationService.notify, cancelBooked: req.body?.cancelBooked === true });
+  await logActivity({ userId: req.user.id, action: `tag_route_${action}`, entityType: 'tagRoute', entityId: route.id, details: { note: String(req.body?.note || '').slice(0, 200) || null, cancelledTrips: out.cancelledTrips }, req });
   if (req.body?.note) notificationService.notify({ userId: (await prisma.tagHost.findUnique({ where: { id: route.hostId } })).userId, title: 'Route update', message: String(req.body.note).slice(0, 300), type: 'TAG_ROUTE', data: { routeId: route.id } }).catch(() => {});
   res.status(200).json({ success: true, data: out });
 };
