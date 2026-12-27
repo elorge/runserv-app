@@ -7,7 +7,7 @@ const roleOf = (v) => (String(v).toUpperCase() === 'HOST' ? 'HOST' : 'RIDER');
 
 exports.get = async (req, res) => {
   const role = roleOf(req.query.role);
-  ok(res, { terms: svc.view(role), accepted: (await svc.status(prisma, req.user.id, role)).accepted });
+  ok(res, { terms: svc.view(role, req.user.countryCode), accepted: (await svc.status(prisma, req.user.id, role)).accepted });
 };
 exports.accept = async (req, res) => {
   const role = roleOf(req.body?.role);

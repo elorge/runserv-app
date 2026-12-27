@@ -35,6 +35,8 @@ export interface User {
   company?: { id: string; name: string; orgCode: string; status: string; memberRole: 'ORG_ADMIN' | 'HR' | 'FINANCE' | 'MANAGER'; permissions: Record<string, boolean> };
   /** Set when this user belongs to a Fleet Partner account (fleet portal access). */
   fleet?: import('./fleetPortal').FleetSession;
+  /** Set when this user works for a Travel partner (approves events in the partner portal). */
+  travelPartner?: { partnerId: string; partnerName: string; role: 'OWNER' | 'APPROVER' | 'VIEWER' };
   isActive: boolean;
   isVerified: boolean;
   isSuspended: boolean;

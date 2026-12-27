@@ -19,12 +19,24 @@ const ensureHostWallet = async (tx, userId, currency) => {
 const round2 = (n) => Math.round(Number(n) * 100) / 100;
 
 /**
+ * Who receives a host's money. A driver who works for an ACTIVE fleet is paid through the fleet, as with fleet rides: the credit
+ * goes to the fleet owner's wallet and the fleet settles with its driver. Everyone else is paid directly.
+ */
+const payoutUserFor = async (db, hostUserId) => {
+  try {
+    const a = await db.fleetDriverAssignment?.findFirst({ where: { driverUserId: hostUserId, status: 'ACTIVE', fleetPartner: { status: 'ACTIVE' } }, select: { fleetPartner: { select: { ownerUserId: true } } } });
+    return a?.fleetPartner?.ownerUserId || hostUserId;
+  } catch (_) { return hostUserId; }
+};
+
+/**
  * Give money held for a booking back to the rider's wallet, out of that trip's escrow account (balanced ledger entries + a wallet
  * history line). Reused for no-shows now, and for cancellations in slice 5. Returns the amount refunded.
  */
 const refundFromEscrow = async (tx, { booking, tripId, amount, walletOps, memo, refSuffix = 'REF', idempotencyKey, counter }) => {
   const amt = round2(amount);
   if (!(amt > 0)) return 0;
+  if (booking.companyId) return require('./tagCompany.service').refund(tx, { booking, tripId, amount: amt, memo, refSuffix, idempotencyKey, counter });
   const w = await ensureHostWallet(tx, booking.commuterId, booking.currency);
   await walletOps.creditWallet(tx, { id: w.id }, amt, { refType: 'TAG_REFUND', refId: booking.id, memo: memo || `Tag Along refund ${booking.reference}`, actor: null, currency: booking.currency, counter: counter || escrowAccount(tripId), idempotencyKey: idempotencyKey || `tag-refund:${booking.id}:${refSuffix}` });
   await tx.walletTransaction.create({ data: { walletId: w.id, type: 'REFUND', amount: amt, description: memo || `Tag Along refund ${booking.reference}`, status: 'COMPLETED', reference: `TAG${refSuffix}-${booking.id}` } });
@@ -107,9 +119,10 @@ const releaseTrip = async (prisma, tripId, { walletOps = require('../walletOps')
       return { held: true };
     }
   }
+  const payTo = await payoutUserFor(prisma, trip.host.userId);
   let paidTotal = 0; let paidCount = 0;
   for (const b of noShows) {
-    const r = await prisma.$transaction((tx) => settleNoShow(tx, { booking: b, trip, hostUserId: trip.host.userId, walletOps, values }));
+    const r = await prisma.$transaction((tx) => settleNoShow(tx, { booking: b, trip, hostUserId: payTo, walletOps, values }));
     if (r) {
       paidTotal += r.hostShare;
       await prisma.tagTripEvent.create({ data: { tripId, bookingId: b.id, type: 'NO_SHOW_SETTLED', payload: r } }).catch(() => {});
@@ -117,15 +130,15 @@ const releaseTrip = async (prisma, tripId, { walletOps = require('../walletOps')
     }
   }
   for (const b of bookings) {
-    const r = await prisma.$transaction((tx) => payBooking(tx, { booking: b, trip, hostUserId: trip.host.userId, walletOps }));
-    if (r !== null) { paidTotal += r; paidCount += 1; }
+    const r = await prisma.$transaction((tx) => payBooking(tx, { booking: b, trip, hostUserId: payTo, walletOps }));
+    if (r !== null) { paidTotal += r; paidCount += 1; await require('./tagCompany.service').markDone(prisma, b, now); await require('./tagReferral.service').onTripPaid(prisma, b.commuterId, { walletOps, notify, settings, now }); }
   }
   const left = await prisma.tagBooking.count({ where: { tripId, status: { in: ['COMPLETED', 'NO_SHOW'] }, hostPayout: null } });
   if (left === 0) {
     const won = await prisma.tagTrip.updateMany({ where: { id: tripId, payoutDoneAt: null }, data: { payoutDoneAt: now } });
     if (won.count === 1) {
       await prisma.tagTripEvent.create({ data: { tripId, type: 'PAYOUT_DONE', payload: { riders: paidCount, amount: paidTotal } } });
-      if (notify && paidTotal > 0) notify({ userId: trip.host.userId, title: 'You have been paid', message: `${trip.currency} ${paidTotal.toLocaleString()} for your trip was added to your wallet.`, type: 'TAG_PAYOUT', data: { tripId } }).catch(() => {});
+      if (notify && paidTotal > 0) notify({ userId: payTo, title: 'You have been paid', message: `${trip.currency} ${paidTotal.toLocaleString()} for ${payTo === trip.host.userId ? 'your' : 'your driver\'s'} Tag along trip was added to your wallet.`, type: 'TAG_PAYOUT', data: { tripId } }).catch(() => {});
     }
   }
   return { paid: paidCount, amount: paidTotal };
@@ -140,4 +153,4 @@ const runDue = async (prisma, deps = {}) => {
   return { due: due.length, released };
 };
 
-module.exports = { releaseTrip, runDue, payBooking, settleNoShow, refundFromEscrow, chargeSplit, applyChargeSplit, round2, ensureHostWallet, REVENUE_ACCOUNT };
+module.exports = { payoutUserFor, releaseTrip, runDue, payBooking, settleNoShow, refundFromEscrow, chargeSplit, applyChargeSplit, round2, ensureHostWallet, REVENUE_ACCOUNT };

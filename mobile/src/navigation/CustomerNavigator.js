@@ -38,6 +38,16 @@ import TransferScreen          from '../screens/Shared/TransferScreen';
 import WalletTopUpScreen       from '../screens/Shared/WalletTopUpScreen';
 import BillPayScreen           from '../screens/Customer/BillPayScreen';
 import TagAlongHomeScreen      from '../screens/TagAlong/TagAlongHomeScreen';
+import TravelHomeScreen        from '../screens/Travel/TravelHomeScreen';
+import TravelEventScreen       from '../screens/Travel/TravelEventScreen';
+import TravelBookScreen        from '../screens/Travel/TravelBookScreen';
+import TravelPayScreen         from '../screens/Travel/TravelPayScreen';
+import TravelTermsScreen       from '../screens/Travel/TravelTermsScreen';
+import MyTripsScreen           from '../screens/Travel/MyTripsScreen';
+import TravelTripScreen        from '../screens/Travel/TravelTripScreen';
+import TravelIdeasScreen       from '../screens/Travel/TravelIdeasScreen';
+import TravelAlertsScreen      from '../screens/Travel/TravelAlertsScreen';
+import TravelPhotosScreen      from '../screens/Travel/TravelPhotosScreen';
 import BecomeHostScreen        from '../screens/TagAlong/BecomeHostScreen';
 import HostRoutesScreen        from '../screens/TagAlong/HostRoutesScreen';
 import CreateRouteScreen       from '../screens/TagAlong/CreateRouteScreen';
@@ -46,7 +56,9 @@ import TagTripScreen           from '../screens/TagAlong/TagTripScreen';
 import MyTagBookingsScreen     from '../screens/TagAlong/MyTagBookingsScreen';
 import HostTripsScreen         from '../screens/TagAlong/HostTripsScreen';
 import HostTripRunScreen       from '../screens/TagAlong/HostTripRunScreen';
+import HostEarningsScreen      from '../screens/TagAlong/HostEarningsScreen';
 import TagTermsScreen          from '../screens/TagAlong/TagTermsScreen';
+import WomenVerifyScreen       from '../screens/TagAlong/WomenVerifyScreen';
 import TrackDriverScreen       from '../screens/TagAlong/TrackDriverScreen';
 import WithdrawalScreen        from '../screens/Shared/WithdrawalScreen';
 import ApplyToEarnScreen       from '../screens/Customer/ApplyToEarnScreen';
@@ -102,6 +114,16 @@ const HistoryStack = () => (
     <Stack.Screen name="TicketDetail" component={TicketDetailScreen} />
     <Stack.Screen name="Legal"        component={LegalScreen}        />
     <Stack.Screen name="TagAlongHome" component={TagAlongHomeScreen} />
+    <Stack.Screen name="TravelHome"   component={TravelHomeScreen}   />
+    <Stack.Screen name="TravelEvent"  component={TravelEventScreen}  />
+    <Stack.Screen name="TravelBook"   component={TravelBookScreen}   />
+    <Stack.Screen name="TravelPay"    component={TravelPayScreen}    />
+    <Stack.Screen name="TravelTerms"  component={TravelTermsScreen}  />
+    <Stack.Screen name="MyTrips"      component={MyTripsScreen}      />
+    <Stack.Screen name="TravelTrip"   component={TravelTripScreen}   />
+    <Stack.Screen name="TravelIdeas"  component={TravelIdeasScreen}  />
+    <Stack.Screen name="TravelAlerts" component={TravelAlertsScreen} />
+    <Stack.Screen name="TravelPhotos" component={TravelPhotosScreen} />
     <Stack.Screen name="BecomeHost"   component={BecomeHostScreen}   />
     <Stack.Screen name="HostRoutes"   component={HostRoutesScreen}   />
     <Stack.Screen name="CreateRoute"  component={CreateRouteScreen}  />
@@ -110,7 +132,9 @@ const HistoryStack = () => (
     <Stack.Screen name="MyTagBookings" component={MyTagBookingsScreen} />
     <Stack.Screen name="HostTrips"    component={HostTripsScreen}    />
     <Stack.Screen name="HostTripRun"  component={HostTripRunScreen}  />
+    <Stack.Screen name="HostEarnings" component={HostEarningsScreen} />
     <Stack.Screen name="TagTerms"     component={TagTermsScreen}     />
+    <Stack.Screen name="WomenVerify"  component={WomenVerifyScreen}  />
     <Stack.Screen name="TrackDriver"  component={TrackDriverScreen}  />
   </Stack.Navigator>
 );

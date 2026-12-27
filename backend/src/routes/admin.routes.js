@@ -32,6 +32,7 @@ router.use(['/logs', '/promo-codes', '/corporate', '/fleet', '/banks', '/ads', '
 // Mounted before the specific handlers below so /countries/* resolves to the
 // dedicated router rather than falling through to a :id-style route.
 router.use('/countries', adminCountryRoutes);
+router.use('/travel', require('./adminTravel.routes'));   // Travel and Tours: events and partners
 router.use('/tag', require('./adminTagAlong.routes'));   // Tag Along: host applications (and later routes, trips, reports)
 router.use('/', require('./adminPayments.routes'));
 // M15: guest booking queue, support lookup, abuse signals, block/unblock, proof override.

@@ -10,7 +10,7 @@ const ok = (res, data, status = 200) => res.status(status).json({ success: true,
 exports.search = async (req, res) => ok(res, { trips: await svc.search(prisma, me(req), req.query) });
 exports.detail = async (req, res) => ok(res, { trip: await svc.detail(prisma, me(req), req.params.id) });
 exports.book = async (req, res) => {
-  const booking = await svc.book(prisma, me(req), req.params.id, { pickupPointId: req.body?.pickupPointId }, { notify: notificationService.notify });
+  const booking = await svc.book(prisma, me(req), req.params.id, { pickupPointId: req.body?.pickupPointId, stopId: req.body?.stopId, company: req.body?.payer === 'ORGANIZATION' ? { payer: 'ORGANIZATION', purpose: req.body.purpose, purposeCategory: req.body.purposeCategory, approvalId: req.body.approvalId } : undefined }, { notify: notificationService.notify });
   await logActivity({ userId: req.user.id, action: 'tag_book', entityType: 'tagBooking', entityId: booking.id, details: { tripId: req.params.id, total: booking.total }, req });
   ok(res, { booking }, 201);
 };

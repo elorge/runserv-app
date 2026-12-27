@@ -26,6 +26,7 @@ const run = require('../controllers/tagTripRun.controller');
 const rateLimit = require('express-rate-limit');
 const pingLimit = rateLimit({ windowMs: 60 * 1000, max: 40, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => req.user?.id || req.ip, message: { success: false, code: 'TAG_RATE_LIMIT', message: 'Too many location updates.' } });
 const codeLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 40, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => req.user?.id || req.ip, message: { success: false, code: 'TAG_RATE_LIMIT', message: 'Too many attempts. Please wait a few minutes.' } });
+router.get('/earnings', require('../controllers/tagExtras.controller').earnings);
 router.get('/trips', run.trips);
 router.post('/trips/:id/start', rid, run.start);
 router.post('/trips/:id/location', rid, pingLimit, run.location);

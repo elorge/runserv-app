@@ -28,6 +28,7 @@ const SOURCES = {
   // (they review disputed and failed deliveries), still inside their markets, still audited, still a short-lived link.
   // Tag Along host documents: ID, selfie and driver's licence. Same rules as driver documents (RIDES or unassigned admins, inside their market).
   TAG_HOST:         { model: 'tagHost',               fields: ['idDocUrl', 'selfieUrl', 'licenceDocUrl'], dept: 'RIDES', owned: true },
+  TAG_WOMEN:        { model: 'user',                  fields: ['womenSelfieUrl', 'womenIdUrl'], dept: 'RIDES', owned: false },
   DELIVERY_PROOF:   { model: 'delivery',               fields: ['podPhotoUrl'], dept: 'DELIVERIES', depts: ['DELIVERIES', 'SUPPORT'], owned: false, viaCustomer: true, supportCanView: true },
 };
 

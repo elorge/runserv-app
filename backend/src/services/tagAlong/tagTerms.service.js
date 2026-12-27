@@ -4,7 +4,7 @@
 const content = require('../../content/tagTerms');
 const err = (m, s, c, details) => Object.assign(new Error(m), { status: s, statusCode: s, code: c, details });
 
-const view = (role) => { const t = content.get(role); if (!t) return null; return { role, version: content.VERSION, title: t.title, intro: t.intro, sections: t.sections, checks: t.checks }; };
+const view = (role, cc = 'NG') => { const t = content.get(role, cc); if (!t) return null; return { role, version: content.VERSION, title: t.title, intro: t.intro, sections: t.sections, checks: t.checks }; };
 
 const hasAccepted = (prisma, userId, role) => prisma.tagTermsAcceptance.findFirst({ where: { userId, role, version: content.VERSION }, select: { id: true } }).then(Boolean);
 

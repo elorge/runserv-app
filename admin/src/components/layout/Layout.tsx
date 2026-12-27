@@ -4,6 +4,7 @@ import { useUIStore } from '@/store/uiStore';
 import Sidebar from './Sidebar';
 import CompanySidebar from './CompanySidebar';
 import FleetSidebar from './FleetSidebar';
+import TravelPartnerSidebar from './TravelPartnerSidebar';
 import { useAuthStore } from '@/store/authStore';
 import Header from './Header';
 
@@ -15,6 +16,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   const { setIsMobile } = useUIStore();
   const isCompany = !!useAuthStore(s => s.user?.company);
   const isFleet   = !!useAuthStore(s => s.user?.fleet);
+  const isTravel  = !!useAuthStore(s => s.user?.travelPartner);
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
@@ -25,7 +27,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
 
   return (
     <div className="flex h-screen bg-gray-100">
-      {isCompany ? <CompanySidebar /> : isFleet ? <FleetSidebar /> : <Sidebar />}
+      {isCompany ? <CompanySidebar /> : isFleet ? <FleetSidebar /> : isTravel ? <TravelPartnerSidebar /> : <Sidebar />}
 
       <div className="flex-1 flex flex-col overflow-hidden">
         <Header />

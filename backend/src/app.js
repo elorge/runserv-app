@@ -298,6 +298,9 @@ app.use('/api/places',        placesRoutes);
 app.use('/api/countries',     countriesRoutes);
 app.use('/api/tag/share',     require('./routes/tagShare.routes')); // the public share-my-trip link (before the signed-in Tag Along routes)
 app.use('/api/tag',           require('./routes/tagAlong.routes')); // Tag Along (OFF until TAG_ALONG_ENABLED=true and the country setting is on)
+app.use('/api/travel',        require('./routes/travel.routes'));   // Travel and Tours (OFF until TRAVEL_ENABLED=true and the country setting is on)
+app.use('/api/partner/travel', require('./routes/partnerTravel.routes')); // travel partner portal (approve events)
+app.use('/e',                 require('./routes/travelShare.routes'));   // public event share page
 app.use('/api/ads',           require('./routes/adverts.routes').customer); // Home-screen sponsored ads (admin switch: ADS_ENABLED)
 
 app.use('/api/sms-webhooks', require('./routes/smsWebhook.routes'));       // WP-07: SMS delivery receipts -> smsOutbox.applyReceipt (authenticated inside)

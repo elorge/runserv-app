@@ -194,7 +194,36 @@ def({ key: 'tag_host_commission_percent',     group: 'tagalong', label: 'Commiss
 def({ key: 'tag_max_price_per_km',            group: 'tagalong', label: 'Highest seat price per km',                      type: 'money',   base: 50, min: 0, help: 'A host\'s price may not exceed distance × this. Change it as demand changes; booked trips keep the price people paid.' });
 def({ key: 'tag_min_price_per_km',            group: 'tagalong', label: 'Lowest seat price per km',                       type: 'money',   base: 15, min: 0 });
 def({ key: 'tag_min_seat_price',              group: 'tagalong', label: 'Lowest seat price on any route',                 type: 'money',   base: 300, min: 0 });
+def({ key: 'tag_bundles_enabled',               group: 'tagalong', label: 'Round trips and weekly passes on',               type: 'boolean', base: true, inherit: 'base', help: 'Riders can book both ways, or a week of trips, in one go and pay less. The saving always comes out of the Runserv service fee, never from the host.' });
+def({ key: 'tag_weekly_pass_discount_percent',  group: 'tagalong', label: 'Weekly pass saving (%)',                         type: 'percent', base: 12, min: 0, max: 50, help: 'Taken off the seat prices, but never more than the service fee on those seats.' });
+def({ key: 'tag_weekly_pass_min_trips',          group: 'tagalong', label: 'Weekly pass: fewest trips',                      type: 'number',  base: 3, min: 2, max: 10 });
 def({ key: 'tag_round_trip_discount_percent', group: 'tagalong', label: 'Round-trip saving (%)',                          type: 'percent', base: 10, min: 0, max: 50 });
+def({ key: 'travel_enabled',                   group: 'travel', label: 'Travel and Tours switched on',                 type: 'boolean', base: false, help: 'Also needs TRAVEL_ENABLED=true on the server and Travel terms in this country.' });
+def({ key: 'travel_default_deposit_percent',   group: 'travel', label: 'Default deposit (% of the price)',            type: 'percent', base: 25 });
+def({ key: 'travel_default_due_days_before',   group: 'travel', label: 'Default: balance due this many days before the event', type: 'number', base: 7, min: 0, max: 120 });
+def({ key: 'travel_default_grace_hours',       group: 'travel', label: 'Default grace after a missed due date (hours)', type: 'number', base: 24, min: 0, max: 168 });
+def({ key: 'travel_default_forfeit_runserv_share_percent', group: 'travel', label: 'Default Runserv share of forfeited money (%)', type: 'percent', base: 40 });
+def({ key: 'travel_default_resale_fee_percent', group: 'travel', label: 'Default handling fee when a seat is resold (%)', type: 'percent', base: 10 });
+def({ key: 'travel_hold_minutes',              group: 'travel', label: 'A seat is held this long while the customer pays (minutes)', type: 'number', base: 10, min: 2, max: 60 });
+def({ key: 'travel_international_deposit_percent', group: 'travel', label: 'International trips: deposit (%)',     type: 'percent', base: 30 });
+def({ key: 'travel_international_due_days_before', group: 'travel', label: 'International trips: balance due this many days before', type: 'number', base: 30, min: 0, max: 180 });
+def({ key: 'travel_short_notice_days',        group: 'travel', label: 'Short-notice events: fewer days than this away',        type: 'number', base: 14, min: 1, max: 60 });
+def({ key: 'travel_short_notice_deposit_percent', group: 'travel', label: 'Short-notice events: deposit (%)',               type: 'percent', base: 50 });
+def({ key: 'travel_short_notice_due_days',    group: 'travel', label: 'Short-notice events: balance due this many days before', type: 'number', base: 3, min: 0, max: 30 });
+def({ key: 'travel_pay_full_days',            group: 'travel', label: 'Pay in full when the event is fewer days away than this', type: 'number', base: 7, min: 0, max: 60 });
+def({ key: 'travel_min_part_payment',         group: 'travel', label: 'Smallest part payment (money), or the balance if less', type: 'money', base: 2000 });
+def({ key: 'travel_max_seats_per_booking',    group: 'travel', label: 'Most seats in one booking',                      type: 'number', base: 10, min: 1, max: 50 });
+def({ key: 'travel_staff_refund_limit',       group: 'travel', label: 'Goodwill refunds above this need a Super Admin', type: 'money', base: 50000 });
+def({ key: 'travel_friend_credit_amount',     group: 'travel', label: 'Bring-a-friend credit, each (0 = off)',          type: 'money', base: 0, min: 0, help: 'Paid to the person who invited AND the new friend, after the friend has completed their first trip. From the Travel marketing account.' });
+def({ key: 'travel_friend_credit_monthly_cap', group: 'travel', label: 'Bring-a-friend credits one person can earn per month', type: 'number', base: 10, min: 0, max: 100 });
+def({ key: 'travel_photos_per_person',        group: 'travel', label: 'Recap photos one person can add per event',      type: 'number', base: 6, min: 0, max: 20 });
+def({ key: 'travel_max_alerts',                group: 'travel', label: 'Most "notify me" alerts one person can have',    type: 'number', base: 5, min: 0, max: 20 });
+def({ key: 'tag_women_only_enabled',          group: 'tagalong', label: 'Women-only routes on',                           type: 'boolean', base: false, help: 'Needs staff to review the selfie of every woman who asks to use or offer women-only trips. Turn on only when someone is ready to do that daily.' });
+def({ key: 'tag_alerts_enabled',              group: 'tagalong', label: 'Route alerts ("Notify me") on',                  type: 'boolean', base: true });
+def({ key: 'tag_alert_radius_km',             group: 'tagalong', label: 'Route alert: how close a new route must be (km)', type: 'number',  base: 5, min: 1, max: 30 });
+def({ key: 'tag_referral_enabled',            group: 'tagalong', label: 'Referral credit on',                             type: 'boolean', base: false, help: 'Both people get the credit after the new rider\'s first trip is paid out. Funded by Runserv (marketing), so keep it off until you have set the amount.' });
+def({ key: 'tag_referral_credit_amount',      group: 'tagalong', label: 'Referral credit for each person',                type: 'money',   base: 500, min: 0, max: 20000 });
+def({ key: 'tag_referral_monthly_cap',         group: 'tagalong', label: 'Most rewarded referrals per person per 30 days',  type: 'number',  base: 10, min: 1, max: 200 });
 def({ key: 'tag_free_cancel_minutes',         group: 'tagalong', label: 'Free cancellation until this many minutes before departure', type: 'number', base: 30, min: 0, max: 1440 });
 def({ key: 'tag_late_cancel_fee_percent',     group: 'tagalong', label: 'Late-cancel charge (% of seat price)',           type: 'percent', base: 100, min: 0, max: 100 });
 def({ key: 'tag_late_cancel_host_share_percent', group: 'tagalong', label: 'Host\'s share of a late-cancel or no-show fee (%)', type: 'percent', base: 70, min: 0, max: 100 });
@@ -241,6 +270,7 @@ const GROUPS = [
   { id: 'cashback',         label: 'Customer cashback' },
   { id: 'support',          label: 'Support contact' },
   { id: 'tagalong',         label: 'Tag Along' },
+  { id: 'travel',           label: 'Travel and Tours' },
 ];
 const PRICING_GROUPS = GROUPS.filter(g => g.pricing).map(g => g.id);
 

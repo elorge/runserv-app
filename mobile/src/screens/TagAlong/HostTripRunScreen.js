@@ -129,6 +129,7 @@ export default function HostTripRunScreen({ navigation, route: nav }) {
                       <Text style={{ color: theme.foreground, fontWeight: '700' }}>{r.name}</Text>
                       <Text style={{ color: r.status === 'NO_SHOW' ? '#E05555' : r.status === 'HELD' ? theme.hint : theme.accent, fontWeight: '700' }}>{{ HELD: t('tag.waiting', { defaultValue: 'Waiting' }), BOARDED: t('tag.onBoard', { defaultValue: 'On board' }), COMPLETED: t('tag.done', { defaultValue: 'Done' }), NO_SHOW: t('tag.noShow', { defaultValue: 'No-show' }) }[r.status]}</Text>
                     </View>
+                    {!!r.dropOff && <Text style={{ color: theme.hint, fontSize: 12 }}>{t('tag.getOffAt', { defaultValue: 'Get off at' })}: {r.dropOff}</Text>}
                     {r.status === 'COMPLETED' && <StarRow bookingId={r.bookingId} value={r.rated} theme={theme} label={t('tag.rateRider', { defaultValue: 'Rate this rider' })} />}
                     {running && r.status === 'HELD' && (
                       <View style={[s.row, { marginTop: 8, gap: 8 }]}>

@@ -75,6 +75,13 @@ import Approvals          from '@/pages/Banks/Approvals';
 import Reconciliation     from '@/pages/Finance/Reconciliation';
 import BillSettings       from '@/pages/Bills/BillSettings';
 import TagHostApplications from '@/pages/TagAlong/HostApplications';
+import TagWomenChecks from '@/pages/TagAlong/WomenChecks';
+import TravelEvents from '@/pages/Travel/TravelEvents';
+import TravelPartners from '@/pages/Travel/TravelPartners';
+import TravelBookings from '@/pages/Travel/TravelBookings';
+import TravelCommunity from '@/pages/Travel/TravelCommunity';
+import PartnerEvents from '@/pages/TravelPortal/PartnerEvents';
+import TagCountryReadiness from '@/pages/TagAlong/CountryReadiness';
 import TagRoutes from '@/pages/TagAlong/Routes';
 import TagTrips from '@/pages/TagAlong/Trips';
 import TagReports from '@/pages/TagAlong/Reports';
@@ -109,7 +116,7 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
   const { isAuthenticated, user } = useAuthStore();
   if (!isAuthenticated) return <Navigate to="/login" replace />;
   // Company representatives and fleet users only see their own portal.
-  if (user?.company || user?.fleet) return <Navigate to="/" replace />;
+  if (user?.company || user?.fleet || user?.travelPartner) return <Navigate to="/" replace />;
   return <Layout>{children}</Layout>;
 };
 
@@ -139,14 +146,14 @@ const FleetRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 const HomeRoute: React.FC = () => {
   const { isAuthenticated, user } = useAuthStore();
   if (!isAuthenticated) return <Navigate to="/login" replace />;
-  return <Layout>{user?.company ? <CompanyDashboard /> : user?.fleet ? <FleetOverview /> : <Dashboard />}</Layout>;
+  return <Layout>{user?.company ? <CompanyDashboard /> : user?.fleet ? <FleetOverview /> : user?.travelPartner ? <PartnerEvents /> : <Dashboard />}</Layout>;
 };
 
 /** Fleet / bank administration: Runserv admins who are not limited to specific countries (the API enforces the same). */
 const PartnershipsRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { isAuthenticated, user } = useAuthStore();
   if (!isAuthenticated) return <Navigate to="/login" replace />;
-  if (user?.company || user?.fleet) return <Navigate to="/" replace />;
+  if (user?.company || user?.fleet || user?.travelPartner) return <Navigate to="/" replace />;
   const staff = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN';
   const limited = user?.role !== 'SUPER_ADMIN' && (user?.supportCountries?.length ?? 0) > 0;
   if (!staff || limited) return <Navigate to="/" replace />;
@@ -309,6 +316,12 @@ function App() {
           <Route path="/reconciliation" element={<PartnershipsRoute><Reconciliation /></PartnershipsRoute>} />
           <Route path="/bills" element={<PartnershipsRoute><BillSettings /></PartnershipsRoute>} />
           <Route path="/tag-along/hosts" element={<PartnershipsRoute><TagHostApplications /></PartnershipsRoute>} />
+          <Route path="/tag-along/countries" element={<PartnershipsRoute><TagCountryReadiness /></PartnershipsRoute>} />
+          <Route path="/travel/events" element={<PartnershipsRoute><TravelEvents /></PartnershipsRoute>} />
+          <Route path="/travel/bookings" element={<PartnershipsRoute><TravelBookings /></PartnershipsRoute>} />
+          <Route path="/travel/community" element={<PartnershipsRoute><TravelCommunity /></PartnershipsRoute>} />
+          <Route path="/travel/partners" element={<PartnershipsRoute><TravelPartners /></PartnershipsRoute>} />
+          <Route path="/tag-along/women" element={<PartnershipsRoute><TagWomenChecks /></PartnershipsRoute>} />
           <Route path="/tag-along/routes" element={<PartnershipsRoute><TagRoutes /></PartnershipsRoute>} />
           <Route path="/tag-along/trips" element={<PartnershipsRoute><TagTrips /></PartnershipsRoute>} />
           <Route path="/tag-along/finance" element={<PartnershipsRoute><TagFinance /></PartnershipsRoute>} />

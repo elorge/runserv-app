@@ -1,0 +1,24 @@
+'use strict';
+// /api/partner/travel: the limited portal for a travel partner's people. Only their own events; decisions need OWNER or APPROVER.
+const express = require('express');
+const { authenticate } = require('../middleware/auth.middleware');
+const partners = require('../services/travel/travelPartner.service');
+const ctl = require('../controllers/travel.controller');
+const prisma = require('../lib/prisma');
+const router = express.Router();
+router.use(authenticate);
+router.use(async (req, res, next) => {
+  try {
+    const m = await partners.membership(prisma, req.user.id);
+    if (!m) return res.status(403).json({ success: false, code: 'TRAVEL_NOT_PARTNER', message: 'This account is not a travel partner account.' });
+    req.travelPartner = m; next();
+  } catch (e) { next(e); }
+});
+const canDecide = (req, res, next) => (['OWNER', 'APPROVER'].includes(req.travelPartner.role) ? next() : res.status(403).json({ success: false, code: 'TRAVEL_VIEW_ONLY', message: 'Your account can view but not approve.' }));
+router.get('/me', ctl.partnerMe);
+router.get('/events', ctl.partnerEvents);
+router.get('/events/:id', ctl.partnerEvent);
+router.get('/events/:id/bookings', ctl.partnerBookings);
+router.post('/events/:id/approve', canDecide, ctl.partnerApprove);
+router.post('/events/:id/reject', canDecide, ctl.partnerReject);
+module.exports = router;

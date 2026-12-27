@@ -10,6 +10,12 @@ datasource db {
 
 model User {
   id                   String                  @id @default(dbgenerated("(gen_random_uuid())::text"))
+  womenStatus          String?                              // PENDING | VERIFIED | REJECTED: staff checked a selfie for women-only Tag along trips
+  womenSelfieUrl       String?
+  womenIdUrl           String?
+  womenVerifiedAt      DateTime?               @db.Timestamptz(6)
+  womenReviewNote      String?
+  womenReviewedBy      String?
   publicId             String?                 @unique   // RS-XXXXXXXX, the person's permanent Runserv ID (see utils/publicId.js)
   email                String                  @unique
   // Nullable: people who sign up with Google add their phone number afterwards.
@@ -93,6 +99,12 @@ model User {
   pin                     UserPin?
   tagHost                 TagHost?
   tagTerms                TagTermsAcceptance[]
+  tagAlerts               TagRouteAlert[]
+  travelPartnerUser       TravelPartnerUser?
+  travelBookings          TravelBooking[]
+  travelPhotos            TravelPhoto[]
+  tagReferralsMade        TagReferral[]           @relation("TagReferrer")
+  tagReferralsGot         TagReferral[]           @relation("TagReferee")
   tagBookings             TagBooking[]            @relation("TagCommuter")
   tagWaitlist             TagWaitlist[]
   tagInterests            TagRouteInterest[]
@@ -2875,6 +2887,8 @@ model TagRoute {
   destLat            Float
   destLng            Float
   corridorKey        String?
+  womenOnly          Boolean        @default(false)
+  stops              TagStop[]
   distanceKm         Float?
   daysOfWeek         Int            @default(0)      // bitmask: Mon=1 Tue=2 Wed=4 Thu=8 Fri=16 Sat=32 Sun=64
   outboundTime       String                           // "07:00" in the country's local time
@@ -2977,6 +2991,10 @@ model TagBooking {
   hostPayout        Decimal?         @db.Decimal(14, 2)
   cancelFee         Decimal?         @db.Decimal(14, 2)
   currency          String           @default("NGN")
+  stopId         String?
+  companyId      String?
+  corporateTripId String?
+  stop           TagStop?   @relation(fields: [stopId], references: [id], onDelete: SetNull)
   bundleId          String?
   boardingCodeHash  String?
   boardingAttempts  Int              @default(0)
@@ -2999,6 +3017,7 @@ model TagBooking {
   @@index([commuterId])
   @@index([status])
   @@index([bundleId])
+  @@index([companyId])
 }
 
 model TagWaitlist {
@@ -3092,4 +3111,352 @@ model TagTermsAcceptance {
 
   @@unique([userId, role, version])
   @@index([userId])
+}
+
+
+// Tag Along: "tell me when a route like this appears".
+model TagRouteAlert {
+  id          String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  userId      String
+  countryCode String   @default("NG")
+  originLabel String
+  originLat   Float
+  originLng   Float
+  destLabel   String
+  destLat     Float
+  destLng     Float
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  lastHitAt   DateTime? @db.Timestamptz(6)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hits        TagRouteAlertHit[]
+
+  @@index([userId])
+  @@index([countryCode])
+}
+
+model TagRouteAlertHit {
+  id        String        @id @default(dbgenerated("(gen_random_uuid())::text"))
+  alertId   String
+  routeId   String
+  createdAt DateTime      @default(now()) @db.Timestamptz(6)
+  alert     TagRouteAlert @relation(fields: [alertId], references: [id], onDelete: Cascade)
+
+  @@unique([alertId, routeId])
+}
+
+// Tag Along: one person brought another. The reward is paid once, after the new rider's first completed trip is paid out.
+model TagReferral {
+  id         String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  referrerId String
+  refereeId  String    @unique
+  status     String    @default("PENDING")   // PENDING | REWARDED | VOID
+  amount     Decimal?  @db.Decimal(14, 2)
+  currency   String?
+  createdAt  DateTime  @default(now()) @db.Timestamptz(6)
+  rewardedAt DateTime? @db.Timestamptz(6)
+  referrer   User      @relation("TagReferrer", fields: [referrerId], references: [id], onDelete: Cascade)
+  referee    User      @relation("TagReferee", fields: [refereeId], references: [id], onDelete: Cascade)
+
+  @@index([referrerId, status])
+}
+
+// Tag Along: a drop-off stop between the start and the end of a route. Riders who get off there pay priceFraction of the seat price.
+model TagStop {
+  id            String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  routeId       String
+  label         String
+  lat           Float
+  lng           Float
+  sortOrder     Int      @default(0)
+  priceFraction Decimal  @db.Decimal(4, 3)
+  route         TagRoute @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  bookings      TagBooking[]
+
+  @@index([routeId])
+}
+
+
+// ─── Travel, Tours & Experiences (slice T1: partners and events; bookings come in T2) ───
+model TravelPartner {
+  id                         String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  name                       String
+  legalName                  String?
+  rcNumber                   String?
+  licenceType                String?
+  licenceNumber              String?
+  licenceDocUrl              String?
+  licenceExpiresAt           DateTime? @db.Date
+  contactEmail               String?
+  phone                      String?
+  status                     String   @default("ACTIVE")          // ACTIVE | SUSPENDED
+  forfeitRunservSharePercent Decimal  @default(40) @db.Decimal(5, 2)
+  marginPercent              Decimal  @default(0) @db.Decimal(5, 2)
+  notes                      String?
+  createdAt                  DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt                  DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  users                      TravelPartnerUser[]
+  events                     TravelEvent[]
+}
+
+model TravelPartnerUser {
+  id        String        @id @default(dbgenerated("(gen_random_uuid())::text"))
+  partnerId String
+  userId    String        @unique
+  role      String        @default("APPROVER")                     // OWNER | APPROVER | VIEWER
+  createdAt DateTime      @default(now()) @db.Timestamptz(6)
+  partner   TravelPartner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([partnerId])
+}
+
+model TravelEvent {
+  id                         String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  slug                       String    @unique
+  title                      String
+  category                   String
+  summary                    String?
+  description                String?
+  coverUrl                   String?
+  gallery                    Json?
+  venueName                  String?
+  venueAddress               String?
+  city                       String?
+  countryCode                String    @default("NG")
+  startAt                    DateTime  @db.Timestamptz(6)
+  endAt                      DateTime? @db.Timestamptz(6)
+  capacity                   Int
+  minParticipants            Int       @default(0)
+  decisionAt                 DateTime? @db.Timestamptz(6)
+  price                      Decimal   @db.Decimal(12, 2)
+  currency                   String    @default("NGN")
+  includes                   Json?
+  excludes                   Json?
+  itinerary                  Json?
+  organiserLabel             String?
+  isInternational            Boolean   @default(false)
+  destinationCountry         String?
+  travelDocsRequired         Json?
+  partnerId                  String?
+  partnerApproval            String    @default("NOT_REQUIRED")     // NOT_REQUIRED | PENDING | APPROVED | REJECTED
+  partnerApprovedById        String?
+  partnerApprovedAt          DateTime? @db.Timestamptz(6)
+  partnerNote                String?
+  status                     String    @default("DRAFT")            // DRAFT | PENDING_APPROVAL | PUBLISHED | CLOSED | COMPLETED | CANCELLED
+  publishedAt                DateTime? @db.Timestamptz(6)
+  featured                   Boolean   @default(false)
+  seatsTaken                 Int       @default(0)
+  planEnabled                Boolean   @default(true)
+  depositPercent             Decimal   @default(25) @db.Decimal(5, 2)
+  finalDueDaysBefore         Int       @default(7)
+  graceHours                 Int       @default(24)
+  tiers                      Json?
+  transferCutoffHours        Int       @default(48)
+  resaleFeePercent           Decimal   @default(10) @db.Decimal(5, 2)
+  forfeitRunservSharePercent Decimal   @default(40) @db.Decimal(5, 2)
+  extras                     Json?
+  terms                      String?
+  cancellationText           String?
+  internalNotes              String?
+  createdById                String?
+  createdAt                  DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt                  DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+  partner                    TravelPartner? @relation(fields: [partnerId], references: [id], onDelete: SetNull)
+  resaleEvaluatedAt          DateTime? @db.Timestamptz(6)
+  interestNotifiedAt         DateTime? @db.Timestamptz(6)
+  ratingAvg                  Decimal   @default(0) @db.Decimal(3, 2)
+  ratingCount                Int       @default(0)
+  photos                     TravelPhoto[]
+  cancelReason               String?
+  bookings                   TravelBooking[]
+
+  @@index([status, startAt])
+  @@index([countryCode, status])
+  @@index([partnerId])
+}
+
+model TravelBooking {
+  id              String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  ref             String    @unique
+  eventId         String
+  userId          String
+  qty             Int
+  unitPrice       Decimal   @db.Decimal(12, 2)
+  extrasTotal     Decimal   @default(0) @db.Decimal(12, 2)
+  total           Decimal   @db.Decimal(12, 2)
+  status          String    @default("HELD")   // HELD | RESERVED | PAID | LAPSED | CANCELLED_BY_USER | CANCELLED_BY_EVENT | EXPIRED | COMPLETED | NO_SHOW
+  paidTotal       Decimal   @default(0) @db.Decimal(12, 2)
+  forfeitedTotal  Decimal   @default(0) @db.Decimal(12, 2)
+  refundedTotal   Decimal   @default(0) @db.Decimal(12, 2)
+  balanceDueAt    DateTime? @db.Timestamptz(6)
+  graceEndsAt     DateTime? @db.Timestamptz(6)
+  holdExpiresAt   DateTime? @db.Timestamptz(6)
+  planSnapshot    Json
+  attendees       Json?
+  extras          Json?
+  pickupPoint     String?
+  autoPay         Boolean   @default(false)
+  source          String    @default("APP")
+  checkedInAt     DateTime? @db.Timestamptz(6)
+  resaleEligible  Boolean   @default(false)
+  withdrawnAt     DateTime? @db.Timestamptz(6)
+  endReason       String?
+  inviteId        String?
+  rating          Int?
+  ratingComment   String?
+  ratedAt         DateTime? @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+  event           TravelEvent @relation(fields: [eventId], references: [id])
+  user            User        @relation(fields: [userId], references: [id])
+  payments        TravelPayment[]
+  refunds         TravelRefund[]
+  timeline        TravelBookingEvent[]
+  transfers       TravelTransfer[]
+
+  @@index([eventId, status])
+  @@index([userId, status])
+  @@index([status, balanceDueAt])
+}
+
+model TravelPayment {
+  id          String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  bookingId   String
+  userId      String
+  amount      Decimal  @db.Decimal(12, 2)
+  kind        String                       // DEPOSIT | PART | BALANCE | AUTO
+  method      String   @default("WALLET")
+  reference   String   @unique
+  status      String   @default("SUCCESS")
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  booking     TravelBooking @relation(fields: [bookingId], references: [id])
+
+  @@index([bookingId])
+}
+
+model TravelRefund {
+  id           String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  bookingId    String
+  amount       Decimal  @db.Decimal(12, 2)
+  forfeited    Decimal  @default(0) @db.Decimal(12, 2)
+  reason       String                       // USER_WITHDRAW | LAPSE | EVENT_CANCELLED | MIN_NOT_MET | RESALE | STAFF
+  approvedById String?
+  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+  booking      TravelBooking @relation(fields: [bookingId], references: [id])
+
+  @@index([bookingId])
+}
+
+model TravelBookingEvent {
+  id        String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  bookingId String
+  type      String
+  data      Json?
+  actorId   String?
+  at        DateTime @default(now()) @db.Timestamptz(6)
+  booking   TravelBooking @relation(fields: [bookingId], references: [id])
+
+  @@index([bookingId, at])
+}
+
+model TravelTransfer {
+  id         String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  bookingId  String
+  fromUserId String
+  toUserId   String
+  at         DateTime @default(now()) @db.Timestamptz(6)
+  booking    TravelBooking @relation(fields: [bookingId], references: [id])
+
+  @@index([bookingId])
+}
+
+model TravelReminderLog {
+  id        String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  bookingId String
+  key       String
+  at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([bookingId, key])
+}
+
+// ─── Travel T3: social (group invites, friend credit, alerts, waitlist, ideas and votes, photos) ───
+model TravelInvite {
+  id          String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  code        String   @unique
+  eventId     String
+  organiserId String
+  maxMembers  Int      @default(10)
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([eventId, organiserId])
+}
+
+model TravelCredit {
+  id              String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  bookingId       String   @unique
+  organiserId     String
+  friendId        String
+  organiserAmount Decimal  @db.Decimal(12, 2)
+  friendAmount    Decimal  @db.Decimal(12, 2)
+  createdAt       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([organiserId, createdAt])
+}
+
+model TravelInterest {
+  id          String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  key         String   @unique
+  userId      String
+  countryCode String   @default("NG")
+  category    String?
+  city        String?
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([countryCode, category])
+  @@index([userId])
+}
+
+model TravelWaitlist {
+  id         String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  eventId    String
+  userId     String
+  qty        Int       @default(1)
+  notifiedAt DateTime? @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @db.Timestamp(6)
+
+  @@unique([eventId, userId])
+  @@index([eventId, notifiedAt])
+}
+
+model TravelIdea {
+  id          String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  title       String
+  description String?
+  coverUrl    String?
+  countryCode String   @default("NG")
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+}
+
+model TravelVote {
+  id        String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  ideaId    String
+  userId    String
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([ideaId, userId])
+}
+
+model TravelPhoto {
+  id        String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  eventId   String
+  userId    String
+  url       String
+  caption   String?
+  status    String   @default("PENDING")   // PENDING | APPROVED | REJECTED
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  event     TravelEvent @relation(fields: [eventId], references: [id])
+  user      User        @relation(fields: [userId], references: [id])
+
+  @@index([eventId, status])
 }

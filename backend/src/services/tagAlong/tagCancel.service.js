@@ -82,12 +82,12 @@ const cancelBooking = async (prisma, user, bookingId, { settings = require('../c
     if (claim.count !== 1) throw err('This booking cannot be cancelled.', 409, 'TAG_BAD_STATE');
     await freeSeat(tx, b.tripId);
     if (q.free) await refundFromEscrow(tx, { booking: b, tripId: b.tripId, amount: b.total, walletOps, memo: `Tag Along refund (cancelled) ${b.reference}`, refSuffix: 'CXL', idempotencyKey: `tag-cancel-refund:${b.id}` });
-    else await applyChargeSplit(tx, { booking: b, tripId: b.tripId, hostUserId: b.trip.host.userId, walletOps, split: q, kind: 'lc', label: 'late cancellation' });
+    else await applyChargeSplit(tx, { booking: b, tripId: b.tripId, hostUserId: await require('./tagPayout.service').payoutUserFor(tx, b.trip.host.userId), walletOps, split: q, kind: 'lc', label: 'late cancellation' });
     await tx.tagTripEvent.create({ data: { tripId: b.tripId, bookingId: b.id, type: q.free ? 'CANCELLED_FREE' : 'CANCELLED_LATE', actorId: user.id, payload: { fee: q.fee, refund: q.refund } } });
     return q;
   });
   if (notify) {
-    notify({ userId: b.commuterId, title: 'Booking cancelled', message: result.free ? `${money(b.currency, result.refund)} was refunded to your wallet.` : `A late-cancellation charge of ${money(b.currency, result.fee)} applied. ${money(b.currency, result.refund)} was refunded to your wallet.`, type: 'TAG_REFUND', data: { tripId: b.tripId, bookingId: b.id } }).catch(() => {});
+    notify({ userId: b.commuterId, title: 'Booking cancelled', message: result.free ? `${money(b.currency, result.refund)} was refunded to your ${b.companyId ? 'company ' : ''}wallet.` : `A late-cancellation charge of ${money(b.currency, result.fee)} applied. ${money(b.currency, result.refund)} was refunded to your ${b.companyId ? 'company ' : ''}wallet.`, type: 'TAG_REFUND', data: { tripId: b.tripId, bookingId: b.id } }).catch(() => {});
     notify({ userId: b.trip.host.userId, title: 'A rider cancelled', message: result.free || !result.hostShare ? 'One of your riders cancelled. The seat is open again.' : `A rider cancelled late. ${money(b.currency, result.hostShare)} was added to your wallet.`, type: 'TAG_BOOKING', data: { tripId: b.tripId } }).catch(() => {});
   }
   await offerSeats(prisma, b.tripId, { settings, notify, now }).catch(() => {});
@@ -112,7 +112,7 @@ const refundTripBookings = async (prisma, tripId, { walletOps = require('../wall
     const done = await refundHeldBooking(prisma, b, { walletOps, actorId, reason, type: 'TRIP_REFUND', now });
     if (!done) continue;
     refunded += 1; amount += num(b.total);
-    if (notify) notify({ userId: b.commuterId, title: 'Trip cancelled', message: `Your Tag Along trip was cancelled. ${money(b.currency, b.total)} was refunded to your wallet.`, type: 'TAG_REFUND', data: { tripId, bookingId: b.id } }).catch(() => {});
+    if (notify) notify({ userId: b.commuterId, title: 'Trip cancelled', message: `Your Tag Along trip was cancelled. ${money(b.currency, b.total)} was refunded to your ${b.companyId ? 'company ' : ''}wallet.`, type: 'TAG_REFUND', data: { tripId, bookingId: b.id } }).catch(() => {});
   }
   return { refunded, amount };
 };

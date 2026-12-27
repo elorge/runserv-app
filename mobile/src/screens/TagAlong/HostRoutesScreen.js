@@ -1,7 +1,7 @@
 // mobile/src/screens/TagAlong/HostRoutesScreen.js
 // A host's routes: status (waiting / live / paused / declined with the reviewer's note), pause, resume, close, edit.
 import React, { useCallback, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, Alert, RefreshControl } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, Alert, RefreshControl, Share } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -44,6 +44,12 @@ export default function HostRoutesScreen({ navigation }) {
     return undefined;
   };
 
+  const shareRoute = async (r) => {
+    try {
+      const l = (await tagAPI.routeLink(r.id))?.data;
+      await Share.share({ message: `${l.message} ${l.url}`, url: l.url });
+    } catch (e) { Alert.alert(t('tag.title', { defaultValue: 'Tag along' }), e?.message || 'Could not share this route.'); }
+  };
   const btn = (label, onPress, primary) => (
     <TouchableOpacity key={label} onPress={onPress} style={[s.smallBtn, { borderColor: primary ? theme.accent : theme.border, backgroundColor: primary ? theme.accent : 'transparent' }]}>
       <Text style={{ color: primary ? '#fff' : theme.foreground, fontWeight: '700', fontSize: 13 }}>{label}</Text>
@@ -81,6 +87,7 @@ export default function HostRoutesScreen({ navigation }) {
               <View style={[s.row, { marginTop: 12, justifyContent: 'flex-start', gap: 8, flexWrap: 'wrap' }]}>
                 {busy === r.id ? <ActivityIndicator color={theme.accent} /> : <>
                   {btn(t('tag.edit', { defaultValue: 'Edit' }), () => navigation.navigate('CreateRoute', { route: r }), r.status === 'REJECTED')}
+                  {r.status === 'ACTIVE' && btn(t('tag.share', { defaultValue: 'Share' }), () => shareRoute(r), true)}
                   {r.status === 'ACTIVE' && btn(t('tag.pause', { defaultValue: 'Pause' }), () => act(r, 'pause'))}
                   {r.status === 'PAUSED' && btn(t('tag.resume', { defaultValue: 'Resume' }), () => act(r, 'resume'), true)}
                   {btn(t('tag.close', { defaultValue: 'Close route' }), () => act(r, 'close'))}

@@ -158,7 +158,7 @@ exports.signedPrivateUrl = (ref, ttlSeconds = 120) => {
 // ─── Ads: public banner images ───────────────────────────────────────────────
 // Ad artwork is shown to every customer, so it is stored with ordinary public delivery (unlike identity documents above).
 // The REAL bytes are checked (JPEG / PNG / WebP only, never a PDF), then the image is capped at 1600 px wide.
-exports.uploadAdImage = () => [
+const publicImageUpload = (folder) => [
   memUpload.single('image'),
   async (req, res, next) => {
     try {
@@ -168,7 +168,7 @@ exports.uploadAdImage = () => [
       if (v.mime === 'application/pdf') throw new AppError('Choose a JPEG, PNG or WebP image.', 400);
       const result = await new Promise((resolve, reject) => {
         cloudinary.uploader.upload_stream(
-          { folder: 'runserv/ads', public_id: crypto.randomBytes(12).toString('hex'), resource_type: 'image', overwrite: false,
+          { folder, public_id: crypto.randomBytes(12).toString('hex'), resource_type: 'image', overwrite: false,
             transformation: [{ width: 1600, height: 1600, crop: 'limit' }, { quality: 'auto' }] },
           (err, r) => (err ? reject(err) : resolve(r)),
         ).end(v.buffer);
@@ -179,5 +179,9 @@ exports.uploadAdImage = () => [
     } catch (e) { return next(e instanceof AppError ? e : new AppError('Failed to upload the image. Please try again.', 500)); }
   },
 ];
+
+exports.uploadAdImage = () => publicImageUpload('runserv/ads');
+// Travel event photos: same checks, shown publicly in the app and on the share page.
+exports.uploadTravelImage = () => publicImageUpload('runserv/travel');
 
 module.exports = exports;

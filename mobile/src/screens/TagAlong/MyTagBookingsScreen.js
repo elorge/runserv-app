@@ -67,9 +67,12 @@ export default function MyTagBookingsScreen({ navigation, route: nav }) {
             <View style={s.row}>
               <Text style={{ color: theme.foreground, fontWeight: '800', fontSize: 16 }}>{dateText(b.trip.departAt)} · {timeText(b.trip.departAt)}</Text>
               <Text style={{ color: theme.accent, fontWeight: '700' }}>{LABEL[b.status] || b.status}</Text>
+              {!!b.bundleId && <Text style={{ color: theme.hint, fontSize: 12 }}>{b.bundleId.startsWith('WP-') ? 'Weekly pass' : 'Round trip'}</Text>}
             </View>
             <Text style={{ color: theme.foreground, marginTop: 4 }} numberOfLines={1}>{b.trip.from?.label} → {b.trip.to?.label}</Text>
             {b.pickup && <Text style={{ color: theme.hint }}>{t('tag.pickupAt', { defaultValue: 'Pickup' })}: {b.pickup.label}</Text>}
+            {b.paidByCompany && <Text style={{ color: theme.hint, fontSize: 12 }}>{t('tag.paidByCompany', { defaultValue: 'Paid by your company' })}</Text>}
+            {b.dropOff && b.dropOff.id && <Text style={{ color: theme.hint }}>{t('tag.getOffAt', { defaultValue: 'Get off at' })}: {b.dropOff.label}</Text>}
             <Text style={{ color: theme.hint }}>{b.trip.host?.firstName} {b.trip.host?.initial}. · {b.trip.vehicle?.colour} {b.trip.vehicle?.make} · <Text style={{ color: theme.foreground, fontWeight: '700' }}>{b.trip.vehicle?.plate}</Text></Text>
             <Text style={{ color: theme.hint }}>{money(b.total, b.currency)} · {b.reference}</Text>
             {['EN_ROUTE', 'IN_PROGRESS'].includes(b.trip.status) && ['HELD', 'BOARDED'].includes(b.status) && (

@@ -1,7 +1,7 @@
 // mobile/src/screens/TagAlong/FindRideScreen.js
 // Rider: choose from, to and a day; see trips heading that way with seats left and the price.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -23,6 +23,12 @@ export default function FindRideScreen({ navigation }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const seq = useRef(0);
+  const [alerted, setAlerted] = useState(false);
+  useEffect(() => { setAlerted(false); }, [from, to]);
+  const notifyMe = async () => {
+    try { await tagAPI.createAlert({ origin: from, destination: to }); setAlerted(true); }
+    catch (e) { Alert.alert(t('tag.title', { defaultValue: 'Tag along' }), e?.message || 'Could not save the alert.'); }
+  };
 
   const run = useCallback(() => {
     if (!from || !to) { setTrips(null); return; }
@@ -63,13 +69,19 @@ export default function FindRideScreen({ navigation }) {
         {!!error && <Text style={{ color: '#E05555' }}>{error}</Text>}
         {!from || !to ? <Text style={{ color: theme.hint, textAlign: 'center', marginTop: 24 }}>{t('tag.pickBoth', { defaultValue: 'Choose where you are and where you are going to see trips.' })}</Text> : null}
         {trips?.length === 0 && !loading && !error && <Text style={{ color: theme.hint, textAlign: 'center', marginTop: 24 }}>{t('tag.noTrips', { defaultValue: 'No trips match this day yet. Try another day.' })}</Text>}
+        {trips?.length === 0 && !loading && !error && (
+          alerted
+            ? <Text style={{ color: theme.accent, textAlign: 'center', marginTop: 14, fontWeight: '700' }}>{t('tag.alertSaved', { defaultValue: 'Saved. We will notify you when a route starts near this trip.' })}</Text>
+            : <TouchableOpacity onPress={notifyMe} style={{ alignSelf: 'center', marginTop: 14, borderWidth: 1, borderColor: theme.accent, borderRadius: 24, paddingHorizontal: 18, paddingVertical: 10 }}><Text style={{ color: theme.accent, fontWeight: '800' }}>{t('tag.notifyMe', { defaultValue: 'Notify me when a route starts here' })}</Text></TouchableOpacity>
+        )}
         {trips?.map((x) => (
-          <TouchableOpacity key={x.id} onPress={() => navigation.navigate('TagTrip', { id: x.id, nearestPickupId: x.nearestPickupId })} style={[s.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
+          <TouchableOpacity key={x.id} onPress={() => navigation.navigate('TagTrip', { id: x.id, nearestPickupId: x.nearestPickupId, matchStopId: x.matchStopId || undefined })} style={[s.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
             <View style={s.row}>
               <Text style={[s.time, { color: theme.foreground }]}>{timeText(x.departAt)}</Text>
               <Text style={[s.price, { color: theme.foreground }]}>{money(x.total, x.currency)}</Text>
             </View>
             <Text style={{ color: theme.foreground, marginTop: 4 }} numberOfLines={1}>{x.from.label} → {x.to.label}</Text>
+            {x.womenOnly && <Text style={{ color: '#C2418F', fontWeight: '800', fontSize: 12, marginTop: 4 }}>{t('tag.womenOnly', { defaultValue: 'WOMEN ONLY' })}</Text>}
             <View style={[s.row, { marginTop: 8 }]}>
               <Text style={{ color: theme.hint }}>{x.host?.firstName} {x.host?.initial}.{x.host?.rating ? ` · ★ ${x.host.rating.toFixed(1)}` : ''} · {x.vehicle?.colour} {x.vehicle?.make}</Text>
               <Text style={{ color: x.full ? '#E05555' : theme.accent, fontWeight: '700' }}>{x.full ? t('tag.full', { defaultValue: 'Full' }) : `${x.seatsLeft} ${t('tag.left', { defaultValue: 'left' })}`}</Text>

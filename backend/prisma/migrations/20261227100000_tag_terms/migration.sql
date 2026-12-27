@@ -1,5 +1,4 @@
 -- Tag Along: record that a person accepted a version of the rider or host terms.
--- npx prisma migrate resolve --applied 20261227100000_tag_terms
 CREATE TABLE IF NOT EXISTS "TagTermsAcceptance" (
   "id" TEXT NOT NULL DEFAULT (gen_random_uuid())::text,
   "userId" TEXT NOT NULL,

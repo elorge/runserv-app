@@ -95,5 +95,11 @@ const HOST = {
 };
 
 const ROLES = { RIDER, HOST };
-const get = (role) => ROLES[role] || null;
-module.exports = { VERSION, ROLES, get };
+// Nigeria's text (above) is written under Nigerian law. Another country needs its OWN text, written or reviewed by a lawyer there:
+// add it as COUNTRY.GH = { RIDER: {...}, HOST: {...} } (same shape as RIDER and HOST) and list the code in LEGAL_REVIEWED once a
+// lawyer in that country has approved it. Until a country has its text, Tag along stays switched off there.
+const COUNTRY = {};
+const LEGAL_REVIEWED = [];   // country codes whose text a local lawyer has approved. NG stays out until the Nigerian review is done.
+const get = (role, cc = 'NG') => (String(cc || 'NG').toUpperCase() === 'NG' ? ROLES[role] : COUNTRY[String(cc).toUpperCase()]?.[role]) || null;
+const hasTerms = (cc = 'NG') => !!get('RIDER', cc) && !!get('HOST', cc);
+module.exports = { VERSION, ROLES, COUNTRY, LEGAL_REVIEWED, get, hasTerms };

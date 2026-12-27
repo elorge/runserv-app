@@ -49,6 +49,7 @@ const DOC_URL_FIELDS = [
   'dispatchPermitUrl', 'operatorPermitUrl', 'riderCardUrl', 'guarantorLetterUrl', 'guarantorIdUrl',
   'fileUrl', // FleetPartnerDocument
   'idDocUrl', 'selfieUrl', 'licenceDocUrl', // TagHost (Tag Along host documents)
+  'womenSelfieUrl', 'womenIdUrl', // User (women-only trip verification)
 ];
 
 /** Identify a file by its first bytes — never by file name or the client-supplied MIME header. */

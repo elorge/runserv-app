@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../context/ThemeContext';
 import { tagAPI } from '../../services/api';
+import TagGrowthCards from './TagGrowthCards';
 
 export default function TagAlongHomeScreen({ navigation }) {
   const { theme } = useTheme();
@@ -43,6 +44,8 @@ export default function TagAlongHomeScreen({ navigation }) {
           <TouchableOpacity style={{ alignItems: 'center', paddingTop: 14 }} onPress={() => navigation.navigate('MyTagBookings')}><Text style={{ color: theme.accent, fontWeight: '700' }}>{t('tag.myBookings', { defaultValue: 'My bookings' })}</Text></TouchableOpacity>
         </View>
 
+        <TagGrowthCards cardStyle={card} navigation={navigation} />
+
         <View style={card}>
           <Text style={[s.h, { color: theme.foreground }]}>{t('tag.hostTitle', { defaultValue: 'Offer your seats' })}</Text>
           {host === undefined && <ActivityIndicator color={theme.accent} style={{ marginTop: 8 }} />}
@@ -58,6 +61,7 @@ export default function TagAlongHomeScreen({ navigation }) {
               <Text style={{ color: theme.hint, marginBottom: 12 }}>{t('tag.approved', { defaultValue: 'You are an approved host. Add the trip you make regularly and riders can book your empty seats.' })}</Text>
               <TouchableOpacity style={[s.btn, { backgroundColor: theme.accent }]} onPress={() => navigation.navigate('HostRoutes')}><Text style={s.btnTxt}>{t('tag.myRoutes', { defaultValue: 'My routes' })}</Text></TouchableOpacity>
               <TouchableOpacity style={[s.btn, { backgroundColor: theme.accent, marginTop: 10 }]} onPress={() => navigation.navigate('HostTrips')}><Text style={s.btnTxt}>{t('tag.myTrips', { defaultValue: 'Today\'s trips' })}</Text></TouchableOpacity>
+              <TouchableOpacity style={[s.btn, { backgroundColor: theme.accent, marginTop: 10 }]} onPress={() => navigation.navigate('HostEarnings')}><Text style={s.btnTxt}>{t('tag.earnings', { defaultValue: 'My earnings' })}</Text></TouchableOpacity>
             </>
           )}
           {status === 'REJECTED' && (

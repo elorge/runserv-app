@@ -1,0 +1,36 @@
+'use strict';
+// /api/admin/travel: staff side (mounted by admin.routes.js). Not behind the Travel switch, so staff can prepare events while it is dark.
+const express = require('express');
+const { param } = require('express-validator');
+const { authorize } = require('../middleware/auth.middleware');
+const ctl = require('../controllers/travel.controller');
+const router = express.Router();
+const staff = authorize('ADMIN', 'SUPER_ADMIN');
+const id = param('id').isString().isLength({ min: 8, max: 64 });
+const uploadService = require('../services/upload.service');
+router.post('/image', staff, ...uploadService.uploadTravelImage(), (req, res) => res.status(200).json({ success: true, data: { url: req.adImage.url } }));   // before /events/:id
+router.get('/events', staff, ctl.adminEvents);
+router.post('/events', staff, ctl.adminCreate);
+router.get('/events/:id', id, staff, ctl.adminEvent);
+router.patch('/events/:id', id, staff, ctl.adminUpdate);
+for (const a of ['submit', 'publish', 'unpublish', 'close', 'cancel', 'complete']) router.post(`/events/:id/${a}`, id, staff, ctl[`admin${a[0].toUpperCase()}${a.slice(1)}`]);
+router.get('/events/:id/attendees.csv', id, staff, ctl.adminAttendeesCsv);
+router.get('/bookings', staff, ctl.adminBookings);
+router.get('/bookings/:id', id, staff, ctl.adminBooking);
+router.post('/bookings/:id/refund', id, staff, ctl.adminRefund);
+router.post('/bookings/:id/attended', id, staff, ctl.adminAttended);
+router.post('/bookings/:id/no-show', id, staff, ctl.adminNoShow);
+router.get('/reconcile', staff, ctl.adminReconcile);
+router.get('/ideas', staff, ctl.adminIdeas);
+router.post('/ideas', staff, ctl.adminIdeaSave);
+router.put('/ideas/:id', id, staff, ctl.adminIdeaSave);
+router.get('/photos', staff, ctl.adminPhotos);
+router.post('/photos/:id/approve', id, staff, ctl.adminPhotoDecide('APPROVED'));
+router.post('/photos/:id/reject', id, staff, ctl.adminPhotoDecide('REJECTED'));
+router.get('/partners', staff, ctl.adminPartners);
+router.post('/partners', staff, ctl.adminPartnerCreate);
+router.get('/partners/:id', id, staff, ctl.adminPartner);
+router.patch('/partners/:id', id, staff, ctl.adminPartnerUpdate);
+router.post('/partners/:id/users', id, staff, ctl.adminPartnerAddUser);
+router.delete('/partners/:id/users/:userId', id, staff, ctl.adminPartnerRemoveUser);
+module.exports = router;

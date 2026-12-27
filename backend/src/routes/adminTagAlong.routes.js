@@ -19,6 +19,13 @@ router.post('/hosts/:id/reject', id, staff, controller.reject);
 router.post('/hosts/:id/suspend', id, staff, controller.suspend);
 router.post('/hosts/:id/reinstate', id, staff, controller.reinstate);
 
+const extras = require('../controllers/tagExtras.controller');
+router.get('/readiness/:country', staff, async (req, res) => { const r = await require('../services/tagAlong/tagCountry.service').readiness(req.params.country); res.json({ success: true, data: r }); });
+router.get('/women', staff, extras.adminWomenQueue);
+router.post('/women/:id/approve', id, staff, extras.adminWomenReview('approve'));
+router.post('/women/:id/reject', id, staff, extras.adminWomenReview('reject'));
+router.post('/women/:id/revoke', id, staff, extras.adminWomenReview('revoke'));
+
 router.get('/routes', staff, routeCtl.adminList);
 router.post('/routes/:id/approve', id, staff, routeCtl.approve);
 router.post('/routes/:id/reject', id, staff, routeCtl.reject);

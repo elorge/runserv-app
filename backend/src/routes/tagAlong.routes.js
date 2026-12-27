@@ -46,6 +46,17 @@ router.post('/trips/:id/sos', id, safetyCtl.sos);
 router.post('/trips/:id/report', id, safetyLimit, safetyCtl.report);
 router.get('/bookings/:id/cancel-quote', id, ctl.cancelQuote);
 router.post('/bookings/:id/cancel', id, cancelLimit, ctl.cancel);
+const extras = require('../controllers/tagExtras.controller');
+router.get('/trips/:id/bundle-options', id, extras.bundleOptions);
+router.get('/women', extras.womenStatus);
+router.post('/women/verify', extras.womenSubmit);
+router.get('/alerts', extras.alerts);
+router.post('/alerts', extras.createAlert);
+router.delete('/alerts/:id', id, extras.deleteAlert);
+router.get('/referral', extras.referral);
+router.post('/referral', extras.applyReferral);
+router.get('/routes/:id/link', id, extras.routeLink);
+router.post('/bundles', bookLimit, requireTxnPin, extras.bookBundle);
 router.get('/bookings/:id/track', id, require('../controllers/tagTripRun.controller').track);
 
 module.exports = router;

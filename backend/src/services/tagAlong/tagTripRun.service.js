@@ -45,7 +45,7 @@ const learnFromArrival = async (prisma, trip, waiting, now) => {
   } catch (_) { /* learning must never block an arrival */ }
 };
 
-const BOOKING_INCLUDE = { pickupPoint: true, commuter: { select: { id: true, firstName: true, lastName: true } } };
+const BOOKING_INCLUDE = { pickupPoint: true, stop: true, commuter: { select: { id: true, firstName: true, lastName: true } } };
 const TRIP_INCLUDE = { route: { include: { pickupPoints: true, vehicle: true } }, host: true };
 
 const loadHostTrip = async (prisma, user, tripId) => {
@@ -73,6 +73,7 @@ const hostTrips = async (prisma, user, { now = new Date() } = {}) => {
       from: ret ? r.destLabel : r.originLabel, to: ret ? r.originLabel : r.destLabel, payoutDueAt: t.payoutDueAt, payoutDoneAt: t.payoutDoneAt,
       riders: t.bookings.filter((b) => ['HELD', 'BOARDED', 'COMPLETED', 'NO_SHOW'].includes(b.status)).map((b) => ({
         bookingId: b.id, name: shortName(b.commuter), status: b.status, rated: b.ratingByHost ?? null, arrivedAt: b.arrivedAt, boardedAt: b.boardedAt,
+        dropOff: b.stop ? b.stop.label : (ret ? r.originLabel : r.destLabel),
         pickup: b.pickupPoint ? { id: b.pickupPoint.id, label: b.pickupPoint.label } : { id: null, label: ret ? r.destLabel : r.originLabel },
       })),
     };

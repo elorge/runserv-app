@@ -11,6 +11,9 @@ const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')) && !Number.isN
 const isTime = (s) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(s || ''));
 const minutes = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
 const validPoint = (lat, lng) => Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
+const MAX_STOPS = 3;
+const MIN_STOP_FRACTION = 0.3;
+const MAX_STOP_FRACTION = 0.95;
 const MAX_OPEN_ROUTES = 4;
 
 // ~5 km grid cell, so routes between the same two areas group together even when the typed place names differ.
@@ -72,12 +75,27 @@ const validateRouteInput = (input = {}, { maxSeats = 4, vehicleSeats = 4, today 
   if (!pickupPoints.length) errors.pickupPoints = 'Add at least one pickup point.';
   else if (pickupPoints.some((p) => p.label.length < 2 || !validPoint(p.lat, p.lng))) errors.pickupPoints = 'Each pickup point needs a name and a spot on the map.';
 
+  const raw = Array.isArray(input.stops) ? input.stops : [];
+  if (raw.length > MAX_STOPS) errors.stops = `You can add up to ${MAX_STOPS} stops.`;
+  const stops = raw.slice(0, MAX_STOPS).map((p, i) => ({ label: clean(p.label, 120), lat: Number(p.lat), lng: Number(p.lng), sortOrder: i, priceFraction: Math.round(Number(p.pricePercent ?? Number(p.priceFraction) * 100)) / 100 }));
+  if (!errors.stops && stops.length) {
+    const total = !errors.origin && !errors.destination ? haversineKm(origin, dest) : null;
+    for (const st of stops) {
+      if (st.label.length < 2 || !validPoint(st.lat, st.lng)) { errors.stops = 'Each stop needs a name and a spot on the map.'; break; }
+      if (!(st.priceFraction >= MIN_STOP_FRACTION && st.priceFraction <= MAX_STOP_FRACTION)) { errors.stops = `A stop's price must be ${Math.round(MIN_STOP_FRACTION * 100)}% to ${Math.round(MAX_STOP_FRACTION * 100)}% of the full seat price.`; break; }
+      if (total !== null && (haversineKm(origin, st) < 1 || haversineKm(dest, st) < 1 || haversineKm(origin, st) >= total)) { errors.stops = 'A stop must be between the start and the destination, not at either end.'; break; }
+    }
+    if (!errors.stops) stops.sort((a, b) => (total === null ? 0 : haversineKm(origin, a) - haversineKm(origin, b))).forEach((st, i) => { st.sortOrder = i; });
+    if (!errors.stops && stops.some((x, i) => i > 0 && x.priceFraction <= stops[i - 1].priceFraction)) errors.stops = 'Stops further along the route must cost more than the ones before them.';
+  }
+
   if (Object.keys(errors).length) return { ok: false, errors };
-  return { ok: true, errors: {}, value: { origin, destination: dest, daysOfWeek: days, outboundTime: input.outboundTime, returnTime: hasReturn ? input.returnTime : null, seats, seatPrice, returnSeatPrice, startsOn, endsOn, pickupPoints } };
+  return { ok: true, errors: {}, value: { origin, destination: dest, daysOfWeek: days, outboundTime: input.outboundTime, returnTime: hasReturn ? input.returnTime : null, seats, seatPrice, returnSeatPrice, startsOn, endsOn, pickupPoints, stops } };
 };
 
 const routeView = (r) => r && ({
-  id: r.id, status: r.status, countryCode: r.countryCode, currency: r.currency,
+  id: r.id, status: r.status, countryCode: r.countryCode, currency: r.currency, womenOnly: r.womenOnly === true,
+  stops: (r.stops || []).slice().sort((a, b) => a.sortOrder - b.sortOrder).map((x) => ({ id: x.id, label: x.label, lat: x.lat, lng: x.lng, pricePercent: Math.round(Number(x.priceFraction) * 100) })),
   origin: { label: r.originLabel, lat: r.originLat, lng: r.originLng }, destination: { label: r.destLabel, lat: r.destLat, lng: r.destLng },
   distanceKm: r.distanceKm, daysOfWeek: r.daysOfWeek, outboundTime: r.outboundTime, returnTime: r.returnTime, seats: r.seats,
   seatPrice: Number(r.seatPrice), returnSeatPrice: r.returnSeatPrice === null || r.returnSeatPrice === undefined ? null : Number(r.returnSeatPrice),
@@ -112,6 +130,11 @@ const createRoute = async (prisma, user, input, { settings = require('../country
   const country = user.countryCode || 'NG';
   const { values, currency } = await settings.getEffectiveSettings(country);
   await require('./tagTerms.service').requireAccepted(prisma, user.id, 'HOST', values);
+  const womenOnly = input.womenOnly === true;
+  if (womenOnly) {
+    if (values.tag_women_only_enabled !== true) throw err('Women-only routes are not available yet.', 409, 'TAG_WOMEN_OFF');
+    if (!(await require('./tagWomen.service').isVerified(prisma, user.id))) throw err('Only verified women can offer a women-only route. Verify yourself first.', 403, 'TAG_WOMEN_ONLY');
+  }
   const open = await prisma.tagRoute.count({ where: { hostId: host.id, status: { in: ['DRAFT', 'PENDING_REVIEW', 'ACTIVE', 'PAUSED'] } } });
   if (open >= MAX_OPEN_ROUTES) throw err(`You can have up to ${MAX_OPEN_ROUTES} routes open at a time. Close one first.`, 409, 'TAG_ROUTE_LIMIT');
 
@@ -132,28 +155,29 @@ const createRoute = async (prisma, user, input, { settings = require('../country
       hostId: host.id, vehicleId: vehicle.id, countryCode: country, currency,
       originLabel: v.origin.label, originLat: v.origin.lat, originLng: v.origin.lng,
       destLabel: v.destination.label, destLat: v.destination.lat, destLng: v.destination.lng,
-      corridorKey: corridorKey(v.origin, v.destination), distanceKm,
+      corridorKey: corridorKey(v.origin, v.destination), distanceKm, womenOnly,
       daysOfWeek: v.daysOfWeek, outboundTime: v.outboundTime, returnTime: v.returnTime, seats: v.seats,
       seatPrice: v.seatPrice, returnSeatPrice: v.returnSeatPrice, startsOn: new Date(v.startsOn), endsOn: v.endsOn ? new Date(v.endsOn) : null,
       status: auto ? 'ACTIVE' : 'PENDING_REVIEW', ...(auto && { reviewedAt: now, reviewNote: 'Approved automatically (trusted host).' }),
       pickupPoints: { create: v.pickupPoints },
+      ...(v.stops.length && { stops: { create: v.stops } }),
     },
-    include: { pickupPoints: true, vehicle: true },
+    include: { pickupPoints: true, stops: true, vehicle: true },
   });
-  if (route.status === 'ACTIVE') await gen.generateForRoute(prisma, route, { settings, now });
+  if (route.status === 'ACTIVE') { await gen.generateForRoute(prisma, route, { settings, now }); await require('./tagAlert.service').notifyForRoute(prisma, route, { settings, now }); }
   return routeView(route);
 };
 
 const myRoutes = async (prisma, userId) => {
   const host = await prisma.tagHost.findUnique({ where: { userId } });
   if (!host) return [];
-  const rows = await prisma.tagRoute.findMany({ where: { hostId: host.id, status: { not: 'CLOSED' } }, orderBy: { createdAt: 'desc' }, include: { pickupPoints: true, vehicle: true } });
+  const rows = await prisma.tagRoute.findMany({ where: { hostId: host.id, status: { not: 'CLOSED' } }, orderBy: { createdAt: 'desc' }, include: { pickupPoints: true, stops: true, vehicle: true } });
   return rows.map(routeView);
 };
 
 const ownRoute = async (prisma, userId, routeId) => {
   const host = await prisma.tagHost.findUnique({ where: { userId } });
-  const route = host ? await prisma.tagRoute.findUnique({ where: { id: routeId }, include: { pickupPoints: true, vehicle: true } }) : null;
+  const route = host ? await prisma.tagRoute.findUnique({ where: { id: routeId }, include: { pickupPoints: true, stops: true, vehicle: true } }) : null;
   if (!route || route.hostId !== host.id) throw err('Route not found.', 404, 'TAG_NOT_FOUND');
   return route;
 };
@@ -170,8 +194,9 @@ const updateRoute = async (prisma, user, routeId, patch, { settings = require('.
     seatPrice: Number(route.seatPrice), returnSeatPrice: route.returnSeatPrice === null ? null : Number(route.returnSeatPrice),
     startsOn: route.startsOn.toISOString().slice(0, 10), endsOn: route.endsOn ? route.endsOn.toISOString().slice(0, 10) : null,
     pickupPoints: route.pickupPoints,
+    stops: (route.stops || []).map((x) => ({ label: x.label, lat: x.lat, lng: x.lng, pricePercent: Math.round(Number(x.priceFraction) * 100) })),
   };
-  for (const k of ['daysOfWeek', 'outboundTime', 'returnTime', 'seats', 'seatPrice', 'returnSeatPrice', 'endsOn', 'pickupPoints']) if (patch[k] !== undefined) merged[k] = patch[k];
+  for (const k of ['daysOfWeek', 'outboundTime', 'returnTime', 'seats', 'seatPrice', 'returnSeatPrice', 'endsOn', 'pickupPoints', 'stops']) if (patch[k] !== undefined) merged[k] = patch[k];
   const check = validateRouteInput(merged, { maxSeats: Number(values.tag_max_seats_per_car), vehicleSeats: vehicle.seatsOffered, today: now.toISOString().slice(0, 10), isEdit: true });
   if (!check.ok) throw err('Please check the highlighted details.', 422, 'TAG_ROUTE_INVALID', { fields: check.errors });
   const v = check.value;
@@ -187,7 +212,17 @@ const updateRoute = async (prisma, user, routeId, patch, { settings = require('.
     ...(route.status === 'REJECTED' && { status: 'PENDING_REVIEW', reviewNote: null }),
   };
   if (patch.pickupPoints !== undefined) { await prisma.tagPickupPoint.deleteMany({ where: { routeId } }); data.pickupPoints = { create: v.pickupPoints }; }
-  const updated = await prisma.tagRoute.update({ where: { id: routeId }, data, include: { pickupPoints: true, vehicle: true } });
+  if (patch.stops !== undefined) {
+    const key = (x) => JSON.stringify([x.label, Math.round(x.lat * 1e5), Math.round(x.lng * 1e5), Math.round(Number(x.priceFraction) * 100)]);
+    const same = JSON.stringify((route.stops || []).slice().sort((a, b) => a.sortOrder - b.sortOrder).map(key)) === JSON.stringify(v.stops.map(key));
+    if (!same) {
+      const used = await prisma.tagBooking.count({ where: { stopId: { not: null }, stop: { routeId }, status: { in: ['HELD', 'BOARDED'] } } });
+      if (used > 0) throw err('Riders have booked a drop-off stop on this route, so the stops cannot change until those trips are done.', 409, 'TAG_STOPS_BOOKED');
+      await prisma.tagStop.deleteMany({ where: { routeId } });
+      if (v.stops.length) data.stops = { create: v.stops };
+    }
+  }
+  const updated = await prisma.tagRoute.update({ where: { id: routeId }, data, include: { pickupPoints: true, stops: true, vehicle: true } });
   // Trips nobody has booked follow the new terms; booked trips keep what people paid for.
   await gen.pruneFutureTrips(prisma, routeId, now);
   if (updated.status === 'ACTIVE') await gen.generateForRoute(prisma, updated, { settings, now });
@@ -235,7 +270,7 @@ const review = async (prisma, { routeId, action, admin, note, notify, audit, set
   if (action === 'approve' && route.host.status !== 'APPROVED') throw err('The host is not approved.', 409, 'TAG_BAD_STATE');
   const r = await prisma.tagRoute.updateMany({ where: { id: routeId, status: 'PENDING_REVIEW' }, data: { status: d.to, reviewNote: text || null, reviewedBy: admin.id, reviewedAt: now } });
   if (r.count !== 1) throw err('Another reviewer just decided this route.', 409, 'TAG_BAD_STATE');
-  if (action === 'approve') await gen.generateForRoute(prisma, { ...route, status: 'ACTIVE' }, { settings, now });
+  if (action === 'approve') { await gen.generateForRoute(prisma, { ...route, status: 'ACTIVE' }, { settings, now }); await require('./tagAlert.service').notifyForRoute(prisma, { ...route, status: 'ACTIVE' }, { settings, now, ...(notify && { notify }) }); }
   if (audit) await audit({ userId: admin.id, action: `tag_route_${action}`, entityType: 'tagRoute', entityId: routeId, details: { note: text || null } });
   if (notify) await notify({ userId: route.host.userId, title: d.title, message: d.msg(route, text), type: 'TAG_ROUTE', data: { routeId, status: d.to } }).catch(() => {});
   return { id: routeId, status: d.to };
@@ -255,4 +290,4 @@ const setOverrides = async (prisma, { routeId, admin, body, audit, settings = re
   return { id: routeId, ...data, ...reset };
 };
 
-module.exports = { validateRouteInput, createRoute, updateRoute, myRoutes, hostChange, changeStatus, review, setOverrides, quoteBand, routeView, corridorKey, haversineKm, roadDistanceKm, MAX_OPEN_ROUTES };
+module.exports = { MAX_STOPS, validateRouteInput, createRoute, updateRoute, myRoutes, hostChange, changeStatus, review, setOverrides, quoteBand, routeView, corridorKey, haversineKm, roadDistanceKm, MAX_OPEN_ROUTES };

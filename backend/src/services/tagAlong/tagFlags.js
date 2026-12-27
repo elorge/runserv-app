@@ -10,7 +10,7 @@ const isEnabled = async (countryCode, { settings } = {}) => {
   try {
     const svc = settings || require('../countrySettings.service');
     const { values } = await svc.getEffectiveSettings(countryCode || 'NG');
-    return values.tag_enabled === true;
+    return values.tag_enabled === true && require('../../content/tagTerms').hasTerms(countryCode || 'NG');
   } catch { return false; }
 };
 

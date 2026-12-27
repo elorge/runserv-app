@@ -37,6 +37,8 @@ export interface TagReportRow {
   reporter: TagReportPerson | null; against: TagReportPerson | null;
   trip: null | { id: string; departAt: string; status: string; from?: string; to?: string; hostId: string; host: string | null };
 }
+export interface TagReadiness { countryCode: string; currency: string; ready: boolean; blocking: number; warnings: number; checks: { key: string; label: string; status: 'ok' | 'warn' | 'missing'; detail: string }[]; manual: string[] }
+export interface TagWomenRow { userId: string; name: string; phone: string | null; countryCode: string; status: 'PENDING' | 'VERIFIED' | 'REJECTED'; verifiedAt: string | null; note: string | null }
 export interface TagReportList { total: number; pages: number; reports: TagReportRow[] }
 
 export interface TagStuckItem { tripId: string; kind: 'RUNNING_TOO_LONG' | 'NO_LOCATION' | 'PAYOUT_OVERDUE'; detail: string; route: string; departAt: string; host?: string | null; hostPhone?: string | null; lastLocationAt?: string | null }
@@ -60,6 +62,9 @@ export const tagAdminAPI = {
   reconcile: () => d<TagReconcileResult>(api.post('/tag/reconcile')),
   forceClose: (id: string, reason: string) => d<any>(api.post(`/tag/trips/${id}/force-close`, { reason })),
   reports: (params: { status?: 'OPEN' | 'RESOLVED' | 'ALL'; page?: number }) => d<TagReportList>(api.get('/tag/reports', { params })),
+  readiness: (country: string) => d<TagReadiness>(api.get(`/tag/readiness/${encodeURIComponent(country)}`)),
+  womenQueue: (params: { status?: 'PENDING' | 'VERIFIED' | 'REJECTED'; page?: number }) => d<{ requests: TagWomenRow[]; page: number }>(api.get('/tag/women', { params })),
+  womenReview: (userId: string, action: 'approve' | 'reject' | 'revoke', note?: string) => d<any>(api.post(`/tag/women/${userId}/${action}`, { note })),
   resolveReport: (id: string, body: { resolution: string; suspendHost?: boolean }) => d<any>(api.post(`/tag/reports/${id}/resolve`, body)),
   cancelTrip: (id: string, reason: string, strike = false) => d<any>(api.post(`/tag/trips/${id}/cancel`, { reason, strike })),
   refundBooking: (id: string, body: { reason: string; amount?: number }) => d<any>(api.post(`/tag/bookings/${id}/refund`, body)),

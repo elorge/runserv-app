@@ -29,7 +29,11 @@ export default function CreateRouteScreen({ navigation, route: nav }) {
   const [price, setPrice] = useState(editing ? String(editing.seatPrice) : '');
   const [backPrice, setBackPrice] = useState(editing?.returnSeatPrice ? String(editing.returnSeatPrice) : '');
   const [points, setPoints] = useState(editing ? editing.pickupPoints.map((p) => ({ label: p.label, lat: p.lat, lng: p.lng, offsetMinutes: p.offsetMinutes })) : []);
+  const [stops, setStops] = useState(editing ? (editing.stops || []).map((x) => ({ label: x.label, lat: x.lat, lng: x.lng, pricePercent: String(x.pricePercent) })) : []);
   const [picker, setPicker] = useState(null);       // 'origin' | 'dest' | 'point'
+  const [women, setWomen] = useState(null);
+  const [womenOnly, setWomenOnly] = useState(false);
+  React.useEffect(() => { if (!editing) tagAPI.women().then((r) => setWomen(r?.data || null)).catch(() => {}); }, [editing]);
   const [band, setBand] = useState(null);           // { distanceKm, currency, band:{min,max}, feePercent, maxSeats }
   const [fields, setFields] = useState({});
   const [saving, setSaving] = useState(false);
@@ -50,6 +54,7 @@ export default function CreateRouteScreen({ navigation, route: nav }) {
     const p = { label: sel.description, lat: sel.lat, lng: sel.lng };
     if (picker === 'origin') { setOrigin(p); if (!points.length) setPoints([{ ...p, offsetMinutes: 0 }]); }
     else if (picker === 'dest') setDest(p);
+    else if (picker === 'stop') setStops((a) => (a.length < 3 ? [...a, { ...p, pricePercent: '60' }] : a));
     else if (picker === 'point') setPoints((a) => (a.length < MAX_POINTS ? [...a, { ...p, offsetMinutes: 0 }] : a));
     setPicker(null);
   };
@@ -59,6 +64,8 @@ export default function CreateRouteScreen({ navigation, route: nav }) {
       origin, destination: dest, daysOfWeek: days, outboundTime: out.trim(), returnTime: back.trim() || null, seats: Number(seats),
       seatPrice: priceNum, returnSeatPrice: back.trim() && backPrice ? Number(backPrice) : undefined,
       pickupPoints: points.map((p) => ({ ...p, offsetMinutes: Number(p.offsetMinutes) || 0 })),
+      stops: stops.map((x) => ({ ...x, pricePercent: Number(x.pricePercent) || 0 })),
+      ...(!editing && womenOnly && { womenOnly: true }),
     };
     const local = {};
     if (!origin) local.origin = 'Choose your starting point.';
@@ -126,6 +133,12 @@ export default function CreateRouteScreen({ navigation, route: nav }) {
           <View style={{ flex: 1 }}><Field label={t('tag.back', { defaultValue: 'Coming back (optional)' })} error={fields.returnTime}><TextInput style={input} value={back} onChangeText={setBack} placeholder="18:00" placeholderTextColor={theme.hint} keyboardType="numbers-and-punctuation" maxLength={5} /></Field></View>
         </View>
 
+        {!editing && women?.enabled && women.status === 'VERIFIED' && (
+          <TouchableOpacity onPress={() => setWomenOnly((v) => !v)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 }}>
+            <Ionicons name={womenOnly ? 'checkbox' : 'square-outline'} size={22} color={womenOnly ? theme.accent : theme.hint} />
+            <Text style={{ flex: 1, color: theme.foreground }}>{t('tag.womenOnlyRoute', { defaultValue: 'Women riders only. Only verified women can see and book this route.' })}</Text>
+          </TouchableOpacity>
+        )}
         <Field label={t('tag.seatsOffered', { defaultValue: 'Seats you offer' })} error={fields.seats}>
           <TextInput style={input} value={seats} onChangeText={setSeats} keyboardType="number-pad" maxLength={1} />
         </Field>
@@ -160,13 +173,31 @@ export default function CreateRouteScreen({ navigation, route: nav }) {
           )}
         </Field>
 
+        <Field label={t('tag.stops', { defaultValue: 'Drop-off stops (optional)' })} error={fields.stops}>
+          <Text style={{ color: theme.hint, fontSize: 12, marginBottom: 6 }}>{t('tag.stopsHelp', { defaultValue: 'Places along the way where a rider can get off for a part of the price. Stops further along must cost more. Outward trips only.' })}</Text>
+          {stops.map((p, i) => (
+            <View key={`${p.lat}-${p.lng}-${i}`} style={[s.point, { borderColor: theme.border, backgroundColor: theme.card }]}>
+              <Text style={{ flex: 1, color: theme.foreground }} numberOfLines={2}>{p.label}</Text>
+              <TextInput style={[s.mins, { borderColor: theme.border, color: theme.foreground }]} value={String(p.pricePercent ?? '')} keyboardType="number-pad" maxLength={2}
+                onChangeText={(v) => setStops((a) => a.map((x, j) => (j === i ? { ...x, pricePercent: v.replace(/\D/g, '') } : x)))} />
+              <Text style={{ color: theme.hint, fontSize: 11, marginHorizontal: 4 }}>{t('tag.pctOfPrice', { defaultValue: '% of price' })}</Text>
+              <TouchableOpacity onPress={() => setStops((a) => a.filter((_, j) => j !== i))} hitSlop={10}><Ionicons name="close-circle" size={20} color="#E05555" /></TouchableOpacity>
+            </View>
+          ))}
+          {stops.length < 3 && (
+            <TouchableOpacity onPress={() => setPicker('stop')} style={[s.add, { borderColor: theme.accent }]}>
+              <Ionicons name="add" size={18} color={theme.accent} /><Text style={{ color: theme.accent, fontWeight: '700' }}>{t('tag.addStop', { defaultValue: 'Add a drop-off stop' })}</Text>
+            </TouchableOpacity>
+          )}
+        </Field>
+
         <TouchableOpacity disabled={saving} onPress={submit} style={[s.btn, { backgroundColor: theme.accent, opacity: saving ? 0.7 : 1 }]}>
           {saving ? <ActivityIndicator color="#fff" /> : <Text style={s.btnTxt}>{editing ? t('tag.save', { defaultValue: 'Save changes' }) : t('tag.sendReview', { defaultValue: 'Send for review' })}</Text>}
         </TouchableOpacity>
         <Text style={{ color: theme.hint, fontSize: 12, textAlign: 'center', marginTop: 10 }}>{t('tag.reviewNote', { defaultValue: 'Runserv checks every route before riders can see it. Prices must stay inside the allowed range.' })}</Text>
       </ScrollView>
 
-      <LocationPickerSheet visible={picker !== null} type={picker === 'dest' ? 'dropoff' : 'pickup'} onClose={() => setPicker(null)} onSelect={pick} pickupCoords={origin ? { latitude: origin.lat, longitude: origin.lng } : null} theme={theme} />
+      <LocationPickerSheet visible={picker !== null} type={picker === 'dest' || picker === 'stop' ? 'dropoff' : 'pickup'} onClose={() => setPicker(null)} onSelect={pick} pickupCoords={origin ? { latitude: origin.lat, longitude: origin.lng } : null} theme={theme} />
     </KeyboardAvoidingView>
   );
 }

@@ -97,3 +97,55 @@ No migration. See also `docs/TAG_ALONG_PILOT_RUNBOOK.md` (go/no-go list, dry-run
 - **Route closed or host suspended with riders booked.** `tagCancel.cancelRouteTrips` / `cancelHostFutureTrips` cancel future trips that have held bookings and refund riders in full. Closing a route always does it (host closing own route with riders = a strike; staff closing = no strike). Pausing leaves booked trips running unless staff tick "Also cancel trips that already have riders" in the admin Pause dialog. Host suspension (staff, report, low rating, strike limit) cancels the host's future booked trips, no strike.
 - **Lost contact.** `tagWatch.autoRecover` runs every minute. Quiet for `tag_lost_contact_warn_minutes` (30): host and riders are told once per hour. Quiet for `tag_lost_contact_close_minutes` (90, 0 = never): trip is force-closed, waiting riders refunded, boarded riders completed, host payout delayed 4x.
 - **Terms.** `src/content/tagTerms.js` (versioned text), `TagTermsAcceptance` table (migration `20261227100000_tag_terms`), `GET /api/tag/terms?role=`, `POST /api/tag/terms/accept`. Booking needs RIDER acceptance; host application, route creation and starting a trip need HOST acceptance (error `TAG_TERMS_REQUIRED`, the app opens `TagTermsScreen`). Setting `tag_terms_required` (default on). Draft text and lawyer questions: `docs/TAG_ALONG_LEGAL_DRAFT.md`.
+
+## Slice 9: round trips, weekly pass, host earnings (Release 2/3)
+
+- `tagBooking.service` is split into `prepareLeg` (validate and price, no writes), `commitLeg` (inside a transaction) and `afterBooked` (notifications). `book` uses them, so single and bundle bookings share one set of rules.
+- `tagBundle.service`: `POST /api/tag/bundles {kind: ROUND_TRIP|WEEKLY_PASS, tripIds, pickups}` books every leg in ONE transaction (all or nothing). `GET /api/tag/trips/:id/bundle-options` previews what the rider could save.
+- The saving comes only out of the Runserv service fee (capped at the fee), so the host always receives the full seat price. Cancelling one leg later follows the normal cancellation rules; the saving is not clawed back.
+- Settings: `tag_bundles_enabled`, `tag_round_trip_discount_percent` (10), `tag_weekly_pass_discount_percent` (12), `tag_weekly_pass_min_trips` (3). A round trip is the outward and return trip on the same day; a weekly pass is 3 to 10 trips on one route inside 7 days. Bookings carry `bundleId` (`RT-` or `WP-`).
+- `tagEarnings.service`: `GET /api/tag/host/earnings?days=` gives paid, waiting for payout, booked-not-driven, 8 weekly totals and recent trips. Mobile: `HostEarningsScreen`, linked from the Tag along home.
+- No new migration: `bundleId` already existed on `TagBooking`.
+- Tests: `tagBundle.test.js`, `tagEarnings.test.js`.
+
+## Slice 10: Notify me, route share pages, referral credit (Release 2)
+
+Migration `20261228100000_tag_alerts_referrals` (idempotent): `TagRouteAlert`, `TagRouteAlertHit`, `TagReferral`.
+
+- **Notify me** (`tagAlert.service`): `GET/POST /api/tag/alerts`, `DELETE /api/tag/alerts/:id`. Up to 5 per rider; near-duplicates are merged. When a route goes live (staff approval or trusted-host auto-approval) every alert whose start AND end are within `tag_alert_radius_km` (5) is notified once (`TagRouteAlertHit` unique on alert+route). Notification failures never block approval. Setting `tag_alerts_enabled`.
+- **Route share page**: public `GET /api/tag/share/route/:id` (HTML with Open Graph and Twitter tags; only ACTIVE routes; shows places, days, times, seat price; no driver name, plate or phone). `GET /api/tag/routes/:id/link` gives the app the URL and a ready message. Share buttons: host's route list and the rider's trip screen. The preview image is `website/assets/tag-along-share.png` (upload it with the website). Env `PUBLIC_SITE_URL` (default https://runserv.org) sets the Open-in-app link.
+- **Referral credit** (`tagReferral.service`): the code is the person's Runserv ID. `GET/POST /api/tag/referral`. Rules: phone verified, not your own code, one code per person, only before the first Tag trip, no swapping codes with the person who invited you. After the new rider's first booking is PAID OUT (`releaseTrip`), both get the credit in the wallet, counter account `PLATFORM:TAG_MARKETING`, paid once (the PENDING row is claimed in the same transaction). Settings: `tag_referral_enabled` (default OFF), `tag_referral_credit_amount` (500), `tag_referral_monthly_cap` (10 per referrer per 30 days). Watch the `PLATFORM:TAG_MARKETING` ledger account: it is Runserv's cost.
+- Mobile: "Notify me" on an empty search, "My route alerts" and "Invite a friend" cards on the Tag along home (`TagGrowthCards`).
+- Tests: `tagGrowth.test.js`.
+
+## Slice 11: women-only trips (Release 3)
+
+Migration `20261229100000_tag_women_only` (idempotent): `User.womenStatus/womenSelfieUrl/womenVerifiedAt/womenReviewNote/womenReviewedBy`, `TagRoute.womenOnly`.
+
+- **Proof, not a tick-box.** A woman takes a selfie in the app (front camera, stored privately in `runserv/tag/selfies`, never shown to riders or drivers). Staff open it from admin > Tag Along women (audited private-document access, source `TAG_WOMEN`) and approve or decline with a reason. Only `VERIFIED` women can see, book or offer women-only routes. Declined women can send a new selfie. Men have no gender field: nothing is collected from them.
+- A selfie review can only show what a face shows. It is a deterrent plus a removable badge, not proof of identity. Staff can remove the badge at any time (for example after a report); that closes her women-only routes (booked riders refunded) and refunds her booked women-only seats.
+- Rules in code: `prepareLeg` blocks booking with `TAG_WOMEN_ONLY` (so bundles are covered too); search hides women-only trips from unverified users; trip detail is 403 for them; a host can create a women-only route only when verified; women-only routes are never shown on the public share page; route alerts for them go only to verified women. The setting `tag_women_only_enabled` is OFF by default: turn it on only when someone reviews the queue daily.
+- Endpoints: `GET /api/tag/women`, `POST /api/tag/women/verify {selfieUrl}`; staff `GET /api/admin/tag/women?status=`, `POST /api/admin/tag/women/:userId/(approve|reject|revoke)`.
+- Mobile: `WomenVerifyScreen`, card on the Tag along home, "Women riders only" checkbox on a new route (verified hosts), WOMEN ONLY badge on search and trip screens.
+- Tests: `tagWomen.test.js`.
+
+## Slice 12: stops along the route, ID for women-only (Release 3)
+
+Migrations: `20261229110000_tag_women_id` (`User.womenIdUrl`) and `20261230100000_tag_stops` (`TagStop`, `TagBooking.stopId`). Both idempotent.
+
+- **Women-only now needs a photo ID too.** A woman sends a selfie AND a photo ID showing her face (folder `runserv/tag/ids`). Staff open both from admin > Tag Along women (source `TAG_WOMEN`, fields `womenSelfieUrl` and `womenIdUrl`) and approve only if the ID shows a woman and the face matches. Error `TAG_WOMEN_ID` if the ID is missing. Women who sent only a selfie before this change are still PENDING and will need to resend.
+- **Drop-off stops.** A host adds up to 3 stops between the start and the end (not within 1 km of either end, in order along the route). Each stop costs 30% to 95% of the full seat price, rising along the route. The rider picks where to get off when booking; seat price = round(full price x fraction), the Runserv fee is worked out on that part price, and the host is paid that part price. The seat is held for the whole trip. Stops are on outward trips only (return trips have none). Search matches a rider whose destination is near a stop and shows the part price (`matchStopId`). Booking takes `stopId`; unknown stop gives `TAG_BAD_STOP`.
+- Stops cannot be changed while riders hold a booking on a stop (`TAG_STOPS_BOOKED`). Late-cancel and no-show fees follow the part price. Round trips and weekly passes always use the full price to the destination.
+- The host's trip screen shows where each rider gets off.
+- Tests: `tagStops.test.js`, `tagWomen.test.js` (ID rule).
+
+## Slice 13: company accounts, fleet drivers, new countries (Release 3)
+
+Migration `20261231100000_tag_company_pay` (idempotent): `TagBooking.companyId`, `TagBooking.corporateTripId`.
+
+- **Company-paid seats.** A rider who is an ACTIVE member of a company sees the usual "Who pays" choice on the trip screen (`PayerSelector`, `serviceType TAG`). The company's own rules run through `corporate.evaluateBooking` (membership, suspended company, overdue invoice, weekend policy, business hours, purpose, per-trip cap, personal allowance, department budget, manager approval). Tag seats are paid from the company's Runserv WALLET only: PREPAID or HYBRID with enough wallet, never on credit (`TAG_COMPANY_FUNDS`). Money moves company wallet (`COMPANY_WALLET:<id>`) to the trip escrow with a balanced ledger entry; a `CorporateTrip` (serviceType `TAG`, commission 0) is created so the seat counts toward allowances and appears in the company's trip list; an `OrgWalletTx` TRIP_CHARGE is written. Refunds (cancel, no-show remainder, trip cancelled) go back to the COMPANY wallet (`tagCompany.refund`, safe to repeat) and reduce or cancel the company trip. The trip is marked completed when the seat is paid out. Round trips and weekly passes are paid by the rider's own wallet only.
+- Not done on purpose: credit/invoice billing for Tag seats (needs invoice-line support) and the manager-approval request screen inside Tag along (the error message tells the rider to pay herself or ask the manager).
+- **Fleet drivers.** A driver with an ACTIVE assignment to an ACTIVE fleet is paid through the fleet, as with fleet rides: host payouts, no-show shares and late-cancel shares are credited to the FLEET OWNER's wallet (`payoutUserFor`) and the fleet settles with its driver. The payout notification goes to the fleet owner. Tag trips are not yet listed inside the fleet portal's trip screens or its commission settlement; the credits show in the owner's wallet history. Say so to fleets before onboarding them.
+- **More countries.** Terms are per country: `content/tagTerms.js` keeps the Nigerian text and an empty `COUNTRY` map. A country without its own text cannot have Tag along on at all (`tagFlags.isEnabled` checks `hasTerms`). `LEGAL_REVIEWED` lists countries whose text a local lawyer approved. Admin > Tag Along countries (`GET /api/admin/tag/readiness/:country`) shows a checklist: terms, currency, reviewed prices, UTC offset, emergency number, staff SOS line, routing, the two switches, and the manual items only you can confirm.
+- Adding a country: (1) add its currency and country row as for rides; (2) in Settings choose the country and set UTC offset, `tag_emergency_number`, `tag_sos_phone`, the seat price limits; (3) have a local lawyer write the terms, add them under `COUNTRY.<CC>` and list the code in `LEGAL_REVIEWED`; (4) check the readiness page until nothing is red; (5) do a five-person dry run; (6) switch `tag_enabled` on for that country last.
+- Tests: `tagCompany.test.js`, `tagCountry.test.js`.
