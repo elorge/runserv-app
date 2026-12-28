@@ -121,6 +121,51 @@ footer{padding:48px 0 36px;background:var(--soft);border-top:1px solid var(--lin
 .rv{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}.rv.in{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}}
 @media(max-width:860px){#download .dl{grid-template-columns:1fr;padding:40px 24px}#download{border-radius:24px;margin:0 12px}footer .fg{grid-template-columns:1fr}.stage{margin-top:12px}.hero{padding:56px 0 72px}section{padding:64px 0}}
+
+/* ===== Home overhaul: phone showcase + feature bento ===== */
+.hero .wrap{grid-template-columns:1.05fr .95fr}
+.fpills{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}.fpills button{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.08);color:#fff;border-radius:99px;padding:8px 15px 8px 10px;font:600 14px inherit;font-family:inherit;cursor:pointer;transition:background .2s,transform .2s}.fpills button i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;background:rgba(255,255,255,.16)}.fpills button[aria-pressed=true]{background:#fff;color:#00265a;border-color:#fff}.fpills button[aria-pressed=true] i{background:linear-gradient(135deg,var(--accent),var(--brand));color:#fff}.fpills button:hover{transform:translateY(-2px)}
+.dev{position:relative;display:grid;place-items:center;min-height:620px}
+.dev:before{content:"";position:absolute;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(0,176,240,.5),transparent 65%);filter:blur(10px);animation:breathe 6s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.12);opacity:.8}}
+.phone{position:relative;width:292px;height:600px;border-radius:44px;background:#06101f;padding:11px;box-shadow:0 50px 110px rgba(0,0,0,.55),0 0 0 2px #1d3558,inset 0 0 0 2px #0b1b33;transform:rotate(-3deg);transition:transform .4s}
+.phone:hover{transform:rotate(0)}
+.phone:before{content:"";position:absolute;top:18px;left:50%;width:84px;height:22px;border-radius:12px;background:#02060d;transform:translateX(-50%);z-index:5}
+.scr{position:relative;height:100%;border-radius:34px;overflow:hidden;background:#f4f8ff;color:#04122b}
+.sl{position:absolute;inset:0;padding:44px 16px 16px;opacity:0;transform:translateX(26px) scale(.98);transition:opacity .55s,transform .55s;pointer-events:none;display:flex;flex-direction:column;gap:10px}
+.sl.on{opacity:1;transform:none}
+.sl h4{margin:0;font-size:19px;letter-spacing:-.03em}.sl small{color:#5b6b88;font-size:11.5px}
+.mp{position:relative;height:170px;border-radius:20px;overflow:hidden;background:linear-gradient(160deg,#cfe6ff,#e9f3ff)}.mp svg{position:absolute;inset:0;width:100%;height:100%}
+.vr{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid #e1e9f6;border-radius:14px;padding:8px 10px;font-size:13px}.vr.on{border-color:#0092f5;background:#eaf5ff}.vr img{width:34px;height:34px;object-fit:contain}.vr b{flex:1}.vr em{font-style:normal;font-weight:800}
+.cta-m{margin-top:auto;background:linear-gradient(135deg,#00a6f0,#0070e0);color:#fff;border-radius:14px;padding:13px;text-align:center;font-weight:800;font-size:14px}
+.tl{display:grid;gap:12px;margin:6px 0}.tl div{position:relative;padding-left:26px;font-size:13px}.tl div:before{content:"";position:absolute;left:4px;top:3px;width:12px;height:12px;border-radius:50%;background:#cfe0f6}.tl div.d:before{background:#2fbf7a}.tl div.n:before{background:#0092f5;box-shadow:0 0 0 5px rgba(0,146,245,.2)}.tl div:after{content:"";position:absolute;left:9px;top:17px;bottom:-14px;width:2px;background:#dbe6f6}.tl div:last-child:after{display:none}
+.code{display:flex;gap:6px;justify-content:center;margin:2px 0}.code span{width:36px;height:44px;border-radius:10px;background:#fff;border:1.5px solid #cfe0f6;display:grid;place-items:center;font-weight:900;font-size:22px}
+.tc{background:#fff;border:1px solid #e1e9f6;border-radius:18px;padding:12px;display:grid;gap:6px;box-shadow:0 6px 18px rgba(0,60,140,.08)}.tc b{font-size:15px}.tc .r{display:flex;justify-content:space-between;font-size:12.5px;color:#5b6b88}.tc .r b{color:#04122b}
+.held{display:flex;gap:8px;align-items:center;background:#e9fbf2;color:#0b7a4b;border-radius:12px;padding:8px 10px;font-size:12px;font-weight:700}
+.cover{height:128px;border-radius:18px;background:linear-gradient(135deg,#6a2ba8,#0092f5);position:relative;overflow:hidden}.cover:before{content:"";position:absolute;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.18);right:-30px;top:-40px}.cover:after{content:"";position:absolute;left:0;right:0;bottom:0;height:60px;background:linear-gradient(transparent,rgba(0,0,0,.4))}.cover span{position:absolute;left:12px;bottom:10px;color:#fff;font-weight:800;font-size:16px;z-index:2}
+.pb{height:8px;border-radius:5px;background:#e1e9f6;overflow:hidden}.pb i{display:block;height:100%;width:72%;background:linear-gradient(90deg,#00a6f0,#0070e0);border-radius:5px}
+.wal{background:linear-gradient(135deg,#01152b,#0a4f8f);color:#fff;border-radius:18px;padding:14px}.wal small{color:#9fc6f5}.wal b{display:block;font-size:26px;letter-spacing:-.03em}
+.fl{position:absolute;z-index:6;background:#fff;color:#04122b;border-radius:14px;padding:9px 13px;font-size:12.5px;font-weight:700;box-shadow:0 16px 40px rgba(0,0,0,.35);display:flex;align-items:center;gap:8px;animation:flt 5s ease-in-out infinite}
+.fl i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13px;background:#e9fbf2}
+.fl.a{left:-4px;top:110px}.fl.b{right:-6px;top:250px;animation-delay:-1.6s}.fl.c{left:6px;bottom:96px;animation-delay:-3s}
+@keyframes flt{50%{transform:translateY(-10px)}}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.hero h1{font-size:clamp(36px,11vw,52px)}.phone{transform:none}.dev{min-height:560px;margin-top:20px}.fl.a{left:-10px}.fl.b{right:-10px}}
+@media(prefers-reduced-motion:reduce){.dev:before,.fl{animation:none}.sl{transition:none}}
+/* bento */
+#features{padding:96px 0 40px}.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
+.bt{position:relative;overflow:hidden;border-radius:28px;padding:28px;min-height:250px;display:flex;flex-direction:column;justify-content:flex-end;color:#fff;text-decoration:none;transition:transform .3s,box-shadow .3s}
+.bt:hover{transform:translateY(-5px);box-shadow:0 28px 70px rgba(0,30,80,.3)}
+.bt h3{margin:12px 0 6px;font-size:clamp(22px,2.4vw,30px);letter-spacing:-.035em;line-height:1.05}.bt p{margin:0;font-size:15px;color:rgba(255,255,255,.88);max-width:30em}.bt .more{margin-top:14px;font-weight:800;font-size:14px;display:inline-flex;gap:6px}
+.bt .ic{width:50px;height:50px;border-radius:16px;background:rgba(255,255,255,.18);display:grid;place-items:center}.bt .ic svg{width:26px;height:26px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bt:after{content:"";position:absolute;width:260px;height:260px;border-radius:50%;right:-80px;top:-90px;background:rgba(255,255,255,.1)}
+.b-ride{grid-column:span 3;background:linear-gradient(140deg,#01152b,#0a4f8f 60%,#0092f5)}.b-par{grid-column:span 3;background:linear-gradient(140deg,#3a2300,#9a6200 60%,#f2a900)}
+.b-tag{grid-column:span 2;background:linear-gradient(140deg,#032b2b,#067a6b 70%,#32c986)}.b-trv{grid-column:span 2;background:linear-gradient(140deg,#2b0a3d,#6a2ba8 70%,#b66dff)}.b-co{grid-column:span 2;background:linear-gradient(140deg,#0b1f3a,#1d4e89 70%,#5ba3f5)}
+.b-saf{grid-column:span 3;background:linear-gradient(140deg,#0a2a1a,#0e6b43 70%,#3dd68c)}.b-drv{grid-column:span 3;background:linear-gradient(140deg,#1d1b3a,#3f3aa8 70%,#7f7cff)}
+.bt .veh{position:absolute;right:14px;top:14px;display:flex;gap:2px;z-index:1}.bt .veh img{width:54px;height:54px;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+@media(max-width:900px){.bento{grid-template-columns:1fr 1fr}.bt,.b-ride,.b-par,.b-tag,.b-trv,.b-co,.b-saf,.b-drv{grid-column:auto;min-height:220px}.b-ride{grid-column:span 2}}
+@media(max-width:560px){.bento{grid-template-columns:1fr}.b-ride{grid-column:auto}}
+/* trust strip */
+.ts{padding:36px 0 8px}.tsg{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.tsg div{border:1px solid var(--line);border-radius:20px;padding:20px;background:var(--card)}.tsg b{display:block;font-size:17px;letter-spacing:-.02em}.tsg span{color:var(--mute);font-size:14px}@media(max-width:860px){.tsg{grid-template-columns:1fr 1fr}}
 </style>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "Runserv", "legalName": "Elorge Technologies Limited", "url": "https://runserv.org/", "logo": "https://runserv.org/assets/icon-512.png", "email": "support@runserv.org", "identifier": "RC 9521453", "address": {"@type": "PostalAddress", "streetAddress": "Plot 35, Block C, Central Business District, OPIC Estate", "addressLocality": "Agbara", "addressRegion": "Lagos-Ogun Corridor", "addressCountry": "NG"}, "areaServed": "Lagos, Nigeria"}</script>
 </head>
@@ -132,12 +177,23 @@ footer{padding:48px 0 36px;background:var(--soft);border-top:1px solid var(--lin
 
 <main id="top">
 <div class="hero"><div class="wrap">
-<div><div class="eyebrow">Rides · Deliveries · Business mobility</div>
-<h1 id="h">Book a ride or send a parcel in minutes.</h1>
+<div><div class="eyebrow">Rides · Parcels · Tag along · Travel · Business</div>
+<h1 id="h">Every way you move. One platform.</h1>
 <p class="sub" id="sub"></p>
+<div class="fpills" role="group" aria-label="See a feature"><button data-s="0" aria-pressed="true"><i>🚗</i>Rides</button><button data-s="1" aria-pressed="false"><i>📦</i>Parcels</button><button data-s="2" aria-pressed="false"><i>🤝</i>Tag along</button><button data-s="3" aria-pressed="false"><i>✈</i>Travel</button><button data-s="4" aria-pressed="false"><i>🏢</i>Company</button></div>
 <div class="roles" role="group" aria-label="I am a"><button aria-pressed="false" data-r="rd">A rider</button><button aria-pressed="false" data-r="co">A company</button><button aria-pressed="false" data-r="fl">A fleet owner</button><button aria-pressed="false" data-r="dr">A driver</button><button aria-pressed="false" data-r="bk">A bank</button></div>
-<a class="btn" id="cta" href="#contact">Request a demo</a> <a class="btn alt" href="#contact">Talk to us</a></div>
-<div class="stage"><img class="art" src="assets/hero-rider.webp" alt="" width="1100" height="852" fetchpriority="high"></div>
+<a class="btn" id="cta" href="#download">Try the preview</a> <a class="btn alt" href="#contact">Talk to us</a></div>
+<div class="dev" aria-hidden="true">
+<div class="phone"><div class="scr">
+<div class="sl on"><h4>Where to?</h4><div class="mp"><svg viewBox="0 0 260 170"><path d="M30,140 C70,60 120,150 170,90 S230,40 236,36" fill="none" stroke="#0092f5" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 10"/><circle cx="30" cy="140" r="8" fill="#2fbf7a"/><circle cx="236" cy="36" r="9" fill="#0070e0"/><circle r="7" fill="#fff" stroke="#0070e0" stroke-width="3"><animateMotion dur="4s" repeatCount="indefinite" path="M30,140 C70,60 120,150 170,90 S230,40 236,36"/></circle></svg></div>
+<div class="vr"><img src="assets/tricycle.webp" alt=""><b>Keke</b><em>₦1,200</em></div><div class="vr on"><img src="assets/car-blue.webp" alt=""><b>Car</b><em>₦3,400</em></div><div class="vr"><img src="assets/motorcycle.webp" alt=""><b>Okada</b><em>₦1,800</em></div><div class="cta-m">Book Car</div></div>
+<div class="sl"><h4>Send a parcel</h4><small>Lekki Phase 1 → Ikeja GRA</small><div class="tl"><div class="d">Request placed</div><div class="d">Rider picked up</div><div class="n">On the way · 12 min</div><div>Delivered</div></div><small style="text-align:center">Handover code</small><div class="code"><span>4</span><span>8</span><span>2</span><span>1</span></div><div class="held">🔒 Share the code only when it arrives</div></div>
+<div class="sl"><h4>Tag along</h4><small>Share a car that is already going your way</small><div class="tc"><b>Lekki → Ikeja · 7:30 AM</b><div class="r"><span>Driver</span><b>Tunde · 4.9★</b></div><div class="r"><span>Seats left</span><b>3 of 4</b></div><div class="r"><span>Per seat</span><b>₦1,800</b></div></div><div class="held">🔒 Payment held until the trip ends</div><div class="cta-m">Take a seat</div></div>
+<div class="sl"><h4>Trips and tours</h4><div class="cover"><span>Cape Coast weekend</span></div><div class="tc"><div class="r"><span>Sat 14 Feb · Lagos</span><b>₦45,000</b></div><div class="pb"><i></i></div><div class="r"><span>Seats</span><b>11 left</b></div></div><div class="held">💳 Pay small small. Deposit from ₦11,250</div><div class="cta-m">Hold my seat</div></div>
+<div class="sl"><h4>Company wallet</h4><div class="wal"><small>Balance</small><b>₦1,250,000</b><small>184 trips this month</small></div><div class="tc"><div class="r"><span>Ada · Rider</span><b>₦3,400</b></div><div class="r"><span>Bayo · Parcel</span><b>₦2,100</b></div><div class="r"><span>Ngozi · Trip seat</span><b>₦45,000</b></div></div><div class="held">🧾 One invoice a month</div></div>
+</div></div>
+<div class="fl a"><i>✓</i>Fare shown first</div><div class="fl b"><i>🔒</i>Payment held</div><div class="fl c"><i>📍</i>Live tracking</div>
+</div>
 </div><div class="rtw"><div class="rt d"><svg viewBox="0 0 1200 170" aria-hidden="true" focusable="false">
 <path id="r1" d="M70,132 C270,16 440,176 650,92 S1010,28 1120,80" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"/>
 <path d="M70,132 C270,16 440,176 650,92 S1010,28 1120,80" pathLength="100" fill="none" stroke="#38c8ff" stroke-width="5" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="100"><animate attributeName="stroke-dashoffset" values="100;0;0" calcMode="spline" keyTimes="0;.66;1" keySplines=".45 0 .55 1;0 0 1 1" dur="9s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;1;0" keyTimes="0;.9;1" dur="9s" repeatCount="indefinite"/></path>
@@ -154,9 +210,22 @@ footer{padding:48px 0 36px;background:var(--soft);border-top:1px solid var(--lin
 <g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.66;.72;.92;1" dur="9s" repeatCount="indefinite"/><rect x="206" y="170" width="152" height="30" rx="15.0" fill="#fff"/><text x="282" y="189.33333333333334" text-anchor="middle" fill="#00265a" font-weight="700" font-size="13" font-family="Inter,system-ui,sans-serif">✓ Trip complete</text></g>
 </svg></div></div></div>
 
+
+<section id="features"><div class="wrap rv"><div class="eyebrow">Everything in one app</div><h2>Seven ways Runserv gets you there.</h2><p class="lead">Every feature below launches together, in the same app and the same wallet.</p>
+<div class="bento">
+<a class="bt b-ride" href="#download"><div class="veh"><img src="assets/tricycle.webp" alt=""><img src="assets/car-blue.webp" alt=""><img src="assets/motorcycle.webp" alt=""></div><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M5 17H3v-5l2-5h10l4 5v5h-2M9 17h6M3 12h16"/></svg></span><h3>Rides in minutes</h3><p>Keke, Okada, car or van. See the fare first, watch your driver arrive and pay from your wallet.</p><span class="more">Try the preview →</span></a>
+<a class="bt b-par" href="#download"><div class="veh"><img src="assets/bike.webp" alt=""><img src="assets/van-cargo.webp" alt=""></div><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/></svg></span><h3>Parcels with a handover code</h3><p>Send anything across town. The rider only hands over when the right code is given, so it always reaches the right person.</p><span class="more">Send a parcel →</span></a>
+<a class="bt b-tag" href="tag-along.html"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15 14.5c3 0 6 1.7 6 5"/></svg></span><h3>Tag along</h3><p>Drivers already making a trip share empty seats. Riders going the same way split the cost. Payment is held until the trip ends.</p><span class="more">How it works →</span></a>
+<a class="bt b-trv" href="travel.html"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 14.5L3 12l18-8-8 18-2.5-7.5z"/><path d="M10.5 14.5L21 4"/></svg></span><h3>Travel and tours</h3><p>Weekend trips, festivals and holidays abroad with approved partners. Pay small small, money held safely.</p><span class="more">See upcoming trips →</span></a>
+<a class="bt b-co" href="companies.html"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4"/></svg></span><h3>Company accounts</h3><p>One wallet and one monthly invoice for staff rides, parcels and trip seats, with budgets and approvals.</p><span class="more">For companies →</span></a>
+<a class="bt b-saf" href="#faq"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg></span><h3>Safety built in</h3><p>Payment held until a trip is done, live tracking, an SOS button that calls 112, and checked partners only.</p><span class="more">Read the FAQ →</span></a>
+<a class="bt b-drv" href="fleets.html"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/></svg></span><h3>Drivers and fleets earn clearly</h3><p>See pickup distance and fare before you accept. Every job, fee and payout in one readable trail.</p><span class="more">Drive or list a fleet →</span></a>
+</div></div></section>
+
+<section class="ts"><div class="wrap rv"><div class="tsg"><div><b>Starts in Lagos</b><span>Built for Nigerian roads and Nigerian payments.</span></div><div><b>One wallet</b><span>Top up once and pay for every feature.</span></div><div><b>Held payments</b><span>Trips and seats are paid out only when they are done.</span></div><div><b>Approved partners</b><span>Travel and fleet partners are checked first.</span></div></div></div></section>
 <section class="vs"><div class="wrap rv"><h2>Every kind of trip. One platform.</h2><div class="vrow"><figure><img src="assets/car-white.webp" alt="" width="96" height="96" loading="lazy"><figcaption>Cars</figcaption></figure><figure><img src="assets/car-blue.webp" alt="" width="96" height="96" loading="lazy"><figcaption>Comfort</figcaption></figure><figure><img src="assets/van-cargo.webp" alt="" width="96" height="96" loading="lazy"><figcaption>Cargo vans</figcaption></figure><figure><img src="assets/motorcycle.webp" alt="" width="96" height="96" loading="lazy"><figcaption>Motorcycles</figcaption></figure><figure><img src="assets/bike.webp" alt="" width="96" height="96" loading="lazy"><figcaption>Bikes</figcaption></figure><figure><img src="assets/tricycle.webp" alt="" width="96" height="96" loading="lazy"><figcaption>Tricycles</figcaption></figure></div></div></section>
 
-<section id="why"><div class="wrap rv"><h2>Why people choose Runserv</h2><p class="lead">Simple for riders, fair and clear for drivers.</p>
+<section id="why"><div class="wrap rv"><h2>The details that make it work</h2><p class="lead">Simple for riders, fair and clear for drivers.</p>
 <div class="grid">
 <div class="card"><span class="tag">Riders</span><h3>See cars around you</h3><p>Open the app and see available vehicles nearby before you book, then follow your trip live.</p></div>
 <div class="card"><span class="tag">Riders</span><h3>Pay your way</h3><p>Top up a wallet and pay in the app. If your employer covers the trip, you do not pay at all.</p></div>
@@ -164,8 +233,6 @@ footer{padding:48px 0 36px;background:var(--soft);border-top:1px solid var(--lin
 <div class="card"><span class="tag">Drivers</span><h3>Know before you accept</h3><p>See pickup distance, time away and the fare for each request before you decide.</p></div>
 <div class="card"><span class="tag">Drivers</span><h3>Earnings you can read</h3><p>Every job and your daily and weekly earnings in one clear chart, then withdraw to your bank or mobile-money account.</p></div>
 <div class="card"><span class="tag">Drivers</span><h3>No cash on company trips</h3><p>Company-paid trips are settled by the company. You never chase money and do not need wallet balance to accept.</p></div>
-<div class="card"><span class="tag">Riders</span><h3>Tag along</h3><p>Drivers already making a trip share their empty seats and riders going the same way share the cost. Payment is held until the trip ends. <a href="tag-along.html">How it works</a></p></div>
-<div class="card"><span class="tag">Riders</span><h3>Travel and tours</h3><p>Join group trips and events, and pay small small from your wallet. Seats are held while you pay. <a href="travel.html">See upcoming trips</a></p></div>
 </div>
 <p style="margin-top:22px"><a class="btn" href="#download">Try the preview</a> <a class="btn alt" href="#contact">Drive with Runserv</a></p></div></section>
 
@@ -257,7 +324,7 @@ footer{padding:48px 0 36px;background:var(--soft);border-top:1px solid var(--lin
 var CFG=Object.assign({api:"https://api.runserv.org",whatsapp:"",phone:""},window.RS_STORES||{});
 var $=function(s){return document.querySelector(s)},$$=function(s){return document.querySelectorAll(s)};
 var ROLES={
-rd:{h:"Book a ride or send a parcel in minutes.",s:"Cars, bikes, tricycles and cargo vans around you. See who is nearby, track your trip live and pay from your wallet. Or tag along in a car already going your way and share the cost.",c:"Try the preview",i:"RIDES",a:"#download"},
+rd:{h:"Every way you move. One platform.",s:"Book a ride, send a parcel, tag along in a car already going your way, or join a group trip. See the price first, track it live and pay from one wallet.",c:"Try the preview",i:"RIDES",a:"#download"},
 co:{h:"Move your people and parcels. Pay once a month.",s:"Staff book rides and deliveries on the company. You set budgets and approval rules, and get one clear invoice.",c:"Request a company demo",i:"CORPORATE"},
 fl:{h:"Put your vehicles to work. See every naira.",s:"Register cars and drivers, keep documents valid, and see each trip, our fee and your net in one place.",c:"Talk to us about fleets",i:"FLEET"},
 dr:{h:"Drive. Get paid clearly.",s:"Accept company and personal trips, see earnings per job and withdraw to a bank or mobile-money account.",c:"Ask about driving with Runserv",i:"RIDES"},
@@ -268,6 +335,10 @@ $$(".roles button").forEach(function(b){b.onclick=function(){role(b.dataset.r)}}
 (function(){var m=/[?&]interest=([A-Z_]+)/.exec(location.search);if(m){var e=document.querySelector("input[name=interest][value="+m[1]+"]");if(e)e.checked=true}})();
 $("#cta").onclick=function(){var v=this.dataset.i,e=document.querySelector('input[name=interest][value='+v+']');if(e)e.checked=true};
 role("rd");
+(function(){var sl=$$(".sl"),pl=$$(".fpills button"),cur=0,hold=false,tm;
+function show(n){cur=n;sl.forEach(function(e,i){e.classList.toggle("on",i===n)});pl.forEach(function(b,i){b.setAttribute("aria-pressed",i===n)})}
+pl.forEach(function(b){b.onclick=function(){hold=true;show(+b.dataset.s);clearTimeout(tm);tm=setTimeout(function(){hold=false},12000)}});
+if(!matchMedia("(prefers-reduced-motion:reduce)").matches)setInterval(function(){if(!hold&&!document.hidden)show((cur+1)%sl.length)},4200)})();
 var DATA={
 co:{u:"your-company.business.runserv.org / billing",h:'<div class="kpis"><div class="kpi"><small>Wallet balance</small><b>₦1,250,000</b></div><div class="kpi"><small>Open invoices</small><b>2</b></div><div class="kpi"><small>Trips this month</small><b>184</b></div></div><table><tr><th>Pay into</th><th>Account</th><th>Your reference</th></tr><tr><td>Bank A</td><td>•••• 1234</td><td><b>RSC-7F3A9B21</b> (wallet)</td></tr><tr><td>Bank B</td><td>•••• 5678</td><td><b>RSI-0C44D9E2</b> (invoice)</td></tr></table>'},
 fl:{u:"your-fleet / overview",h:'<div class="kpis"><div class="kpi"><small>Vehicles</small><b>24</b></div><div class="kpi"><small>Active drivers</small><b>21</b></div><div class="kpi"><small>Documents expiring (30 days)</small><b>4</b></div></div><table><tr><th>Vehicle</th><th>Driver</th><th>Documents</th></tr><tr><td>Toyota Corolla · LA-123-XY</td><td>A. Bello</td><td><span class="pill ok">Valid</span></td></tr><tr><td>Hyundai Elantra · AB-456-CD</td><td>C. Okoro</td><td><span class="pill wait">Insurance in 12 days</span></td></tr></table>'},

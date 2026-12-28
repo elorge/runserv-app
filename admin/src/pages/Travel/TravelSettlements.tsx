@@ -54,6 +54,7 @@ const TravelSettlements: React.FC = () => {
             <div className="flex justify-between"><span>Ticket income</span><b>{money(prev.ticketIncome, prev.currency)}</b></div>
             <div className="flex justify-between"><span>Cancellation charges kept</span><b>{money(prev.forfeitIncome, prev.currency)}</b></div>
             <div className="flex justify-between border-t pt-1"><span>In the event account</span><b>{money(prev.poolTotal, prev.currency)}</b></div>
+            {prev.supplierCosts > 0 && <div className="flex justify-between"><span>Supplier costs paid by the partner (taken off before the margin)</span><span>- {money(prev.supplierCosts, prev.currency)}</span></div>}
             <div className="flex justify-between"><span>Runserv margin ({prev.marginPercent}%)</span><span>{money(prev.marginAmount, prev.currency)}</span></div>
             <div className="flex justify-between"><span>Runserv share of charges</span><span>{money(prev.forfeitShare, prev.currency)}</span></div>
             <div className="flex justify-between border-t pt-1"><span>Runserv revenue</span><b>{money(prev.revenueAmount, prev.currency)}</b></div>

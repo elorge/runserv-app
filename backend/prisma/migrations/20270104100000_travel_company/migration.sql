@@ -1,6 +1,4 @@
 -- Travel and Tours, slice T4: company-sponsored seats, codes, team outing quotes.
---   2) cd backend && npx prisma migrate resolve --applied 20270104100000_travel_company
---   3) npx prisma generate
 ALTER TABLE "TravelBooking" ADD COLUMN IF NOT EXISTS "companyId" TEXT;
 ALTER TABLE "TravelBooking" ADD COLUMN IF NOT EXISTS "sponsorCodeId" TEXT;
 CREATE INDEX IF NOT EXISTS "TravelBooking_companyId_idx" ON "TravelBooking"("companyId");

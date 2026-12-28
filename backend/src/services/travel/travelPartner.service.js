@@ -15,6 +15,8 @@ const clean = (i, { create = false } = {}) => {
   if (i.status !== undefined) { if (!['ACTIVE', 'SUSPENDED'].includes(i.status)) throw err('Status must be ACTIVE or SUSPENDED.'); d.status = i.status; }
   for (const k of ['forfeitRunservSharePercent', 'marginPercent']) if (i[k] !== undefined) { const v = Number(i[k]); if (!(v >= 0 && v <= 100)) throw err('Percentages must be 0 to 100.'); d[k] = v; }
   if (create && (!d.name || d.name.length < 2)) throw err('Give the partner a name.');
+  if (create && d.marginPercent === undefined) throw err('Set the Runserv commission percent for this partner (0 to 100). It decides how much Runserv earns on their events.', 400, 'TRAVEL_MARGIN_REQUIRED');
+  if (i.marginPercent !== undefined && (i.marginPercent === null || i.marginPercent === '')) throw err('The commission percent cannot be empty.', 400, 'TRAVEL_MARGIN_REQUIRED');
   if (d.name !== undefined && d.name.length < 2) throw err('Give the partner a name.');
   if (d.licenceExpiresAt && Number.isNaN(+d.licenceExpiresAt)) throw err('Licence expiry is not a valid date.');
   return d;

@@ -121,3 +121,14 @@ test('vacation requests: validated, limited to 3 open, reply notifies and closes
   expect(s.T.vacations[0].status).toBe('CLOSED');
   expect(await TT.myVacations(s.prisma, s.u)).toHaveLength(3);
 });
+
+test('event supplier costs: validated, and a partner needs a commission percent', async () => {
+  const EVS = require('../src/services/travel/travelEvent.service');
+  const base = { title: 'Accra trip', category: 'TOUR', startAt: at(30), capacity: 10, price: 1000, currency: 'NGN' };
+  const n = EVS.normalise({ ...base, supplierCosts: [{ label: 'Flights', amount: '25000.456' }] }, { now: NOW });
+  expect(n.supplierCosts).toEqual([{ label: 'Flights', amount: 25000.46 }]);
+  expect(() => EVS.normalise({ ...base, supplierCosts: [{ label: '', amount: 5 }] }, { now: NOW })).toThrow(/label and an amount/);
+  const P = require('../src/services/travel/travelPartner.service');
+  await rejects((async () => P.create({ travelPartner: { create: async () => ({}) } }, { name: 'Movejeje' }))(), 'TRAVEL_MARGIN_REQUIRED');
+  await rejects((async () => P.update({ travelPartner: { findUnique: async () => ({ id: 'p', users: [] }) } }, 'p', { marginPercent: '' }))(), 'TRAVEL_MARGIN_REQUIRED');
+});

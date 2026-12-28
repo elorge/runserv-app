@@ -145,6 +145,11 @@ export const rideAPI = {
 // ─────────────────────────────────────────────────────────────────────────────
 // Guest PLANNING only (public, preview): a real route + server-side signed estimates. It never creates a booking.
 // Body: { service:'RIDE'|'PARCEL', countryCode, pickup:{latitude,longitude}, destination:{latitude,longitude}, parcel?:{category,weightKg,longestSideCm} }
+// Public (no sign-in) lists for the signed-out front door.
+export const publicAPI = {
+  travelEvents: () => api.get('/public/travel-events'),
+};
+
 export const guestAPI = {
   config:       ()     => api.get('/guest/config'),
   autocomplete: (data) => api.post('/guest/places/autocomplete', data),

@@ -5,6 +5,7 @@ import { createStackNavigator } from '@react-navigation/stack';
 import LoginScreen            from '../screens/Auth/LoginScreen';
 import RegisterScreen         from '../screens/Auth/RegisterScreen';
 import OnboardingScreen       from '../screens/Auth/OnboardingScreen';
+import GuestHomeScreen       from '../screens/Auth/GuestHomeScreen';
 import TripPreviewScreen      from '../screens/Auth/TripPreviewScreen';
 import TripPlannerScreen      from '../screens/Auth/TripPlannerScreen';
 import EarnerPreviewScreen    from '../screens/Auth/EarnerPreviewScreen';
@@ -24,7 +25,7 @@ const Stack = createStackNavigator();
 
 /**
  * Customer app front door:
- *   - brand-new visitor, or someone with a saved trip → Trip Preview ("Boarding Pass")
+ *   - brand-new visitor, or someone with a saved trip → Guest Home (all features; "Plan a ride" opens the Trip Preview "Boarding Pass")
  *   - returning visitor with no saved trip            → Login, as before
  * Driver app front door: the same idea for earners. A brand-new visitor, or someone with a saved Driver/Courier Pass, lands on
  * the Earnings Simulator / Parcel Run (EarnerPreview); a returning visitor goes straight to Login.
@@ -40,7 +41,7 @@ const AuthNavigator = () => {
       if (APP_VARIANT.id === 'customer') {
         const [seen, draft, gs, last] = await Promise.all([hasSeenPreview(), loadTripDraft(), loadGuestSession(), loadLastBooking()]);
         if (alive && gs && last) { setResume(last); setInitial('GuestStatus'); return; }
-        if (alive) setInitial(!seen || draft ? 'TripPreview' : 'Login');
+        if (alive) setInitial(!seen || draft ? 'GuestHome' : 'Login');
       } else {
         const [seen, draft] = await Promise.all([hasSeenEarnerPreview(), loadEarnerDraft()]);
         if (alive) setInitial(!seen || draft ? 'EarnerPreview' : 'Login');
@@ -56,6 +57,7 @@ const AuthNavigator = () => {
     initialRouteName={initial}
     screenOptions={{ headerShown: false }}
   >
+    <Stack.Screen name="GuestHome"       component={GuestHomeScreen}       />
     <Stack.Screen name="TripPreview"     component={TripPreviewScreen}     />
     <Stack.Screen name="TripPlanner"     component={TripPlannerScreen}     />
     <Stack.Screen name="EarnerPreview"   component={EarnerPreviewScreen}   />

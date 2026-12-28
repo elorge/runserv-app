@@ -37,13 +37,17 @@ const compute = async (prisma, eventId, { escrowBalance } = {}) => {
   const bookingsAmount = ticket + forfeit;
   const pool = bookingsAmount + expired;
   const marginPct = partner ? num(partner.marginPercent) : 0;
-  const margin = partner ? Math.round(ticketIncome * marginPct / 100) : ticketIncome;
+  // Supplier costs (flights, visas, hotels the partner pays) come off ticket income BEFORE the commission. With no partner, Runserv pays its own suppliers.
+  const costs = partner && Array.isArray(e.supplierCosts) ? e.supplierCosts.reduce((a, x) => a + minor(x.amount), 0) : 0;
+  if (costs > ticketIncome) blockers.push(`Supplier costs (${costs / 100}) are more than the ticket income (${ticketIncome / 100}). Check the costs on the event.`);
+  const commissionBase = Math.max(0, ticketIncome - costs);
+  const margin = partner ? Math.round(commissionBase * marginPct / 100) : ticketIncome;
   const share = partner ? forfeitShare : forfeit;
   const revenue = margin + share;
   const lg = escrowBalance ? await escrowBalance(prisma, eventId) : null;
   if (lg !== null && lg !== pool) blockers.push(`The event account (${lg / 100}) does not match the bookings (${pool / 100}). Run "Check the money" and fix this first.`);
   return { event: { id: e.id, title: e.title, currency: e.currency, status: e.status, partnerId: e.partnerId, partnerName: partner?.name || null }, expiredCodeIds: codes.map((c) => c.id), blockers,
-    ticketIncome: ticketIncome / 100, forfeitIncome: forfeit / 100, poolTotal: pool / 100, bookingsAmount: bookingsAmount / 100, marginPercent: marginPct, marginAmount: margin / 100, forfeitShare: share / 100,
+    ticketIncome: ticketIncome / 100, forfeitIncome: forfeit / 100, poolTotal: pool / 100, bookingsAmount: bookingsAmount / 100, marginPercent: marginPct, supplierCosts: costs / 100, marginAmount: margin / 100, forfeitShare: share / 100,
     revenueAmount: revenue / 100, partnerAmount: (pool - revenue) / 100, currency: e.currency, ledgerBalance: lg === null ? null : lg / 100 };
 };
 const ledgerBalance = async (prisma, eventId) => {
@@ -52,7 +56,7 @@ const ledgerBalance = async (prisma, eventId) => {
   return s('CREDIT') - s('DEBIT');
 };
 
-const view = (s) => s && ({ id: s.id, eventId: s.eventId, partnerId: s.partnerId, currency: s.currency, ticketIncome: num(s.ticketIncome), forfeitIncome: num(s.forfeitIncome), poolTotal: num(s.poolTotal), marginAmount: num(s.marginAmount), forfeitShare: num(s.forfeitShare), revenueAmount: num(s.revenueAmount), partnerAmount: num(s.partnerAmount), status: s.status, transferRef: s.transferRef, settledAt: s.settledAt, paidAt: s.paidAt, note: s.note });
+const view = (s) => s && ({ id: s.id, eventId: s.eventId, partnerId: s.partnerId, currency: s.currency, ticketIncome: num(s.ticketIncome), forfeitIncome: num(s.forfeitIncome), poolTotal: num(s.poolTotal), marginAmount: num(s.marginAmount), supplierCosts: num(s.supplierCosts), forfeitShare: num(s.forfeitShare), revenueAmount: num(s.revenueAmount), partnerAmount: num(s.partnerAmount), status: s.status, transferRef: s.transferRef, settledAt: s.settledAt, paidAt: s.paidAt, note: s.note });
 
 const preview = async (prisma, eventId, { escrowBalance = ledgerBalance } = {}) => { const { expiredCodeIds, ...p } = await compute(prisma, eventId, { escrowBalance }); return p; };
 
@@ -64,7 +68,7 @@ const settle = async (prisma, eventId, { staff, note, ledger = require('../ledge
     const claim = await tx.travelEvent.updateMany({ where: { id: eventId, status: 'COMPLETED', settledAt: null }, data: { settledAt: now } });
     if (claim.count !== 1) throw err('This event has already been settled.', 409, 'TRAVEL_ALREADY_SETTLED');
     if (c.expiredCodeIds.length) await tx.travelSponsorCode.updateMany({ where: { id: { in: c.expiredCodeIds }, status: 'AVAILABLE' }, data: { status: 'VOID', voidedAt: now } });
-    const row = await tx.travelSettlement.create({ data: { eventId, partnerId: c.event.partnerId, currency: c.currency, ticketIncome: c.ticketIncome, forfeitIncome: c.forfeitIncome, poolTotal: c.poolTotal, bookingsAmount: c.bookingsAmount, marginAmount: c.marginAmount, forfeitShare: c.forfeitShare, revenueAmount: c.revenueAmount, partnerAmount: c.partnerAmount, status: c.partnerAmount > 0 ? 'PENDING' : 'PAID', note: String(note || '').slice(0, 300) || null, settledById: staff?.id || null, settledAt: now, paidAt: c.partnerAmount > 0 ? null : now } });
+    const row = await tx.travelSettlement.create({ data: { eventId, partnerId: c.event.partnerId, currency: c.currency, ticketIncome: c.ticketIncome, forfeitIncome: c.forfeitIncome, poolTotal: c.poolTotal, bookingsAmount: c.bookingsAmount, marginAmount: c.marginAmount, supplierCosts: c.supplierCosts, forfeitShare: c.forfeitShare, revenueAmount: c.revenueAmount, partnerAmount: c.partnerAmount, status: c.partnerAmount > 0 ? 'PENDING' : 'PAID', note: String(note || '').slice(0, 300) || null, settledById: staff?.id || null, settledAt: now, paidAt: c.partnerAmount > 0 ? null : now } });
     const move = (account, amount, memo) => amount > 0 && ledger.post(tx, { refType: 'TRAVEL_SETTLEMENT', refId: row.id, memo, actor: staff?.id || null, currency: c.currency, idempotencyKey: `travel-settle:${row.id}:${account}`, legs: [{ account: escrowAccount(eventId), direction: 'DEBIT', amount }, { account, direction: 'CREDIT', amount }] });
     await move(REVENUE, c.revenueAmount, `Travel revenue ${c.event.title}`.slice(0, 120));
     if (c.partnerAmount > 0) await move(payable(c.event.partnerId), c.partnerAmount, `Travel partner payable ${c.event.title}`.slice(0, 120));

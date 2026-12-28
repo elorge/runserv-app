@@ -92,3 +92,14 @@ Missing from T2 and added later. `travelSettlement.service.js`: after an event i
 - **Vacation requests.** Customer "Plan my holiday" (max 3 open); staff reply with text and optional price, the customer is notified; staff can close.
 - Public API surface: customer `/api/travel/bookings/:id/travellers`, `/vacation`; staff `/api/admin/travel/events/:id/travellers/{progress,reveal}`, `/travellers/:id/docs/:key/{review,link}`, `/vacations`; partner mirror under `/api/partner/travel`.
 - Tests: `travelTraveller.test.js` (8).
+
+## Money fixes: supplier costs and required commission (migration `20270108100000_travel_supplier_costs`)
+
+- Event field `supplierCosts` (staff only, `label | amount` lines in the event form, shown when a partner is chosen). Settlement takes them off ticket income BEFORE the Runserv commission: commission = marginPercent x (ticket income - supplier costs). The partner receives the rest (including the cost money they paid suppliers). With no partner, costs are ignored. Costs above ticket income block settlement. Costs cannot change once an event is settled. Stored on the settlement row too.
+- A partner cannot be created without `marginPercent` (error `TRAVEL_MARGIN_REQUIRED`), and it cannot be blanked later. The admin partner form now has the commission percent (required) and Runserv's share of cancellation charges.
+- Tests: 2 more settlement tests, 1 event/partner test.
+
+## Front doors (no migration)
+
+- Customer app signed-out front door is now `screens/Auth/GuestHomeScreen.js` (all five features, live trips from `/api/public/travel-events`, resume banner, sticky sign-up bar). "Plan a ride" opens the existing Boarding Pass preview.
+- Website home page: new hero with a phone that cycles Rides, Parcels, Tag along, Travel and Company screens, a seven-tile feature grid and a trust strip.

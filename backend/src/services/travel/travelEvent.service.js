@@ -79,6 +79,11 @@ const normalise = (input, { current = null, now, defaults = {} } = {}) => {
   if (input.transferCutoffHours !== undefined) set('transferCutoffHours', Math.round(num(input.transferCutoffHours)));
   if (input.resaleFeePercent !== undefined) set('resaleFeePercent', num(input.resaleFeePercent));
   if (input.forfeitRunservSharePercent !== undefined) set('forfeitRunservSharePercent', num(input.forfeitRunservSharePercent));
+  if (input.supplierCosts !== undefined) set('supplierCosts', input.supplierCosts === null ? null : (Array.isArray(input.supplierCosts) ? input.supplierCosts : []).slice(0, 15).map((x) => {
+    const amount = Math.round(num(x.amount) * 100) / 100; const label = String(x.label || '').trim().slice(0, 80);
+    if (!label || !(amount > 0)) throw err('Each supplier cost needs a label and an amount above zero.', 400, 'TRAVEL_INVALID');
+    return { label, amount };
+  }));
   if (input.extras !== undefined) set('extras', input.extras === null ? null : (Array.isArray(input.extras) ? input.extras : []).slice(0, 12).map((x) => ({ name: String(x.name || '').trim().slice(0, 80), price: Math.round(num(x.price) * 100) / 100, ...(x.transport ? { transport: true } : {}) })).filter((x) => x.name && x.price >= 0));
   set('terms', str(input.terms, 8000));
   set('cancellationText', str(input.cancellationText, 2000));
@@ -151,6 +156,7 @@ const getOrThrow = async (prisma, id) => { const e = await prisma.travelEvent.fi
 
 const update = async (prisma, id, input) => {
   const e = await getOrThrow(prisma, id);
+  if (e.settledAt && input && input.supplierCosts !== undefined) throw err('This event is already settled, so supplier costs cannot change.', 409, 'TRAVEL_SETTLED');
   if (['COMPLETED', 'CANCELLED'].includes(e.status)) throw err('This event is finished and cannot be edited.', 409, 'TRAVEL_FINISHED');
   const data = normalise(input, { current: e });
   const changed = (k) => data[k] !== undefined && JSON.stringify(data[k]) !== JSON.stringify(e[k]);

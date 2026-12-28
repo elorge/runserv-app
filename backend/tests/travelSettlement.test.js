@@ -88,3 +88,24 @@ test('company seats nobody used become income; claimed ones count as tickets', a
   expect(s.T.sponsorCodes.filter((c) => c.status === 'VOID')).toHaveLength(2);
   expect((await J.reconcile(s.prisma, { raise: false })).problems).toEqual([]);
 });
+
+test('supplier costs come off ticket income before the commission; settles to the same total; too-high costs block', async () => {
+  const s = await setup({ margin: 10 });
+  await s.book(1); await s.book(2);
+  s.finish();
+  s.T.events[0].supplierCosts = [{ label: 'Flights', amount: 25000 }, { label: 'Visas', amount: 5000 }];
+  const p = await ST.preview(s.prisma, 'ev1', { escrowBalance: s.escrowBalance });
+  expect(p).toMatchObject({ ticketIncome: 40000, supplierCosts: 30000, marginAmount: 1000, revenueAmount: 1000, partnerAmount: 39000, blockers: [] });   // 10% of (40,000 - 30,000)
+  s.T.events[0].supplierCosts = [{ label: 'Flights', amount: 50000 }];
+  expect((await ST.preview(s.prisma, 'ev1', { escrowBalance: s.escrowBalance })).blockers[0]).toMatch(/Supplier costs/);
+  s.T.events[0].supplierCosts = [{ label: 'Flights', amount: 25000 }];
+  const row = await ST.settle(s.prisma, 'ev1', s.deps);
+  expect(row).toMatchObject({ supplierCosts: 25000, marginAmount: 1500, partnerAmount: 38500 });
+});
+
+test('no partner: supplier costs are ignored, everything is Runserv revenue', async () => {
+  const s = await setup();
+  s.T.events[0].partnerId = null; s.T.events[0].supplierCosts = [{ label: 'x', amount: 5000 }];
+  await s.book(1); s.finish();
+  expect(await ST.preview(s.prisma, 'ev1', { escrowBalance: s.escrowBalance })).toMatchObject({ supplierCosts: 0, revenueAmount: 20000, partnerAmount: 0 });
+});

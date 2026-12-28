@@ -1,6 +1,4 @@
 -- Travel and Tours, slice T5: transport (pickup points, shuttles, event-day updates).
---   2) cd backend && npx prisma migrate resolve --applied 20270106100000_travel_transport
---   3) npx prisma generate
 ALTER TABLE "TravelEvent" ADD COLUMN IF NOT EXISTS "pickupPoints" JSONB;
 ALTER TABLE "TravelBooking" ADD COLUMN IF NOT EXISTS "pickupId" TEXT;
 ALTER TABLE "TravelBooking" ADD COLUMN IF NOT EXISTS "boardedAt" TIMESTAMPTZ(6);

@@ -1,6 +1,4 @@
 -- Travel and Tours, slice T7: international (traveller passport details, document checklist, vacation requests).
---   2) cd backend && npx prisma migrate resolve --applied 20270107100000_travel_international
---   3) npx prisma generate
 CREATE TABLE IF NOT EXISTS "TravelTraveller" (
   "id" TEXT NOT NULL DEFAULT (gen_random_uuid())::text, "bookingId" TEXT NOT NULL, "eventId" TEXT NOT NULL, "userId" TEXT NOT NULL, "seatNo" INTEGER NOT NULL,
   "payload" JSONB, "last3" TEXT, "docs" JSONB, "deleteAfter" TIMESTAMPTZ(6) NOT NULL, "deletedAt" TIMESTAMPTZ(6), "submittedAt" TIMESTAMPTZ(6),

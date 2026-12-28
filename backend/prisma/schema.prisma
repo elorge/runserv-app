@@ -3267,6 +3267,7 @@ model TravelEvent {
   interestNotifiedAt         DateTime? @db.Timestamptz(6)
   settledAt                  DateTime? @db.Timestamptz(6)
   pickupPoints               Json?
+  supplierCosts              Json?
   ratingAvg                  Decimal   @default(0) @db.Decimal(3, 2)
   ratingCount                Int       @default(0)
   photos                     TravelPhoto[]
@@ -3537,6 +3538,7 @@ model TravelSettlement {
   poolTotal      Decimal   @db.Decimal(14, 2)
   bookingsAmount Decimal   @db.Decimal(14, 2)
   marginAmount   Decimal   @db.Decimal(14, 2)
+  supplierCosts  Decimal   @default(0) @db.Decimal(14, 2)
   forfeitShare   Decimal   @db.Decimal(14, 2)
   revenueAmount  Decimal   @db.Decimal(14, 2)
   partnerAmount  Decimal   @db.Decimal(14, 2)

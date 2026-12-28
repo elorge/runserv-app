@@ -56,7 +56,7 @@ describe('travel events: create and validate', () => {
     const db = makeDb();
     await rejects(ev.create(db, base({ isInternational: true })), 'TRAVEL_INTL_DESTINATION');
     await rejects(ev.create(db, base({ isInternational: true, destinationCountry: 'gh' })), 'TRAVEL_INTL_PARTNER');
-    const p = await partners.create(db, { name: 'Movejeje' });
+    const p = await partners.create(db, { name: 'Movejeje', marginPercent: 15 });
     const e = await ev.create(db, base({ isInternational: true, destinationCountry: 'gh', partnerId: p.id }));
     expect(e.destinationCountry).toBe('GH'); expect(e.partnerApproval).toBe('PENDING');
     expect(e.depositPercent).toBe(30); expect(e.finalDueDaysBefore).toBe(30); expect(e.tiers.map((t) => t.minDaysBefore)).toEqual([45, 30, 0]);
@@ -81,7 +81,7 @@ describe('lifecycle', () => {
     await rejects(ev.publish(db, e.id, { now }), 'TRAVEL_NOT_READY');
   });
   test('partner event: staff submits, cannot publish before approval, partner approves and it goes live', async () => {
-    const db = makeDb(); const p = await partners.create(db, { name: 'Movejeje' });
+    const db = makeDb(); const p = await partners.create(db, { name: 'Movejeje', marginPercent: 15 });
     const e = await ev.create(db, base({ isInternational: true, destinationCountry: 'GH', partnerId: p.id }));
     await ev.submit(db, e.id, { now }); expect(db.T.events[0].status).toBe('PENDING_APPROVAL');
     await rejects(ev.publish(db, e.id, { now }), 'TRAVEL_PARTNER_APPROVAL');
@@ -89,7 +89,7 @@ describe('lifecycle', () => {
     expect(r.status).toBe('PUBLISHED'); expect(r.partnerApproval).toBe('APPROVED'); expect(r.partnerApprovedById).toBe('u1');
   });
   test('another partner cannot decide, and rejection needs a reason and returns to draft', async () => {
-    const db = makeDb(); const p = await partners.create(db, { name: 'Alpha' }); const q = await partners.create(db, { name: 'Bravo' });
+    const db = makeDb(); const p = await partners.create(db, { name: 'Alpha', marginPercent: 15 }); const q = await partners.create(db, { name: 'Bravo', marginPercent: 15 });
     const e = await ev.create(db, base({ partnerId: p.id })); await ev.submit(db, e.id, { now });
     await rejects(ev.partnerDecide(db, e.id, q.id, 'u', 'approve'), 'TRAVEL_NOT_FOUND');
     await rejects(ev.partnerDecide(db, e.id, p.id, 'u', 'reject', { note: '' }), 'TRAVEL_NOTE_REQUIRED');
@@ -97,7 +97,7 @@ describe('lifecycle', () => {
     expect(r.status).toBe('DRAFT'); expect(r.partnerApproval).toBe('REJECTED'); expect(r.partnerNote).toMatch(/hotel/);
   });
   test('changing an approved field unpublishes and asks the partner again', async () => {
-    const db = makeDb(); const p = await partners.create(db, { name: 'Alpha' });
+    const db = makeDb(); const p = await partners.create(db, { name: 'Alpha', marginPercent: 15 });
     const e = await ev.create(db, base({ partnerId: p.id })); await ev.submit(db, e.id, { now }); await ev.partnerDecide(db, e.id, p.id, 'u', 'approve', { now });
     const u = await ev.update(db, e.id, { price: 120000 });
     expect(u.status).toBe('PENDING_APPROVAL'); expect(u.partnerApproval).toBe('PENDING'); expect(u.publishedAt).toBeNull();
@@ -105,13 +105,13 @@ describe('lifecycle', () => {
     expect(v.partnerApproval).toBe('PENDING');
   });
   test('editing a non-approved field keeps an approved event live', async () => {
-    const db = makeDb(); const p = await partners.create(db, { name: 'Alpha' });
+    const db = makeDb(); const p = await partners.create(db, { name: 'Alpha', marginPercent: 15 });
     const e = await ev.create(db, base({ partnerId: p.id })); await ev.submit(db, e.id, { now }); await ev.partnerDecide(db, e.id, p.id, 'u', 'approve', { now });
     const u = await ev.update(db, e.id, { summary: 'New summary', featured: true });
     expect(u.status).toBe('PUBLISHED'); expect(u.partnerApproval).toBe('APPROVED');
   });
   test('suspended partner blocks publishing', async () => {
-    const db = makeDb(); const p = await partners.create(db, { name: 'Alpha' });
+    const db = makeDb(); const p = await partners.create(db, { name: 'Alpha', marginPercent: 15 });
     await expect(ev.create(db, base({ partnerId: p.id }))).resolves.toBeTruthy();
     await partners.update(db, p.id, { status: 'SUSPENDED' });
     await rejects(ev.create(db, base({ partnerId: p.id })), 'TRAVEL_PARTNER_SUSPENDED');
@@ -165,7 +165,7 @@ describe('what customers see', () => {
 describe('partners', () => {
   test('add user by email, one partner per person, membership honours suspension', async () => {
     const db = makeDb(); db.T.users.push({ id: 'u1', email: 'a@x.com', phone: '0800' });
-    const p = await partners.create(db, { name: 'Movejeje' }); const q = await partners.create(db, { name: 'Other' });
+    const p = await partners.create(db, { name: 'Movejeje', marginPercent: 15 }); const q = await partners.create(db, { name: 'Other', marginPercent: 15 });
     await rejects(partners.addUser(db, p.id, { email: 'nobody@x.com' }), 'TRAVEL_USER_NOT_FOUND');
     await rejects(partners.addUser(db, p.id, {}), 'TRAVEL_INVALID');
     await partners.addUser(db, p.id, { email: 'A@x.com', role: 'APPROVER' });

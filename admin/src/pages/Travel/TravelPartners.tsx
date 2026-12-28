@@ -4,7 +4,7 @@ import { Card, Spinner } from '@/components/common';
 import { apiError } from '@/services/api/partnerships';
 import { travelAdminAPI, TravelPartnerRow } from '@/services/api/travel';
 
-const blank = { name: '', legalName: '', rcNumber: '', licenceType: '', licenceNumber: '', licenceExpiresAt: '', contactEmail: '', phone: '', notes: '' };
+const blank = { name: '', legalName: '', rcNumber: '', licenceType: '', licenceNumber: '', licenceExpiresAt: '', contactEmail: '', phone: '', notes: '', marginPercent: '', forfeitRunservSharePercent: '' };
 const inp = 'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm';
 
 const TravelPartners: React.FC = () => {
@@ -22,11 +22,12 @@ const TravelPartners: React.FC = () => {
 
   const startEdit = (p: TravelPartnerRow | null) => {
     setEditing(p ? p.id : 'new');
-    setForm(p ? { name: p.name || '', legalName: p.legalName || '', rcNumber: p.rcNumber || '', licenceType: p.licenceType || '', licenceNumber: p.licenceNumber || '', licenceExpiresAt: (p.licenceExpiresAt || '').slice(0, 10), contactEmail: p.contactEmail || '', phone: p.phone || '', notes: p.notes || '' } : blank);
+    setForm(p ? { name: p.name || '', legalName: p.legalName || '', rcNumber: p.rcNumber || '', licenceType: p.licenceType || '', licenceNumber: p.licenceNumber || '', licenceExpiresAt: (p.licenceExpiresAt || '').slice(0, 10), contactEmail: p.contactEmail || '', phone: p.phone || '', notes: p.notes || '', marginPercent: p.marginPercent == null ? '' : String(p.marginPercent), forfeitRunservSharePercent: p.forfeitRunservSharePercent == null ? '' : String(p.forfeitRunservSharePercent) } : blank);
   };
   const save = async () => {
     try {
-      const body: Record<string, unknown> = { ...form, licenceExpiresAt: form.licenceExpiresAt || null };
+      if (form.marginPercent === '' || isNaN(Number(form.marginPercent))) { setErr('Enter the Runserv commission percent for this partner (0 to 100).'); return; }
+      const body: Record<string, unknown> = { ...form, licenceExpiresAt: form.licenceExpiresAt || null, marginPercent: Number(form.marginPercent), forfeitRunservSharePercent: form.forfeitRunservSharePercent === '' ? undefined : Number(form.forfeitRunservSharePercent) };
       if (editing === 'new') await travelAdminAPI.createPartner(body); else await travelAdminAPI.updatePartner(editing as string, body);
       setEditing(null); await load(); if (sel) openPartner(sel.id);
     } catch (e: any) { window.alert(apiError(e)); }
@@ -54,7 +55,7 @@ const TravelPartners: React.FC = () => {
       {editing && (
         <Card>
           <h2 className="font-semibold mb-3">{editing === 'new' ? 'New partner' : 'Edit partner'}</h2>
-          <div className="grid md:grid-cols-3 gap-3">{f('name', 'Name shown to customers')}{f('legalName', 'Registered name')}{f('rcNumber', 'RC number')}{f('licenceType', 'Licence type')}{f('licenceNumber', 'Licence number')}{f('licenceExpiresAt', 'Licence expires', 'date')}{f('contactEmail', 'Contact email', 'email')}{f('phone', 'Phone')}{f('notes', 'Internal notes')}</div>
+          <div className="grid md:grid-cols-3 gap-3">{f('marginPercent', 'Runserv commission on their ticket income (%) - required', 'number')}{f('forfeitRunservSharePercent', 'Runserv share of cancellation charges (%)', 'number')}{f('name', 'Name shown to customers')}{f('legalName', 'Registered name')}{f('rcNumber', 'RC number')}{f('licenceType', 'Licence type')}{f('licenceNumber', 'Licence number')}{f('licenceExpiresAt', 'Licence expires', 'date')}{f('contactEmail', 'Contact email', 'email')}{f('phone', 'Phone')}{f('notes', 'Internal notes')}</div>
           <div className="mt-3 flex gap-2"><button onClick={save} className="px-4 py-2 bg-primary-600 text-white rounded-lg text-sm">Save</button><button onClick={() => setEditing(null)} className="px-4 py-2 border rounded-lg text-sm">Cancel</button></div>
         </Card>)}
       {loading ? <div className="py-12 flex justify-center"><Spinner /></div> : (

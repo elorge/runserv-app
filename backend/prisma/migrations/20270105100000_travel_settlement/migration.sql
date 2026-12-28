@@ -1,6 +1,4 @@
 -- Travel and Tours: settlement of finished events.
---   2) cd backend && npx prisma migrate resolve --applied 20270105100000_travel_settlement
---   3) npx prisma generate
 ALTER TABLE "TravelEvent" ADD COLUMN IF NOT EXISTS "settledAt" TIMESTAMPTZ(6);
 CREATE TABLE IF NOT EXISTS "TravelSettlement" (
   "id" TEXT NOT NULL DEFAULT (gen_random_uuid())::text, "eventId" TEXT NOT NULL, "partnerId" TEXT, "currency" TEXT NOT NULL DEFAULT 'NGN',

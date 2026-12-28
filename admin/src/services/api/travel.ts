@@ -19,7 +19,7 @@ export interface TravelEventRow {
 }
 export interface TravelPartnerRow {
   id: string; name: string; legalName: string | null; rcNumber: string | null; licenceType: string | null; licenceNumber: string | null;
-  licenceExpiresAt: string | null; contactEmail: string | null; phone: string | null; status: 'ACTIVE' | 'SUSPENDED'; notes: string | null;
+  licenceExpiresAt: string | null; marginPercent?: number | string | null; forfeitRunservSharePercent?: number | string | null; contactEmail: string | null; phone: string | null; status: 'ACTIVE' | 'SUSPENDED'; notes: string | null;
   _count?: { users: number; events: number };
   users?: { userId: string; role: string; user: { firstName: string; lastName: string; email: string; phone: string | null } }[];
 }
@@ -31,7 +31,7 @@ export interface TravelQuoteAdminRow { id: string; title: string; people: number
 export interface TravelPurchaseAdminRow { id: string; ref: string; company?: string; event?: string; qty: number; total: number; currency: string; claimed: number; open: number; returned: number; createdAt: string }
 
 export interface SettlementRow { id: string; eventId: string; currency: string; poolTotal: number; revenueAmount: number; partnerAmount: number; marginAmount: number; forfeitShare: number; status: 'PENDING' | 'PAID'; transferRef?: string | null; settledAt: string; paidAt?: string | null; event?: { title: string; startAt: string } | null; partnerName?: string | null }
-export interface SettlePreview { event: { id: string; title: string; partnerName: string | null }; currency: string; ticketIncome: number; forfeitIncome: number; poolTotal: number; marginPercent: number; marginAmount: number; forfeitShare: number; revenueAmount: number; partnerAmount: number; blockers: string[] }
+export interface SettlePreview { event: { id: string; title: string; partnerName: string | null }; currency: string; ticketIncome: number; forfeitIncome: number; poolTotal: number; marginPercent: number; supplierCosts: number; marginAmount: number; forfeitShare: number; revenueAmount: number; partnerAmount: number; blockers: string[] }
 
 export interface PickupPoint { id?: string; name: string; address?: string; time?: string }
 export interface ShuttleRow { id: string; label: string; pickupId?: string | null; fleetName?: string | null; driverName?: string | null; driverPhone?: string | null; plate?: string | null; seats?: number | null }
