@@ -1,14 +1,48 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0f1623"><title>Runserv trips</title>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#001a40"><link rel="icon" href="assets/favicon.png"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png"><title>Runserv: book trips and rides</title>
 <style>
-:root{--ink:#0f1623;--blue:#2860c5;--paper:#eef2f8;--card:#fff;--sun:#ffc43d}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 'Bricolage Grotesque',system-ui,sans-serif}
-header{background:var(--ink);color:#fff;padding:12px 16px;display:flex;gap:16px;flex-wrap:wrap}header a{color:#fff;text-decoration:none}header b{margin-right:auto}
-main{max-width:620px;margin:auto;padding:16px}h1{font-size:2rem;line-height:1.1}
-.ticket{display:block;background:var(--card);color:inherit;text-decoration:none;margin:14px 0;padding:16px;border-radius:14px;border-left:10px solid var(--sun)}
-.ticket img{width:100%;max-height:220px;object-fit:cover;border-radius:8px}.stub{border-top:2px dashed #c5cede;margin-top:10px;padding-top:8px}
-input{width:100%;padding:12px;margin:6px 0;border:1px solid #b8c2d6;border-radius:8px;font:inherit}
-button,.btn{display:inline-block;background:var(--blue);color:#fff;border:0;border-radius:8px;padding:12px 18px;font:600 1rem inherit;text-decoration:none;margin:6px 6px 6px 0;cursor:pointer}
-button.sg{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:1px solid #b8c2d6;margin:2px 0}.ok{color:#0e8f5b;margin:0}select{width:100%;padding:12px;margin:6px 0;border:1px solid #b8c2d6;border-radius:8px;font:inherit}footer{max-width:620px;margin:auto;padding:8px 16px 32px;font-size:14px}footer a{color:var(--blue)}#msg{color:#a4261d;font-weight:600}
-</style></head><body><header><b>Runserv</b><a href="#/">Trips</a><a href="#/ride">Rides</a><a href="#/mine">My bookings</a><a href="#/wallet">Wallet</a><a href="#/help">Help</a><a href="#/out">Sign out</a></header>
-<main><p id="msg" role="alert"></p><div id="view"></div></main><footer>For live tracking, SOS and the best experience, get the Runserv app from Google Play or the App Store and sign in with the same details. <a href="https://runserv.org/app/" target="_blank" rel="noopener">Get the app</a></footer><script src="app.js"></script></body></html>
+:root{--bg:#f2f7ff;--ink:#041229;--mute:#526079;--line:#dbe5f5;--brand:#0070e0;--brand2:#005bb8;--navy:#001a40;--accent:#00a6f0;--ok:#0e8f5b;--bad:#a4261d;--card:#fff;--r:16px;--sh:0 1px 2px rgba(13,26,51,.06),0 8px 24px rgba(13,26,51,.06)}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+a{color:var(--brand2);text-underline-offset:3px}
+header{background:var(--navy);position:sticky;top:0;z-index:5}
+.bar{max-width:760px;margin:auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
+.logo{display:flex;align-items:center}.logo img{height:34px;width:auto;display:block}
+nav{margin-left:auto;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}nav::-webkit-scrollbar{display:none}
+nav a{color:#cfd9f2;text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border-radius:99px;white-space:nowrap}
+nav a:hover{color:#fff;background:rgba(255,255,255,.08)}nav a.on{color:var(--navy);background:#fff}
+nav a.cta{background:var(--brand);color:#fff}nav a.out{opacity:.8}
+main{width:100%;max-width:760px;margin:auto;padding:24px 16px 8px;flex:1}
+h1{font-size:clamp(1.7rem,5vw,2.2rem);line-height:1.12;letter-spacing:-.02em;margin:.2em 0 .4em}h3{margin:1.4em 0 .2em}
+p{margin:.5em 0 1em;color:var(--mute)}p b,p a{color:inherit}
+#msg{background:#fdecea;color:var(--bad);border:1px solid #f5c6c1;border-radius:12px;padding:12px 14px;font-weight:600;margin:0 0 16px}
+.ticket{display:block;background:var(--card);color:var(--ink);text-decoration:none;margin:14px 0;padding:18px;border-radius:var(--r);box-shadow:var(--sh);border-left:6px solid var(--accent);transition:transform .12s}
+a.ticket:hover{transform:translateY(-2px)}
+.ticket img{width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-bottom:10px}
+.ticket small{color:var(--mute)}.stub{border-top:2px dashed var(--line);margin-top:12px;padding-top:10px;color:var(--mute);font-size:15px}.stub b{color:var(--ink)}
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 0}
+input,select,textarea{width:100%;padding:13px 14px;margin:6px 0 0;border:1.5px solid #cfd5e3;border-radius:12px;font:inherit;color:var(--ink);background:#fff}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--brand2);box-shadow:0 0 0 4px rgba(0,112,224,.16)}
+input[type=checkbox]{width:auto;margin-right:8px}input[type=file]{padding:10px}
+button,.btn{display:inline-block;background:var(--brand);color:#fff;border:0;border-radius:12px;padding:13px 20px;font-family:inherit;font-weight:700;font-size:1rem;line-height:1.2;text-decoration:none;margin:14px 8px 4px 0;cursor:pointer;transition:background .12s}
+button:hover,.btn:hover{background:var(--brand2)}button:active{transform:scale(.99)}
+.btn.ghost{background:transparent;color:var(--brand);box-shadow:inset 0 0 0 1.5px var(--brand)}
+button.wide{width:100%;margin:20px 0 4px;padding:15px}
+button.sg{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:500;margin:2px 0;padding:11px 14px}button.sg:hover{background:#eaf2ff}
+.ok{color:var(--ok);font-weight:600;margin:6px 0}
+.authhead{text-align:center;margin:8px 0 12px}.authhead p{margin:0}.authhead h1{margin:.3em 0 .2em}
+.mark{display:block;height:44px;width:auto;margin:0 auto 6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.alt{text-align:center;margin:18px 0 0}
+.or{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:13px;margin:18px 0 14px}.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
+.gbox{display:flex;justify-content:center;min-height:44px}
+main>#view>form:has(.authhead){background:var(--card);border-radius:20px;box-shadow:var(--sh);padding:28px 22px 24px;max-width:440px;margin:8px auto}
+details{background:var(--card);border-radius:12px;padding:12px 14px;margin:12px 0;border:1px solid var(--line)}summary{cursor:pointer;font-weight:700}
+footer{max-width:760px;width:100%;margin:8px auto 0;padding:0 16px 32px}
+.getapp{display:flex;gap:14px;align-items:center;background:var(--navy);color:#cfd9f2;border-radius:var(--r);padding:16px 18px;font-size:14px}
+.getapp b{color:#fff;display:block;font-size:15px}.getapp a{margin-left:auto;background:var(--accent);color:var(--navy);font-weight:800;text-decoration:none;padding:10px 16px;border-radius:99px;white-space:nowrap}
+@media(max-width:520px){.two{grid-template-columns:1fr}.getapp{flex-wrap:wrap}.getapp a{margin-left:0}}
+</style></head><body>
+<header><div class="bar"><a class="logo" href="#/"><img src="assets/logo-white.webp" alt="Runserv" width="100" height="34"></a><nav id="nav"></nav></div></header>
+<main><p id="msg" role="alert" hidden></p><div id="view"></div></main>
+<footer><div class="getapp"><span><b>Get the Runserv app</b>For live tracking, SOS and the best experience. Sign in with the same details.</span><a href="https://runserv.org/app/" target="_blank" rel="noopener">Get the app</a></div></footer>
+<script src="app.js"></script></body></html>

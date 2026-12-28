@@ -4,7 +4,7 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(
 const money = (n, c = 'NGN') => `${esc(c)} ${Number(n || 0).toLocaleString()}`;
 const hhmm = (d) => new Date(d).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const day = (d) => new Date(d).toLocaleDateString('en-GB', { dateStyle: 'medium' });
-const say = (t) => { $('#msg').textContent = t || ''; if (t) scrollTo(0, 0); };
+const say = (t) => { $('#msg').textContent = t || ''; $('#msg').hidden = !t; if (t) scrollTo(0, 0); };
 const show = (html) => { $('#view').innerHTML = html; };
 let token = localStorage.getItem('rs_token');
 
@@ -28,13 +28,36 @@ function afterAuth(d) {
   form(`<h1>Enter your code</h1><p>Sent to ${esc(d.maskedContact || 'you')}.</p>${field('code', '6-digit code', 'text', 'required inputmode="numeric" maxlength="6"')}<button>Confirm</button>`,
     async (f) => signedIn(await api('/auth/verify-otp', { code: f.code, tempToken: d.tempToken })));
 }
+
+// ---------- Google sign-in ----------
+// Paste the WEB client ID from Google Cloud Console (the same one listed in the backend GOOGLE_CLIENT_IDS). Empty = no Google button.
+const GOOGLE_CLIENT_ID = '33118178377-agamvhk4aosd532qknv36v38rv2qrbee.apps.googleusercontent.com';
+let gsiLoading;
+const loadGsi = () => gsiLoading || (gsiLoading = new Promise((res, rej) => {
+  const el = document.createElement('script'); el.src = 'https://accounts.google.com/gsi/client'; el.async = true;
+  el.onload = res; el.onerror = () => rej(new Error('Could not load Google sign-in.')); document.head.appendChild(el);
+}));
+async function addGoogle() {
+  if (!GOOGLE_CLIENT_ID) return;
+  try {
+    await loadGsi();
+    const box = document.createElement('div'); box.id = 'g_btn'; box.className = 'gbox';
+    const or = document.createElement('div'); or.className = 'or'; or.innerHTML = '<span>or</span>';
+    $('#view form button.wide').after(or, box);
+    window.google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: (r) => run(async () => afterAuth(await api('/auth/google', { idToken: r.credential }))) });
+    window.google.accounts.id.renderButton(box, { theme: 'outline', size: 'large', text: 'continue_with', width: 300 });
+  } catch (_) { /* password sign-in still works */ }
+}
+
 function login() {
-  form(`<h1>Sign in to book trips</h1><p>Use the same details as the Runserv app.</p>${field('id', 'Email or phone')}${field('password', 'Password', 'password')}<button>Sign in</button> <a href="#/join">Create an account</a>`,
+  form(`<div class="authhead"><img class="mark" src="assets/logo.webp" alt="Runserv" width="130" height="44"><h1>Welcome back</h1><p>Sign in with the same details you use in the Runserv app.</p></div>${field('id', 'Email or phone', 'text', 'required autocomplete="username"')}${field('password', 'Password', 'password', 'required autocomplete="current-password"')}<button class="wide">Sign in</button><p class="alt">New to Runserv? <a href="#/join">Create an account</a></p>`,
     async (f) => afterAuth(await api('/auth/login', { [f.id.includes('@') ? 'email' : 'phone']: f.id.trim(), password: f.password })));
+  addGoogle();
 }
 function join() {
-  form(`<h1>Create your account</h1><p>It works in the app too.</p>${field('firstName', 'First name')}${field('lastName', 'Last name')}${field('email', 'Email', 'email')}${field('phone', 'Phone number', 'tel')}${field('password', 'Password (8 or more)', 'password', 'required minlength="8"')}<button>Create account</button> <a href="#/">Sign in instead</a>`,
+  form(`<div class="authhead"><img class="mark" src="assets/logo.webp" alt="Runserv" width="130" height="44"><h1>Create your account</h1><p>One account for the website and the Runserv app.</p></div><div class="two">${field('firstName', 'First name')}${field('lastName', 'Last name')}</div>${field('email', 'Email', 'email')}${field('phone', 'Phone number', 'tel')}${field('password', 'Password (8 or more characters)', 'password', 'required minlength="8" autocomplete="new-password"')}<button class="wide">Create account</button><p class="alt">Already have an account? <a href="#/">Sign in</a></p>`,
     async (f) => afterAuth(await api('/auth/register', { ...f, role: 'CUSTOMER', countryCode: 'NG' })));
+  addGoogle();
 }
 function verifyPhone(back) {
   form(`<h1>Verify your phone</h1><p>Needed once before you book.</p>${field('phone', 'Phone number', 'tel')}<button>Send code</button>`, async (f) => {
@@ -211,9 +234,16 @@ function help(refType, refId, refLabel) {
   });
 }
 
+function renderNav(page) {
+  const on = (p) => (page === p ? ' class="on"' : '');
+  $('#nav').innerHTML = token
+    ? `<a href="#/"${on('')}>Trips</a><a href="#/ride"${on('ride')}>Rides</a><a href="#/mine"${on('mine')}>My bookings</a><a href="#/wallet"${on('wallet')}>Wallet</a><a href="#/help"${on('help')}>Help</a><a class="out" href="#/out">Sign out</a>`
+    : `<a href="#/"${page !== 'join' ? ' class="on"' : ''}>Sign in</a><a class="cta" href="#/join">Create account</a>`;
+}
 function route() {
   const [, page = '', id, id3, id4] = location.hash.split('/'); say('');
   if (page === 'out') { token = null; localStorage.clear(); location.hash = '#/'; return; }
+  renderNav(page);
   if (!token) return page === 'join' ? join() : login();
   show('<p>Loading…</p>');
   const id2 = encodeURIComponent(id || '');

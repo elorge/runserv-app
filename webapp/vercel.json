@@ -1,3 +1,3 @@
 { "headers": [{ "source": "/(.*)", "headers": [
-  { "key": "Content-Security-Policy", "value": "default-src 'self'; connect-src https://api.runserv.org; img-src https: data: blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; frame-ancestors 'none'" },
+  { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com/gsi/; connect-src https://api.runserv.org https://accounts.google.com/gsi/; img-src 'self' https: data: blob:; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; frame-ancestors 'none'" },
   { "key": "Referrer-Policy", "value": "no-referrer" }] }] }

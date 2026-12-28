@@ -1,6 +1,6 @@
 # Runserv customer web app (app.runserv.org)
 
-A small website where customers use the same Runserv account as the mobile app. There is no build step: plain files (`index.html`, `app.js`, `vercel.json`).
+A small website where customers use the same Runserv account as the mobile app. There is no build step: plain files (`index.html`, `app.js`, `vercel.json`, logos in `assets/`, copied from `website/assets`).
 
 ## What it does
 - Sign in or create an account (same email or phone and password as the app).
@@ -19,6 +19,14 @@ Live tracking, SOS, sharing a trip, women verification, setting a PIN for Google
 4. Redeploy the backend on Render once. `https://app.runserv.org` is already in the backend CORS list in `backend/src/app.js`. If sign-in fails with a CORS error, this is the cause.
 5. Upload the `website/` folder again so the Travel page shows the "Book on the web" button.
 6. Test on a phone: sign in, hold seats, add money, pay; one Tag along ride; one international booking with a document upload; one cancellation.
+
+## Google sign-in
+The button appears only when `GOOGLE_CLIENT_ID` at the top of the Google section in `app.js` is filled in.
+1. Use the same WEB client ID you already use for the app (Google Cloud Console > APIs and Services > Credentials > OAuth client of type Web). Paste it into `GOOGLE_CLIENT_ID` in `app.js`.
+2. On that same client, add `https://app.runserv.org` under Authorized JavaScript origins (and `http://localhost` if you test locally). Save and wait a few minutes.
+3. Make sure that client ID is in the backend `GOOGLE_CLIENT_IDS` on Render (it must be, if Google sign-in works in the app).
+4. Redeploy the web app. The "Continue with Google" button then shows on the sign-in and create-account pages.
+Staff and admin accounts cannot use Google sign-in. A Google user with no phone still has to verify a phone before booking Travel.
 
 ## Updating
 Change the files, then redeploy (push to the repo, or run `vercel --prod` here).
