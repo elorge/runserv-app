@@ -248,7 +248,10 @@ function route() {
   show('<p>Loading…</p>');
   const id2 = encodeURIComponent(id || '');
   const go = { trip: () => trip(id2), booking: () => booking(id2), mine, wallet, ride, ridetrip: () => rideTrip(id2), ridebooking: () => rideBooking(id2), travellers: () => travellers(id2), cancel: () => cancelBooking(id2), transfer: async () => transfer(id2), pin, help: async () => help(id ? decodeURIComponent(id) : '', id3 ? decodeURIComponent(id3) : '', id4 ? decodeURIComponent(id4) : '') }[page] || trips;
-  go().catch((e) => { show(''); say(e.message); });
+  go().catch((e) => {
+    if (e.code === 'TRAVEL_DISABLED') { show('<div class="ticket"><h1>Travel is opening soon</h1><p>Group trips and tours are not open in your country yet. Join the waiting list on our website and we will tell you the day they open.</p><a class="btn" href="https://runserv.org/travel.html">See Travel on our website</a> <a class="btn ghost" href="#/ride">Find a ride</a></div>'); return; }
+    show(''); say(e.message);
+  });
 }
 addEventListener('hashchange', route);
 route();
