@@ -104,6 +104,7 @@ const allowedOrigins = [
   // The public website (its contact form posts to /api/public/demo-requests from the browser)
   'https://runserv.org',
   'https://www.runserv.org',
+  'https://app.runserv.org', // customer web app (webapp/)
   process.env.CLIENT_URL,
   process.env.ADMIN_URL,
   process.env.ADMIN_URL_PREVIEW,

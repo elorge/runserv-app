@@ -1,0 +1,3 @@
+{ "headers": [{ "source": "/(.*)", "headers": [
+  { "key": "Content-Security-Policy", "value": "default-src 'self'; connect-src https://api.runserv.org; img-src https: data:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; frame-ancestors 'none'" },
+  { "key": "Referrer-Policy", "value": "no-referrer" }] }] }

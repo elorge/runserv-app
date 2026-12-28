@@ -94,7 +94,7 @@ const NavGroup: React.FC<{
       {/* Children — CSS-height transition */}
       <div className={cn(
         'overflow-hidden transition-all duration-200 ease-in-out',
-        open ? 'max-h-60 opacity-100' : 'max-h-0 opacity-0',
+        open ? 'max-h-[32rem] opacity-100' : 'max-h-0 opacity-0',
       )}>
         <div className="ml-11 mt-0.5 space-y-0.5 pb-1">
           {visibleChildren.map(child => (
@@ -363,7 +363,7 @@ const Sidebar: React.FC = () => {
   const coreItems     = navigation.filter(i => i.show && ['/', '/users', '/feedback'].includes(i.href));
   const opsItems      = navigation.filter(i => i.show && ['/drivers', '/rides', '/partners', '/deliveries'].includes(i.href));
   const financeItems  = navigation.filter(i => i.show && ['/wallets', '/payments', '/payment-providers', '/bills', '/trip-chat', '/approvals', '/reconciliation', '/ops-alerts', '/audit-log'].includes(i.href));
-  const featureItems  = navigation.filter(i => i.show && ['/corporate', '/tag-along/hosts', '/tag-along/routes', '/tag-along/trips'].includes(i.href));
+  const featureItems  = navigation.filter(i => i.show && ['/corporate', '/travel/partners', '/tag-along/hosts', '/tag-along/routes', '/tag-along/trips'].includes(i.href));
   const partnerItems  = navigation.filter(i => i.show && ['/fleets', '/banks'].includes(i.href));
   const systemItems   = navigation.filter(i => i.show && ['/support/tickets', '/demo-requests', '/ads', '/analytics', '/countries', '/country-settings', '/staff', '/settings', '/settings/maps'].includes(i.href));
 
