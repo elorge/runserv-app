@@ -5,7 +5,7 @@
 // Boarding Pass preview), see real upcoming trips (public list, no sign-in), then create an account when they are ready.
 // Nothing here needs an account, location permission or map tiles. If the trips list cannot load, that section is simply hidden.
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Dimensions, StatusBar, Image, Animated, Easing } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Dimensions, StatusBar, Linking, Image, Animated, Easing } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -187,6 +187,9 @@ export default function GuestHomeScreen({ navigation }) {
         <PoweredBy />
       </ScrollView>
 
+      <TouchableOpacity onPress={() => Linking.openURL('mailto:support@runserv.org').catch(() => {})} style={{ position: 'absolute', right: 14, bottom: insets.bottom + 78, backgroundColor: theme.backgroundAlt, borderColor: theme.border, borderWidth: 1, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 7 }}>
+        <Text style={{ color: theme.foreground, fontWeight: '700', fontSize: 12 }}>{t('guestHome.help', { defaultValue: 'Need help?' })}</Text>
+      </TouchableOpacity>
       {/* sticky bar */}
       <View style={[s.bar, { paddingBottom: insets.bottom + 12, backgroundColor: theme.background, borderTopColor: theme.border }]}>
         <TouchableOpacity activeOpacity={0.9} onPress={() => leaveTo('Register')} style={[s.barBtn, { backgroundColor: theme.accent }]}>

@@ -26,7 +26,7 @@ const STATUS_OPTIONS = [
 ];
 const CATEGORY_LABELS: Record<string, string> = {
   account: 'Account', payment: 'Payment', ride: 'Ride',
-  delivery: 'Delivery', technical: 'Technical', other: 'Other',
+  delivery: 'Delivery', tag_along: 'Tag along', travel: 'Travel', company: 'Company', safety: 'Safety', technical: 'Technical', other: 'Other',
 };
 
 // ─── Translate link (opens Google Translate, free, no API key) ──────────────
@@ -266,11 +266,18 @@ const TicketDetail: React.FC = () => {
           {/* Info */}
           <Card>
             <h3 className="text-sm font-semibold text-gray-700 mb-3">Details</h3>
+            {ticket.category === 'safety' && <div className="mb-3 p-2 rounded-lg bg-red-50 text-red-700 text-sm font-medium">Safety report. Call the customer now. If anyone is in danger, tell them to call 112.</div>}
             <div className="space-y-3 text-sm">
               <div className="flex items-center gap-2 text-gray-600">
                 <Tag className="h-3.5 w-3.5 text-gray-400" />
                 Category: <span className="font-medium">{CATEGORY_LABELS[ticket.category] ?? ticket.category}</span>
               </div>
+              {ticket.refLabel && (
+                <div className="flex items-center gap-2 text-gray-600">
+                  <Tag className="h-3.5 w-3.5 text-gray-400" />
+                  About: <span className="font-medium">{ticket.refType === 'TRAVEL_BOOKING' ? 'Travel booking' : 'Tag along booking'} {ticket.refLabel}</span>
+                </div>
+              )}
               <div className="flex items-center gap-2 text-gray-600">
                 <AlertCircle className="h-3.5 w-3.5 text-gray-400" />
                 Priority: <span className="font-medium capitalize">{ticket.priority}</span>

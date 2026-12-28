@@ -20,6 +20,10 @@ const CATEGORIES = [
   { value: 'payment',   labelKey: 'submitTicket.catPayment',   icon: 'card-outline'          },
   { value: 'ride',      labelKey: 'submitTicket.catRide',      icon: 'car-outline'           },
   { value: 'delivery',  labelKey: 'submitTicket.catDelivery',  icon: 'cube-outline'          },
+  { value: 'tag_along', labelKey: 'submitTicket.catTagAlong', label: 'Tag along', icon: 'people-outline'  },
+  { value: 'travel',    labelKey: 'submitTicket.catTravel',    label: 'Travel and tours', icon: 'airplane-outline' },
+  { value: 'company',   labelKey: 'submitTicket.catCompany',   label: 'Company account', icon: 'business-outline' },
+  { value: 'safety',    labelKey: 'submitTicket.catSafety',    label: 'Safety problem', icon: 'shield-outline' },
   { value: 'technical', labelKey: 'submitTicket.catTechnical', icon: 'settings-outline'      },
   { value: 'other',     labelKey: 'submitTicket.catOther',     icon: 'help-circle-outline'   },
 ];
@@ -31,16 +35,17 @@ const PRIORITIES = [
   { value: 'urgent', labelKey: 'submitTicket.priorityUrgent', color: '#E05555' },
 ];
 
-export default function SubmitTicketScreen({ navigation }) {
+export default function SubmitTicketScreen({ navigation, route }) {
+  const rp = route?.params || {};
   const { theme, mode } = useTheme();
   const { t, i18n }      = useTranslation();
   const insets          = useSafeAreaInsets();
   const fadeA           = useRef(new Animated.Value(0)).current;
   const messageRef      = useRef(null);
 
-  const [category,        setCategory]        = useState('');
+  const [category,        setCategory]        = useState(rp.category || '');
   const [priority,        setPriority]        = useState('medium');
-  const [subject,         setSubject]         = useState('');
+  const [subject,         setSubject]         = useState(rp.subject || '');
   const [message,         setMessage]         = useState('');
   const [loading,         setLoading]         = useState(false);
   const [submitAttempted, setSubmitAttempted] = useState(false);
@@ -60,7 +65,8 @@ export default function SubmitTicketScreen({ navigation }) {
     try {
       await supportAPI.submitTicket({
         category,
-        priority,
+        priority: category === 'safety' ? 'urgent' : priority,
+        ...(rp.refType && rp.refId ? { refType: rp.refType, refId: String(rp.refId) } : {}),
         subject:     subject.trim(),
         description: message.trim(),
         language:    i18n.language,   // the ticket is answered in the language the customer uses
@@ -151,6 +157,18 @@ export default function SubmitTicketScreen({ navigation }) {
               </Text>
             </View>
 
+            {rp.refType && rp.refLabel ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 10, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.backgroundAlt, marginBottom: 12 }}>
+                <Ionicons name="link-outline" size={16} color={theme.hint} />
+                <Text style={{ color: theme.foreground, flex: 1 }}>{t('submitTicket.about', { defaultValue: 'About booking' })} {rp.refLabel}</Text>
+              </View>
+            ) : null}
+            {category === 'safety' ? (
+              <View style={{ padding: 10, borderRadius: 10, backgroundColor: '#E0555522', marginBottom: 12 }}>
+                <Text style={{ color: '#E05555', fontWeight: '700' }}>{t('submitTicket.safetyNote', { defaultValue: 'If anyone is in danger right now, call 112 first. Then tell us here and we will call you.' })}</Text>
+              </View>
+            ) : null}
+
             {/* Category */}
             <Text style={[s.sectionLabel, { color: theme.hint }]}>{t('submitTicket.category')}</Text>
             <View style={s.categoryGrid}>
@@ -172,7 +190,7 @@ export default function SubmitTicketScreen({ navigation }) {
                       color={active ? (theme.accentFg ?? '#111') : theme.hint}
                     />
                     <Text style={[s.categoryLabel, { color: active ? (theme.accentFg ?? '#111') : theme.foreground }]}>
-                      {t(cat.labelKey)}
+                      {t(cat.labelKey, { defaultValue: cat.label })}
                     </Text>
                   </TouchableOpacity>
                 );

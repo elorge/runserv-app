@@ -24,7 +24,7 @@ const STATUS_VARIANT: Record<string, 'success' | 'warning' | 'info' | 'default' 
 };
 const CATEGORY_LABELS: Record<string, string> = {
   account: 'Account', payment: 'Payment', ride: 'Ride',
-  delivery: 'Delivery', technical: 'Technical', other: 'Other',
+  delivery: 'Delivery', tag_along: 'Tag along', travel: 'Travel', company: 'Company', safety: 'Safety', technical: 'Technical', other: 'Other',
 };
 
 const TicketList: React.FC = () => {

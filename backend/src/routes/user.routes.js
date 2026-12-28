@@ -56,7 +56,9 @@ router.get('/stats', userController.getUserStats);
 router.post('/support-ticket', [
   body('subject').notEmpty().isLength({ max: 200 }),
   body('description').notEmpty(),
-  body('category').isIn(['account', 'payment', 'ride', 'delivery', 'technical', 'other']),
+  body('category').isIn(require('../services/supportTicket.service').CATEGORIES),
+  body('refType').optional({ nullable: true }).isIn(require('../services/supportTicket.service').REF_TYPES),
+  body('refId').optional({ nullable: true }).isString().isLength({ max: 64 }),
   body('priority').optional().isIn(['low', 'medium', 'high', 'urgent']),
   body('language').optional().isString().isLength({ max: 12 }),
 ], userController.submitSupportTicket);

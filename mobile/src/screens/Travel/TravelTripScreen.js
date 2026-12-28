@@ -108,6 +108,7 @@ export default function TravelTripScreen({ navigation, route }) {
             <Text style={[s.h, { color: theme.foreground }]}>{t('travel.going', { defaultValue: 'Who is going' })}</Text>
             {(b.attendees || []).map((a, i) => <Text key={i} style={{ color: theme.foreground }}>{a.name}</Text>)}
           </View>
+            <TouchableOpacity onPress={() => navigation.navigate('SubmitTicket', { category: 'travel', refType: 'TRAVEL_BOOKING', refId: b.id, refLabel: b.ref, subject: 'Help with booking ' + b.ref })} style={[s.ghost, { borderColor: theme.border, marginBottom: 10 }]}><Text style={{ color: theme.foreground, fontWeight: '700' }}>{t('support.getHelpBooking', { defaultValue: 'Get help with this booking' })}</Text></TouchableOpacity>
           {(b.canTransfer || b.canCancel) && (
             <View style={{ flexDirection: 'row', gap: 10 }}>
               {b.canTransfer && <TouchableOpacity onPress={() => setSheet(true)} style={[s.ghost, { borderColor: theme.border }]}><Text style={{ color: theme.foreground, fontWeight: '700' }}>{t('travel.transfer', { defaultValue: 'Transfer seat' })}</Text></TouchableOpacity>}

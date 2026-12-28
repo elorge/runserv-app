@@ -75,6 +75,7 @@ export default function MyTagBookingsScreen({ navigation, route: nav }) {
             {b.dropOff && b.dropOff.id && <Text style={{ color: theme.hint }}>{t('tag.getOffAt', { defaultValue: 'Get off at' })}: {b.dropOff.label}</Text>}
             <Text style={{ color: theme.hint }}>{b.trip.host?.firstName} {b.trip.host?.initial}. · {b.trip.vehicle?.colour} {b.trip.vehicle?.make} · <Text style={{ color: theme.foreground, fontWeight: '700' }}>{b.trip.vehicle?.plate}</Text></Text>
             <Text style={{ color: theme.hint }}>{money(b.total, b.currency)} · {b.reference}</Text>
+            <TouchableOpacity onPress={() => navigation.navigate('SubmitTicket', { category: 'tag_along', refType: 'TAG_BOOKING', refId: b.id, refLabel: b.reference, subject: 'Help with booking ' + b.reference })} style={{ marginTop: 8 }}><Text style={{ color: theme.accent, fontWeight: '700' }}>{t('support.getHelpBooking', { defaultValue: 'Get help with this booking' })}</Text></TouchableOpacity>
             {['EN_ROUTE', 'IN_PROGRESS'].includes(b.trip.status) && ['HELD', 'BOARDED'].includes(b.status) && (
               <TouchableOpacity onPress={() => navigation.navigate('TrackDriver', { id: b.id })} style={[s.track, { backgroundColor: theme.accent }]}>
                 <Ionicons name="navigate" size={18} color="#fff" /><Text style={{ color: '#fff', fontWeight: '800' }}>{t('tag.trackDriver', { defaultValue: 'Follow your driver' })}</Text>

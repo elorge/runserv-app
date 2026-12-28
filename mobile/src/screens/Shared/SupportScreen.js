@@ -178,6 +178,12 @@ export default function SupportScreen({ navigation }) {
                 onPress={() => navigation.navigate('SubmitTicket')}
               />
               <MenuItem
+                icon="shield-outline"
+                label={t('support.reportSafety', { defaultValue: 'Report a safety problem' })}
+                theme={theme}
+                onPress={() => navigation.navigate('SubmitTicket', { category: 'safety', subject: 'Safety problem' })}
+              />
+              <MenuItem
                 icon="list-outline"
                 label={t('support.myTickets')}
                 theme={theme}

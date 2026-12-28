@@ -5,6 +5,9 @@ import { ApiResponse, PaginatedResponse } from '@/types';
 export interface SupportTicket {
   id: string;
   ticketNumber: string;
+  refType?: string | null;
+  refId?: string | null;
+  refLabel?: string | null;
   userId: string;
   user?: {
     id: string; firstName: string; lastName: string;

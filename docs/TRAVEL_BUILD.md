@@ -103,3 +103,10 @@ Missing from T2 and added later. `travelSettlement.service.js`: after an event i
 
 - Customer app signed-out front door is now `screens/Auth/GuestHomeScreen.js` (all five features, live trips from `/api/public/travel-events`, resume banner, sticky sign-up bar). "Plan a ride" opens the existing Boarding Pass preview.
 - Website home page: new hero with a phone that cycles Rides, Parcels, Tag along, Travel and Company screens, a seven-tile feature grid and a trust strip.
+
+## Support upgrade
+- Ticket categories now include Tag along, Travel and tours, Company account and Safety. Migration `20270109100000_support_reference` adds refType/refId/refLabel to SupportTicket.
+- "Get help with this booking" on the Travel trip screen and the Tag along bookings list attaches the booking reference; staff see "About: ..." in Admin tickets.
+- Safety tickets are forced urgent and raise a critical ops alert ("Call the customer now"). Admin shows a red banner.
+- Support screen has "Report a safety problem"; guest home has a "Need help?" email link.
+- Help centre text lives in Admin > Settings > Help Center (`help_content`). The new default only appears if the stored value is empty: paste the new sections in yourself.

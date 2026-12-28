@@ -483,7 +483,11 @@ exports.submitSupportTicket = async (req, res) => {
   if (!errors.isEmpty())
     return res.status(400).json({ success: false, errors: errors.array() });
 
-  const { subject, description, category, priority = 'medium' } = req.body;
+  const { subject, description } = req.body;
+  const support = require('../services/supportTicket.service');
+  let prep;
+  try { prep = await support.prepare(prisma, req.user, req.body); } catch (e) { return res.status(e.status || 400).json({ success: false, message: e.message, code: e.code }); }
+  const { category, priority } = prep;
 
   // Ticket belongs to the customer's market, answered in the language they use in the app
   // (falling back to the country's default language).
@@ -495,8 +499,9 @@ exports.submitSupportTicket = async (req, res) => {
   const ticketNumber = `TKT-${String(ticketCount + 1).padStart(6, '0')}`;
 
   const ticket = await prisma.supportTicket.create({
-    data: { userId: req.user.id, ticketNumber, subject, description, category, priority, countryCode, language },
+    data: { userId: req.user.id, ticketNumber, subject, description, category, priority, countryCode, language, refType: prep.refType, refId: prep.refId, refLabel: prep.refLabel },
   });
+  await support.raiseSafety(ticket);
 
   const adminUsers = await prisma.user.findMany({
     where:  { role: { in: ['ADMIN', 'SUPER_ADMIN', 'SUPPORT'] }, isActive: true },
@@ -511,7 +516,7 @@ exports.submitSupportTicket = async (req, res) => {
       notificationService.notify({
         userId:  admin.id,
         title:   `New Ticket #${ticketNumber}`,
-        message: `${subject} — ${category} • ${priority} priority • ${countryCode}/${language.toUpperCase()}`,
+        message: `${subject} — ${category} • ${priority} priority • ${countryCode}/${language.toUpperCase()}${prep.refLabel ? ` • ${prep.refLabel}` : ''}`,
         type:    'new_support_ticket',
         data:    { ticketId: ticket.id, ticketNumber, category, priority, countryCode, language },
       })

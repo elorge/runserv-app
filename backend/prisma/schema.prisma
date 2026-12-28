@@ -684,6 +684,10 @@ model SupportTicket {
   // and reply language stay right even if the user later changes country/language).
   countryCode  String        @default("NG")
   language     String        @default("en")
+  // The booking or trip the customer is asking about (set by the Get help buttons), so staff do not have to ask for it.
+  refType      String?
+  refId        String?
+  refLabel     String?
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @default(now()) @updatedAt
   user         User          @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
