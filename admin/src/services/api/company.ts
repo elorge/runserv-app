@@ -59,3 +59,18 @@ export const companyAPI = {
 };
 
 export const errMsg = (e: any, fallback = 'Something went wrong') => e?.response?.data?.message || e?.message || fallback;
+
+export interface TravelCode { id: string; code: string; status: 'AVAILABLE' | 'CLAIMED' | 'VOID'; label?: string | null; claimedAt?: string | null; claimedByName?: string | null }
+export interface TravelPurchase { id: string; ref: string; qty: number; unitPrice: number; total: number; currency: string; createdAt: string; claimed: number; open: number; returned: number; event?: { id: string; title: string; startAt: string; city?: string; status: string }; codes: TravelCode[] }
+export interface TravelEventLite { id: string; title: string; startAt: string; city?: string; price: number; currency: string; seatsLeft: number; soldOut: boolean }
+export interface TravelQuote { id: string; title: string; people: number; preferredDate?: string | null; notes?: string | null; status: 'OPEN' | 'QUOTED' | 'CLOSED'; response?: string | null; quoteAmount?: number | null; createdAt: string }
+
+export const companyTravelAPI = {
+  events: () => d<{ events: TravelEventLite[] }>(api.get('/corporate/travel/events')).then((r) => r.events),
+  purchases: () => d<{ purchases: TravelPurchase[] }>(api.get('/corporate/travel/purchases')).then((r) => r.purchases),
+  buy: (eventId: string, qty: number, idempotencyKey: string, labels?: string[]) => d<{ purchase: TravelPurchase }>(api.post('/corporate/travel/purchases', { eventId, qty, idempotencyKey, labels })).then((r) => r.purchase),
+  giveBack: (id: string) => d<{ returned: number; refunded: number }>(api.post(`/corporate/travel/purchases/${id}/return`, {})),
+  receipt: (id: string) => api.get(`/corporate/travel/purchases/${id}/receipt`, { responseType: 'text', transformResponse: (x) => x }).then((r) => r.data as string),
+  quotes: () => d<{ quotes: TravelQuote[] }>(api.get('/corporate/travel/quotes')).then((r) => r.quotes),
+  askQuote: (body: { title: string; people: number; preferredDate?: string; notes?: string }) => api.post('/corporate/travel/quotes', body),
+};

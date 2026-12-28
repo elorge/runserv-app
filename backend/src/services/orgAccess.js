@@ -20,6 +20,7 @@ const CAN = {
   manageStaff:    ['ORG_ADMIN', 'HR'],       // join requests, delist, directory, departments
   seeCompanyCost: ['ORG_ADMIN', 'HR', 'FINANCE'],
   seeBilling:     ['ORG_ADMIN', 'FINANCE'],
+  buyTravel:      ['ORG_ADMIN', 'FINANCE'],   // spends company wallet money on Travel seats
   audit:          ['ORG_ADMIN', 'HR', 'FINANCE', 'MANAGER'],
   approveTrips:   ['ORG_ADMIN', 'HR', 'MANAGER'],
 };

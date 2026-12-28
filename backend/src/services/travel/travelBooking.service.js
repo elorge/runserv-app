@@ -32,11 +32,11 @@ const view = (b, { detail = false, now = new Date() } = {}) => {
     total, paidTotal: paid, outstanding: ['HELD', 'RESERVED'].includes(b.status) ? outstanding : 0, forfeitedTotal: num(b.forfeitedTotal), refundedTotal: num(b.refundedTotal),
     depositAmount: num(snap.depositAmount), minPart: num(snap.minPart), planAvailable: !!snap.planAvailable,
     balanceDueAt: b.balanceDueAt, graceEndsAt: b.graceEndsAt, holdExpiresAt: b.holdExpiresAt, autoPay: !!b.autoPay,
-    attendees: b.attendees || [], extras: b.extras || [], createdAt: b.createdAt, rating: b.rating || null, fromGroupLink: b.source === 'GROUP_LINK',
+    attendees: b.attendees || [], extras: b.extras || [], createdAt: b.createdAt, rating: b.rating || null, pickupPoint: b.pickupPoint || null, fromGroupLink: b.source === 'GROUP_LINK', sponsored: !!b.sponsorCodeId,
     canPay: (b.status === 'HELD' && (!b.holdExpiresAt || +new Date(b.holdExpiresAt) > +now)) || live,
     canCancel: ['HELD', 'RESERVED', 'PAID'].includes(b.status) && !started,
-    canTransfer: ['RESERVED', 'PAID'].includes(b.status) && e.startAt ? +new Date(e.startAt) - +now > num(snap.transferCutoffHours, 48) * 3600000 : false,
-    event: e.id ? { id: e.id, slug: e.slug, title: e.title, coverUrl: e.coverUrl, city: e.city, venueName: e.venueName, startAt: e.startAt, endAt: e.endAt, status: e.status, currency: e.currency } : undefined,
+    canTransfer: !b.sponsorCodeId && ['RESERVED', 'PAID'].includes(b.status) && e.startAt ? +new Date(e.startAt) - +now > num(snap.transferCutoffHours, 48) * 3600000 : false,
+    event: e.id ? { id: e.id, slug: e.slug, title: e.title, coverUrl: e.coverUrl, city: e.city, venueName: e.venueName, startAt: e.startAt, endAt: e.endAt, status: e.status, currency: e.currency, isInternational: !!e.isInternational } : undefined,
   };
   if (detail) {
     out.payments = (b.payments || []).map((p) => ({ id: p.id, amount: num(p.amount), kind: p.kind, at: p.createdAt, reference: p.reference }));
@@ -78,6 +78,7 @@ const hold = async (prisma, user, eventId, input = {}, { settings = require('../
     if (!picked.some((p) => p.name === name)) picked.push({ name, price: num(found.price) });   // per person
   }
   const extrasTotal = r2(picked.reduce((a, x) => a + x.price * qty, 0));
+  const pk = require('./travelTransport.service').resolvePickup(e, input, picked);
 
   const existing = await prisma.travelBooking.findFirst({ where: { eventId, userId: me.id, status: { in: LIVE } }, select: { id: true, status: true, holdExpiresAt: true } });
   if (existing) {
@@ -99,7 +100,7 @@ const hold = async (prisma, user, eventId, input = {}, { settings = require('../
       if (seat.count !== 1) throw err('Those seats were just taken. Please try again.', 409, 'TRAVEL_SOLD_OUT');
       const b = await tx.travelBooking.create({ data: {
         id: crypto.randomUUID(), ref: newRef(), createdAt: now, eventId, userId: me.id, qty, unitPrice: e.price, extrasTotal, total: pl.total, status: 'HELD',
-        holdExpiresAt: new Date(+now + holdMs), planSnapshot: snap, attendees: names.map((name) => ({ name })), extras: picked, pickupPoint: input.pickupPoint ? String(input.pickupPoint).slice(0, 120) : null, source: inviteId ? 'GROUP_LINK' : 'APP', inviteId,
+        holdExpiresAt: new Date(+now + holdMs), planSnapshot: snap, attendees: names.map((name) => ({ name })), extras: picked, pickupPoint: pk.pickupPoint, pickupId: pk.pickupId, source: inviteId ? 'GROUP_LINK' : 'APP', inviteId,
       } });
       await addEvent(tx, b.id, 'HELD', { qty, total: pl.total, holdMinutes: holdMs / 60000 }, me.id);
       return b;

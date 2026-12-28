@@ -4,6 +4,7 @@ const plan = require('./travelPlan');
 const B = require('./travelBooking.service');
 const W = require('./travelWithdraw.service');
 const S = require('./travelSocial.service');
+const S2 = require('./travelSponsor.service');
 const num = plan.num; const r2 = plan.r2;
 const { money } = B;
 
@@ -103,6 +104,10 @@ const reconcile = async (prisma, { opsAlert, raise = true } = {}) => {
     const bs = await prisma.travelBooking.findMany({ where: { eventId: { in: ids.slice(i, i + 500) } }, select: { eventId: true, paidTotal: true, refundedTotal: true, forfeitedTotal: true, status: true } });
     bs.forEach((b) => { held[b.eventId] = (held[b.eventId] || 0) + minor(b.paidTotal) - minor(b.refundedTotal); });
   }
+  const settled = await require('./travelSettlement.service').settledAmounts(prisma, ids);
+  ids.forEach((id) => { held[id] = (held[id] || 0) - (settled[id] || 0); });   // already moved to revenue / partner payable
+  const openCodes = await S2.openValueByEvent(prisma, ids);
+  ids.forEach((id) => { held[id] = (held[id] || 0) + (openCodes[id] || 0); });   // money held for company seats nobody has claimed yet
   const problems = [];
   for (const id of ids) { const e = byEvent[id]; const ledger = e.credit - e.debit; const expected = held[id] || 0; if (ledger !== expected) problems.push({ eventId: id, currency: e.currency, ledger: ledger / 100, expected: expected / 100, difference: (ledger - expected) / 100 }); }
   const result = { checkedAt: new Date(), events: ids.length, problems };
@@ -120,7 +125,7 @@ const runAll = async (prisma, deps = {}) => {
   const steps = [
     ['holds', () => B.expireHolds(prisma, deps)], ['lapsed', () => W.lapseSweep(prisma, deps)], ['autopaid', () => autoPaySweep(prisma, deps)],
     ['reminders', () => reminderSweep(prisma, deps)], ['cancelled', () => W.decisionSweep(prisma, deps)], ['refunded', () => W.refundSweep(prisma, deps)],
-    ['resale', () => W.resaleSweep(prisma, deps)], ['completed', () => completeSweep(prisma, deps)], ['credits', () => creditCatchUp(prisma, deps)], ['alerts', () => S.interestSweep(prisma, deps)], ['waitlist', () => S.waitlistSweep(prisma, deps)],
+    ['resale', () => W.resaleSweep(prisma, deps)], ['completed', () => completeSweep(prisma, deps)], ['credits', () => creditCatchUp(prisma, deps)], ['alerts', () => S.interestSweep(prisma, deps)], ['waitlist', () => S.waitlistSweep(prisma, deps)], ['travellerData', () => require('./travelTraveller.service').purgeSweep(prisma, deps)],
   ];
   for (const [k, fn] of steps) { try { out[k] = await fn(); } catch (e) { out[k] = 0; log.error?.(`[Cron] Travel ${k}: ${e.message}`); } }
   return out;

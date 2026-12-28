@@ -7,6 +7,10 @@ const B = require('../services/travel/travelBooking.service');
 const W = require('../services/travel/travelWithdraw.service');
 const T = require('../services/travel/travelTransfer.service');
 const S = require('../services/travel/travelSocial.service');
+const SP = require('../services/travel/travelSponsor.service');
+const ST = require('../services/travel/travelSettlement.service');
+const TR = require('../services/travel/travelTransport.service');
+const TT = require('../services/travel/travelTraveller.service');
 const jobs = require('../services/travel/travelJobs.service');
 const notify = (...a) => require('../services/notification.service').notify(...a);
 const flags = require('../services/travel/travelFlags');
@@ -138,3 +142,75 @@ exports.adminIdeas = async (req, res) => ok(res, { ideas: await S.adminIdeas(pri
 exports.adminIdeaSave = async (req, res) => { const i = await S.saveIdea(prisma, req.body || {}, req.params.id); await audit(req, req.params.id ? 'travel_idea_update' : 'travel_idea_create', i.id, { title: i.title }); ok(res, { idea: i }); };
 exports.adminPhotos = async (req, res) => ok(res, { photos: await S.pendingPhotos(prisma) });
 exports.adminPhotoDecide = (decision) => async (req, res) => { const r = await S.moderate(prisma, req.params.id, decision); await audit(req, `travel_photo_${decision.toLowerCase()}`, req.params.id, {}); ok(res, r); };
+
+// ── company seats: customers claim a code ──
+exports.sponsorPreview = async (req, res) => ok(res, { code: await SP.preview(prisma, req.user, req.params.code) });
+exports.sponsorClaim = async (req, res) => { const b = await SP.claim(prisma, req.user, req.body?.code); await audit(req, 'travel_sponsor_claim', b.id, {}); ok(res, { booking: b }); };
+
+// ── company portal (/api/corporate/travel): the company's own purchases only ──
+exports.companyEvents = async (req, res) => ok(res, { events: await svc.list(prisma, { countryCode: req.user.countryCode || 'NG', category: req.query.category, q: req.query.q }) });
+exports.companyList = async (req, res) => ok(res, { purchases: await SP.list(prisma, req.company) });
+exports.companyBuy = async (req, res) => {
+  const r = await SP.buy(prisma, req.user, req.company, req.body?.eventId, { qty: req.body?.qty, idempotencyKey: req.body?.idempotencyKey || req.get('Idempotency-Key'), labels: req.body?.labels });
+  await audit(req, 'travel_sponsor_buy', r.id, { company: req.company.id, qty: r.qty, total: r.total }); ok(res, { purchase: r });
+};
+exports.companyReturn = async (req, res) => { const r = await SP.returnCodes(prisma, req.user, req.company, req.params.id, { codeIds: req.body?.codeIds }); await audit(req, 'travel_sponsor_return', req.params.id, r); ok(res, r); };
+exports.companyReceipt = async (req, res) => {
+  const sp = await SP.detail(prisma, req.company, req.params.id);
+  res.set({ 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'", 'Cache-Control': 'no-store' }).send(SP.receiptHtml(req.company, sp));
+};
+exports.companyQuotes = async (req, res) => ok(res, { quotes: await SP.myQuotes(prisma, req.company) });
+exports.companyQuoteCreate = async (req, res) => { const q = await SP.requestQuote(prisma, req.user, req.company, req.body || {}); await audit(req, 'travel_quote_request', q.id, { company: req.company.id }); ok(res, { quote: q }); };
+
+// ── staff: company seats and quotes ──
+exports.adminSponsorships = async (req, res) => {
+  const rows = await prisma.travelSponsorship.findMany({ where: req.query.eventId ? { eventId: String(req.query.eventId) } : {}, orderBy: { createdAt: 'desc' }, take: 200 });
+  const cos = rows.length ? await prisma.company.findMany({ where: { id: { in: [...new Set(rows.map((r) => r.companyId))] } }, select: { id: true, name: true } }) : [];
+  const evs = rows.length ? await prisma.travelEvent.findMany({ where: { id: { in: [...new Set(rows.map((r) => r.eventId))] } }, select: { id: true, title: true } }) : [];
+  const out = [];
+  for (const r of rows) { const codes = await prisma.travelSponsorCode.findMany({ where: { sponsorshipId: r.id }, select: { status: true } }); out.push({ ...r, company: cos.find((c) => c.id === r.companyId)?.name, event: evs.find((e) => e.id === r.eventId)?.title, claimed: codes.filter((c) => c.status === 'CLAIMED').length, open: codes.filter((c) => c.status === 'AVAILABLE').length, returned: codes.filter((c) => c.status === 'VOID').length }); }
+  ok(res, { purchases: out });
+};
+exports.adminQuotes = async (req, res) => ok(res, { quotes: await SP.adminQuotes(prisma, { status: req.query.status }) });
+exports.adminQuoteRespond = async (req, res) => { const q = await SP.respondQuote(prisma, req.user, req.params.id, req.body || {}, { notify }); await audit(req, 'travel_quote_respond', q.id, { status: q.status }); ok(res, { quote: q }); };
+
+// ── settlement ──
+exports.settleDue = async (req, res) => ok(res, { events: await ST.due(prisma) });
+exports.settlePreview = async (req, res) => ok(res, { preview: await ST.preview(prisma, req.params.id) });
+exports.settle = async (req, res) => { const r = await ST.settle(prisma, req.params.id, { staff: req.user, note: req.body?.note }); await audit(req, 'travel_settle', req.params.id, { revenue: r.revenueAmount, partner: r.partnerAmount }); ok(res, { settlement: r }); };
+exports.settlements = async (req, res) => ok(res, { settlements: await ST.list(prisma, { status: req.query.status }) });
+exports.settlementPaid = async (req, res) => { const r = await ST.markPaid(prisma, req.params.id, { staff: req.user, transferRef: req.body?.transferRef }); await audit(req, 'travel_settlement_paid', req.params.id, { ref: r.transferRef }); ok(res, { settlement: r }); };
+exports.partnerSettlements = async (req, res) => ok(res, { settlements: await ST.list(prisma, { partnerId: req.travelPartner.partnerId }) });
+
+// ── transport ──
+exports.tripInfo = async (req, res) => ok(res, await TR.tripInfo(prisma, req.user, req.params.id));
+exports.adminPickups = async (req, res) => { const p = await TR.setPickups(prisma, req.params.id, req.body?.pickups); await audit(req, 'travel_pickups_set', req.params.id, { count: p.length }); ok(res, { pickups: p }); };
+exports.adminShuttles = async (req, res) => ok(res, { shuttles: await TR.listShuttles(prisma, req.params.id) });
+exports.adminShuttleAdd = async (req, res) => { const s2 = await TR.addShuttle(prisma, req.params.id, req.body || {}); await audit(req, 'travel_shuttle_add', req.params.id, { label: s2.label }); ok(res, { shuttle: s2 }); };
+exports.adminShuttleRemove = async (req, res) => { const r = await TR.removeShuttle(prisma, req.params.id); await audit(req, 'travel_shuttle_remove', req.params.id, {}); ok(res, r); };
+exports.adminManifest = async (req, res) => ok(res, await TR.manifest(prisma, req.params.id));
+exports.adminManifestCsv = async (req, res) => { res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="pickup-list.csv"' }).send(await TR.manifestCsv(prisma, req.params.id)); };
+exports.adminBoard = (on) => async (req, res) => ok(res, await TR.board(prisma, req.params.id, on, { staffId: req.user.id }));
+exports.adminUpdates = async (req, res) => ok(res, { updates: await TR.listUpdates(prisma, req.params.id) });
+exports.adminUpdatePost = async (req, res) => { const u = await TR.postUpdate(prisma, req.params.id, req.body || {}, { actorId: req.user.id, notify }); await audit(req, 'travel_update_post', req.params.id, { kind: u.kind, notified: u.notified }); ok(res, { update: u }); };
+const ownEvent = async (req, res) => { const e = await prisma.travelEvent.findFirst({ where: { id: req.params.id, partnerId: req.travelPartner.partnerId, status: { not: 'DRAFT' } }, select: { id: true } }); if (!e) { res.status(404).json({ success: false, code: 'TRAVEL_NOT_FOUND', message: 'Event not found.' }); return false; } return true; };
+exports.partnerManifest = async (req, res) => { if (await ownEvent(req, res)) ok(res, await TR.manifest(prisma, req.params.id)); };
+exports.partnerUpdatePost = async (req, res) => { if (!(await ownEvent(req, res))) return; const u = await TR.postUpdate(prisma, req.params.id, req.body || {}, { actorId: req.user.id, notify }); await audit(req, 'travel_update_post', req.params.id, { kind: u.kind, notified: u.notified, partner: true }); ok(res, { update: u }); };
+exports.partnerBoard = (on) => async (req, res) => { const b = await prisma.travelBooking.findUnique({ where: { id: req.params.id }, include: { event: { select: { partnerId: true } } } }); if (!b || b.event.partnerId !== req.travelPartner.partnerId) return res.status(404).json({ success: false, code: 'TRAVEL_NOT_FOUND', message: 'Booking not found.' }); ok(res, await TR.board(prisma, req.params.id, on, { staffId: req.user.id })); };
+
+// ── international: traveller details, documents, vacation requests ──
+exports.travellers = async (req, res) => ok(res, await TT.mine(prisma, req.user, req.params.id));
+exports.travellerSave = async (req, res) => ok(res, await TT.submitDetails(prisma, req.user, req.params.id, req.params.seat, req.body || {}));
+exports.travellerDoc = async (req, res) => ok(res, await TT.submitDoc(prisma, req.user, req.params.id, req.params.seat, req.params.key, req.body || {}));
+exports.vacationRequest = async (req, res) => ok(res, await TT.requestVacation(prisma, req.user, req.body || {}));
+exports.vacationMine = async (req, res) => ok(res, { requests: await TT.myVacations(prisma, req.user) });
+exports.adminTravellerProgress = async (req, res) => ok(res, await TT.progress(prisma, req.params.id));
+exports.adminTravellerReveal = async (req, res) => { const r = await TT.list(prisma, req.params.id, { actorType: 'STAFF', actorId: req.user.id, reason: (req.body || {}).reason }); await audit(req, 'travel_passports_viewed', req.params.id, { reason: String((req.body || {}).reason || '').slice(0, 200), count: r.travellers.length }); ok(res, r); };
+exports.adminDocReview = async (req, res) => { const r = await TT.reviewDoc(prisma, req.params.id, req.params.key, req.body || {}, { notify }); await audit(req, 'travel_doc_review', req.params.id, { key: req.params.key, status: r.status }); ok(res, r); };
+exports.adminVacations = async (req, res) => ok(res, { requests: await TT.adminVacations(prisma, { status: req.query.status }) });
+exports.adminVacationReply = async (req, res) => { const r = await TT.replyVacation(prisma, req.params.id, req.body || {}, { notify }); await audit(req, 'travel_vacation_reply', req.params.id, { status: r.status }); ok(res, r); };
+exports.partnerTravellerProgress = async (req, res) => { if (await ownEvent(req, res)) ok(res, await TT.progress(prisma, req.params.id)); };
+exports.partnerTravellerReveal = async (req, res) => { if (!(await ownEvent(req, res))) return; const r = await TT.list(prisma, req.params.id, { actorType: 'PARTNER', actorId: req.user.id, reason: (req.body || {}).reason }); await audit(req, 'travel_passports_viewed', req.params.id, { partner: true, count: r.travellers.length }); ok(res, r); };
+exports.partnerDocReview = async (req, res) => { const eid = await TT.eventOfTraveller(prisma, req.params.id); const e = eid && await prisma.travelEvent.findFirst({ where: { id: eid, partnerId: req.travelPartner.partnerId }, select: { id: true } }); if (!e) return res.status(404).json({ success: false, message: 'Not found.' }); const r = await TT.reviewDoc(prisma, req.params.id, req.params.key, req.body || {}, { notify }); await audit(req, 'travel_doc_review', req.params.id, { key: req.params.key, status: r.status, partner: true }); ok(res, r); };
+exports.adminDocLink = async (req, res) => { const r = await TT.docLink(prisma, req.params.id, req.params.key, { actorType: 'STAFF', actorId: req.user.id, reason: (req.body || {}).reason }); await audit(req, 'travel_doc_opened', req.params.id, { key: req.params.key }); ok(res, r); };
+exports.partnerDocLink = async (req, res) => { const eid = await TT.eventOfTraveller(prisma, req.params.id); const e = eid && await prisma.travelEvent.findFirst({ where: { id: eid, partnerId: req.travelPartner.partnerId }, select: { id: true } }); if (!e) return res.status(404).json({ success: false, message: 'Not found.' }); const r = await TT.docLink(prisma, req.params.id, req.params.key, { actorType: 'PARTNER', actorId: req.user.id, reason: (req.body || {}).reason }); await audit(req, 'travel_doc_opened', req.params.id, { key: req.params.key, partner: true }); ok(res, r); };

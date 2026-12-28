@@ -33,6 +33,7 @@ const CompanySidebar: React.FC = () => {
     { name: 'Approvals', href: '/company/approvals', icon: CalendarCheck, badge: counts.approvals, show: !!p?.approveTrips },
     { name: 'Trips & audit', href: '/company/trips', icon: Route, show: !!p?.audit },
     { name: 'Billing & wallet', href: '/company/billing', icon: Receipt, show: !!p?.seeBilling },
+    { name: 'Travel seats', href: '/company/travel', icon: Route, show: !!p?.seeCompanyCost },
     { name: 'Settings', href: '/company/settings', icon: Settings, show: !!p?.manageSettings },
   ].filter((n) => n.show);
   const close = () => setSidebarOpen(false);

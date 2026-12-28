@@ -327,6 +327,14 @@ export const travelAPI = {
   addPhoto:      (eventId, body) => api.post(`/travel/events/${eventId}/photos`, body),
   removePhoto:   (id) => api.delete(`/travel/photos/${id}`),
   rate:          (bookingId, body) => api.post(`/travel/bookings/${bookingId}/rate`, body),
+  travellers:     (bookingId) => api.get(`/travel/bookings/${bookingId}/travellers`),
+  saveTraveller:  (bookingId, seat, body) => api.put(`/travel/bookings/${bookingId}/travellers/${seat}`, body),
+  travellerDoc:   (bookingId, seat, key, fileUrl) => api.put(`/travel/bookings/${bookingId}/travellers/${seat}/docs/${key}`, { fileUrl }),
+  vacations:      () => api.get('/travel/vacation'),
+  requestVacation: (body) => api.post('/travel/vacation', body),
+  tripInfo:       (bookingId) => api.get(`/travel/bookings/${bookingId}/trip-info`),
+  sponsorPreview: (code) => api.get(`/travel/sponsor/${encodeURIComponent(code)}`),
+  sponsorClaim:   (code) => api.post('/travel/sponsor/claim', { code }),
 };
 
 export const tagAPI = {

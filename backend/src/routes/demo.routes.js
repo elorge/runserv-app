@@ -8,7 +8,7 @@ const prisma = require('../lib/prisma');
 const validate = require('../middleware/validate');
 const { AppError } = require('../middleware/errorHandler');
 
-const INTERESTS = ['RIDES', 'DELIVERIES', 'CORPORATE', 'FLEET', 'BANK_PARTNERSHIP', 'OTHER'];
+const INTERESTS = ['RIDES', 'DELIVERIES', 'CORPORATE', 'FLEET', 'BANK_PARTNERSHIP', 'TRAVEL', 'TAG_ALONG', 'OTHER'];
 const publicRouter = express.Router();
 // Five requests per hour per address: enough for a real person, too slow for a form-spamming script.
 const limiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 5, standardHeaders: true, legacyHeaders: false, message: { success: false, message: 'Too many requests. Please try again later.' } });

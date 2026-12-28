@@ -2,7 +2,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Card, Spinner } from '@/components/common';
 import { apiError } from '@/services/api/partnerships';
-import { travelPartnerAPI, PartnerEventRow } from '@/services/api/travel';
+import TravellerPanel from '@/components/TravellerPanel';
+import { travelPartnerAPI, PartnerEventRow, SettlementRow } from '@/services/api/travel';
 import { useAuthStore } from '@/store/authStore';
 
 const when = (s: string) => new Date(s).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
@@ -19,6 +20,8 @@ const PartnerEvents: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [owed, setOwed] = useState<SettlementRow[]>([]);
+  useEffect(() => { travelPartnerAPI.settlements().then(setOwed).catch(() => {}); }, []);
   const [people, setPeople] = useState<Record<string, Awaited<ReturnType<typeof travelPartnerAPI.attendees>>>>({});
   const showPeople = async (id: string) => { try { setPeople({ ...people, [id]: await travelPartnerAPI.attendees(id) }); } catch (e: any) { window.alert(apiError(e)); } };
 
@@ -63,6 +66,7 @@ const PartnerEvents: React.FC = () => {
                       <button disabled={busy} onClick={() => decide(r, 'approve')} className="px-3 py-1 text-sm bg-green-600 text-white rounded-lg disabled:opacity-50">Approve</button>
                       <button disabled={busy} onClick={() => decide(r, 'reject')} className="px-3 py-1 text-sm border border-red-300 text-red-700 rounded-lg disabled:opacity-50">Reject</button></>}
                   </div>
+                  {r.isInternational && r.seatsTaken > 0 && <div className="mt-3"><TravellerPanel eventId={r.id} partner /></div>}
                   {people[r.id] && (
                     <div className="mt-3 border-t pt-3 text-sm overflow-x-auto">
                       <table className="w-full text-left"><thead><tr className="text-gray-500"><th className="pr-3">Ref</th><th className="pr-3">Name</th><th className="pr-3">Phone</th><th className="pr-3">Seats</th><th className="pr-3">Who is going</th><th className="pr-3">Paid</th><th>Pickup</th></tr></thead>
@@ -84,6 +88,13 @@ const PartnerEvents: React.FC = () => {
             </Card>))}
           {shown.length === 0 && <Card><p className="text-sm text-gray-500 py-6 text-center">{tab === 'WAITING' ? 'Nothing is waiting for you.' : 'Nothing here yet.'}</p></Card>}
         </div>)}
+      {owed.length > 0 && (
+        <Card>
+          <h2 className="font-semibold mb-3">What Runserv owes you</h2>
+          <table className="w-full text-sm"><thead><tr className="text-left text-gray-500"><th className="py-2">Event</th><th>Amount</th><th>Status</th></tr></thead><tbody>
+            {owed.map((o) => (<tr key={o.id} className="border-t"><td className="py-2">{o.event?.title}</td><td>{money(o.partnerAmount, o.currency)}</td><td>{o.status === 'PAID' ? `Paid${o.transferRef ? `, reference ${o.transferRef}` : ''}` : 'To be paid'}</td></tr>))}
+          </tbody></table>
+        </Card>)}
     </div>
   );
 };

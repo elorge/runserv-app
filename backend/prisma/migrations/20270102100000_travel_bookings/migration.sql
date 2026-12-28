@@ -1,6 +1,4 @@
 -- Travel and Tours, slice T2: bookings, payments, refunds, timeline, transfers, reminder log.
---   2) cd backend && npx prisma migrate resolve --applied 20270102100000_travel_bookings
---   3) npx prisma generate
 ALTER TABLE "TravelEvent" ADD COLUMN IF NOT EXISTS "resaleEvaluatedAt" TIMESTAMPTZ(6);
 ALTER TABLE "TravelEvent" ADD COLUMN IF NOT EXISTS "cancelReason" TEXT;
 

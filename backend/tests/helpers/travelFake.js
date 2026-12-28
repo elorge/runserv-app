@@ -4,7 +4,7 @@
 const crypto = require('crypto');
 
 const makeDb = () => {
-  const T = { users: [], events: [], partners: [], bookings: [], payments: [], refunds: [], timeline: [], transfers: [], reminders: [], wallets: [], walletTx: [], terms: [], ledger: [], invites: [], credits: [], interests: [], waitlist: [], ideas: [], votes: [], photos: [] };
+  const T = { users: [], events: [], partners: [], bookings: [], payments: [], refunds: [], timeline: [], transfers: [], reminders: [], wallets: [], walletTx: [], terms: [], ledger: [], invites: [], credits: [], interests: [], waitlist: [], ideas: [], votes: [], photos: [], companies: [], sponsorships: [], sponsorCodes: [], quotes: [], employees: [], paidRefs: [], settlements: [], shuttles: [], updates: [], travellers: [], dataAccess: [], vacations: [] };
   let n = 0; const id = () => `id-${++n}-${crypto.randomBytes(2).toString('hex')}`;
   const cmp = (v, w) => {
     if (w === null) return v === null || v === undefined;
@@ -53,6 +53,7 @@ const makeDb = () => {
     user: model(T.users), travelEvent: model(T.events, () => ({ seatsTaken: 0 })), travelPartner: model(T.partners), travelBooking: model(T.bookings, () => ({ paidTotal: 0, forfeitedTotal: 0, refundedTotal: 0, autoPay: false, resaleEligible: false })),
     travelPayment: model(T.payments), travelRefund: model(T.refunds), travelBookingEvent: { create: async ({ data }) => { T.timeline.push({ at: new Date(), ...data }); } }, travelTransfer: model(T.transfers), travelReminderLog: model(T.reminders),
     travelInvite: model(T.invites, () => ({}), [['code']]), travelCredit: model(T.credits, () => ({}), [['bookingId']]), travelInterest: model(T.interests, () => ({}), [['key']]), travelWaitlist: model(T.waitlist, () => ({ notifiedAt: null }), [['eventId', 'userId']]),
+    travelShuttle: model(T.shuttles), travelTraveller: model(T.travellers, () => ({ deletedAt: null }), [['bookingId', 'seatNo']]), travelDataAccess: model(T.dataAccess), travelVacationRequest: model(T.vacations, () => ({ status: 'OPEN' })), travelUpdate: model(T.updates, () => ({ kind: 'INFO' })), travelSettlement: model(T.settlements, () => ({ status: 'PENDING' }), [['eventId']]), company: model(T.companies), travelSponsorship: model(T.sponsorships, () => ({}), [['companyId', 'purchaseKey']]), travelSponsorCode: model(T.sponsorCodes, () => ({ status: 'AVAILABLE' }), [['code']]), travelQuoteRequest: model(T.quotes, () => ({ status: 'OPEN' })), companyEmployee: model(T.employees),
     travelIdea: model(T.ideas, () => ({ active: true, countryCode: 'NG' })), travelVote: model(T.votes, () => ({}), [['ideaId', 'userId']]), travelPhoto: model(T.photos, () => ({ status: 'PENDING' })),
     wallet: { findUnique: async ({ where }) => { const w = T.wallets.find((x) => (where.userId ? x.userId === where.userId : x.id === where.id)); return w ? { ...w } : null; }, create: async ({ data }) => { const w = { id: id(), ...data }; T.wallets.push(w); return { ...w }; } },
     walletTransaction: { create: async ({ data }) => { T.walletTx.push(data); } },
@@ -68,6 +69,12 @@ const makeDb = () => {
     debitWallet: async (tx, where, amount, meta) => { const w = T.wallets.find((x) => x.userId === where.userId); if (!w || w.balance < amount) throw new Error('Insufficient wallet balance'); w.balance = Math.round((w.balance - amount) * 100) / 100; T.ledger.push({ account: `WALLET:${w.id}`, direction: 'DEBIT', amount, currency: meta.currency }, { account: meta.counter, direction: 'CREDIT', amount, currency: meta.currency }); },
     creditWallet: async (tx, where, amount, meta) => { const w = T.wallets.find((x) => x.id === where.id); w.balance = Math.round((w.balance + amount) * 100) / 100; T.ledger.push({ account: `WALLET:${w.id}`, direction: 'CREDIT', amount, currency: meta.currency }, { account: meta.counter, direction: 'DEBIT', amount, currency: meta.currency }); },
   };
-  return { prisma, T, walletOps };
+  const companyOps = {
+    debit: async (tx, { companyId, amount, currency, counter }) => { const c = T.companies.find((x) => x.id === companyId); if (!c || c.status !== 'ACTIVE' || c.walletBalance < amount) throw Object.assign(new Error('Your company wallet does not have enough money for this. Top it up and try again.'), { code: 'TRAVEL_COMPANY_FUNDS', status: 402 }); c.walletBalance = Math.round((c.walletBalance - amount) * 100) / 100; T.ledger.push({ account: `COMPANY_WALLET:${companyId}`, direction: 'DEBIT', amount, currency }, { account: counter, direction: 'CREDIT', amount, currency }); },
+    credit: async (tx, { companyId, amount, currency, counter, reference }) => { if (T.paidRefs.includes(reference)) return 0; T.paidRefs.push(reference); const c = T.companies.find((x) => x.id === companyId); c.walletBalance = Math.round((c.walletBalance + amount) * 100) / 100; T.ledger.push({ account: `COMPANY_WALLET:${companyId}`, direction: 'CREDIT', amount, currency }, { account: counter, direction: 'DEBIT', amount, currency }); return amount; },
+  };
+  const ledger = { post: async (tx, e) => { e.legs.forEach((l) => T.ledger.push({ account: l.account, direction: l.direction, amount: l.amount, currency: e.currency })); } };
+  const escrowBalance = async (p, eventId) => T.ledger.filter((l) => l.account === `TRAVEL_ESCROW:${eventId}`).reduce((a, l) => a + Math.round(l.amount * 100) * (l.direction === 'CREDIT' ? 1 : -1), 0);
+  return { prisma, T, walletOps, companyOps, ledger, escrowBalance };
 };
 module.exports = { makeDb };

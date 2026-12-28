@@ -19,6 +19,7 @@ const findRecipient = async (prisma, { email, phone, publicId }) => {
 const transfer = async (prisma, user, bookingId, to, { notify, now = new Date() } = {}) => {
   const b = await B.loadOwn(prisma, user, bookingId);
   if (!['RESERVED', 'PAID'].includes(b.status)) throw err('Only a booked seat can be transferred.', 409, 'TRAVEL_BAD_STATE');
+  if (b.sponsorCodeId) throw err('A company seat cannot be transferred. Hand it back so your company can give it to someone else.', 409, 'TRAVEL_SPONSOR_NO_TRANSFER');
   const cutoff = +new Date(b.event.startAt) - num(b.planSnapshot?.transferCutoffHours, 48) * 3600000;
   if (+now >= cutoff) throw err('It is too close to the event to transfer this seat.', 409, 'TRAVEL_TRANSFER_CLOSED');
   const r = await findRecipient(prisma, to || {});

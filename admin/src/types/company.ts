@@ -6,7 +6,7 @@ export type BillingMode = 'PREPAID' | 'POSTPAID' | 'HYBRID';
 
 export const ROLE_LABEL: Record<OrgRole, string> = { ORG_ADMIN: 'Organisation admin', HR: 'HR', MANAGER: 'Manager', FINANCE: 'Finance', STAFF: 'Staff' };
 
-export interface Permissions { manageSettings: boolean; manageRoles: boolean; manageStaff: boolean; seeCompanyCost: boolean; seeBilling: boolean; audit: boolean; approveTrips: boolean }
+export interface Permissions { manageSettings: boolean; manageRoles: boolean; manageStaff: boolean; seeCompanyCost: boolean; seeBilling: boolean; audit: boolean; approveTrips: boolean; buyTravel?: boolean }
 
 export interface CompanyProfile {
   id: string; name: string; brandName: string | null; orgCode: string; status: 'PENDING' | 'ACTIVE' | 'SUSPENDED'; currency: string; timezone: string;

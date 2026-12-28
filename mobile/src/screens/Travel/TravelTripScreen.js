@@ -27,6 +27,8 @@ export default function TravelTripScreen({ navigation, route }) {
   useFocusEffect(useCallback(() => { load(); }, [load]));
   const title = t('travel.title', { defaultValue: 'Travel and Tours' });
   const [grp, setGrp] = useState(null);
+  const [info, setInfo] = useState(null);
+  useFocusEffect(useCallback(() => { travelAPI.tripInfo(id).then((r) => setInfo(r?.data || null)).catch(() => {}); }, [id]));
   const eventId = b?.event?.id;
   const canInvite = b && ['HELD', 'RESERVED', 'PAID', 'COMPLETED'].includes(b.status) && b.event?.status === 'PUBLISHED' && !b.fromGroupLink;
   useFocusEffect(useCallback(() => { if (eventId && canInvite) travelAPI.inviteStatus(eventId).then((r) => setGrp(r?.data || null)).catch(() => {}); }, [eventId, canInvite]));
@@ -96,6 +98,12 @@ export default function TravelTripScreen({ navigation, route }) {
               <View style={{ flex: 1 }}><Text style={{ color: theme.foreground, fontWeight: '800' }}>{t('travel.autoPay', { defaultValue: 'Pay the balance automatically' })}</Text><Text style={{ color: theme.hint }}>{t('travel.autoPaySub', { defaultValue: 'Taken from your wallet at 9am on the due date. Keep enough in your wallet.' })}</Text></View>
               <Switch value={!!b.autoPay} onValueChange={toggleAuto} />
             </View>)}
+          {b.event?.isInternational && ['RESERVED', 'PAID', 'COMPLETED'].includes(b.status) && (
+            <View style={[s.block, { borderColor: theme.border, backgroundColor: theme.card }]}>
+              <Text style={[s.h, { color: theme.foreground }]}>{t('travel.passports', { defaultValue: 'Passport details and documents' })}</Text>
+              <Text style={{ color: theme.hint }}>{t('travel.passportsSub', { defaultValue: 'Your travel partner needs these to book flights and visas. They are kept private and deleted after the trip.' })}</Text>
+              <TouchableOpacity onPress={() => navigation.navigate('TravelTravellers', { bookingId: b.id, title: b.event?.title })} style={[s.cta, { backgroundColor: theme.accent, marginTop: 6 }]}><Text style={{ color: '#fff', fontWeight: '800' }}>{t('travel.addPassports', { defaultValue: 'Add or check details' })}</Text></TouchableOpacity>
+            </View>)}
           <View style={[s.block, { borderColor: theme.border, backgroundColor: theme.card }]}>
             <Text style={[s.h, { color: theme.foreground }]}>{t('travel.going', { defaultValue: 'Who is going' })}</Text>
             {(b.attendees || []).map((a, i) => <Text key={i} style={{ color: theme.foreground }}>{a.name}</Text>)}
@@ -104,6 +112,16 @@ export default function TravelTripScreen({ navigation, route }) {
             <View style={{ flexDirection: 'row', gap: 10 }}>
               {b.canTransfer && <TouchableOpacity onPress={() => setSheet(true)} style={[s.ghost, { borderColor: theme.border }]}><Text style={{ color: theme.foreground, fontWeight: '700' }}>{t('travel.transfer', { defaultValue: 'Transfer seat' })}</Text></TouchableOpacity>}
               {b.canCancel && <TouchableOpacity onPress={cancel} style={[s.ghost, { borderColor: '#c0392b' }]}><Text style={{ color: '#c0392b', fontWeight: '700' }}>{b.status === 'HELD' ? t('travel.release', { defaultValue: 'Release seats' }) : t('travel.cancelBooking', { defaultValue: 'Cancel booking' })}</Text></TouchableOpacity>}
+            </View>)}
+          {info && (info.pickup || info.pickupText || info.shuttles.length > 0 || info.updates.length > 0) && (
+            <View style={[s.block, { borderColor: theme.border, backgroundColor: theme.card }]}>
+              <Text style={[s.h, { color: theme.foreground }]}>{t('travel.gettingThere', { defaultValue: 'Getting there' })}</Text>
+              {(info.pickup || info.pickupText) && <Text style={{ color: theme.foreground }}>{t('travel.pickupAt', { defaultValue: 'Pickup' })}: <Text style={{ fontWeight: '800' }}>{info.pickup ? `${info.pickup.name}${info.pickup.time ? ` at ${info.pickup.time}` : ''}` : info.pickupText}</Text></Text>}
+              {!!info.pickup?.address && <Text style={{ color: theme.hint }}>{info.pickup.address}</Text>}
+              {info.boarded && <Text style={{ color: '#2e9e5b', fontWeight: '700' }}>{t('travel.onBoard', { defaultValue: 'You are checked in.' })}</Text>}
+              {info.shuttles.map((x, i) => (<View key={i} style={{ marginTop: 4 }}><Text style={{ color: theme.foreground, fontWeight: '700' }}>{x.label}{x.plate ? ` · ${x.plate}` : ''}</Text><Text style={{ color: theme.hint }}>{[x.fleetName, x.driverName, x.driverPhone].filter(Boolean).join(' · ')}</Text></View>))}
+              {info.updates.length > 0 && <Text style={{ color: theme.foreground, fontWeight: '800', marginTop: 8 }}>{t('travel.updates', { defaultValue: 'Updates' })}</Text>}
+              {info.updates.map((u) => (<View key={u.id} style={{ borderLeftWidth: 3, borderLeftColor: u.kind === 'URGENT' ? '#c0392b' : u.kind === 'DELAY' ? '#e67e22' : theme.accent, paddingLeft: 8, marginTop: 4 }}><Text style={{ color: theme.foreground }}>{u.message}</Text><Text style={{ color: theme.hint, fontSize: 11 }}>{timeText(u.at)}</Text></View>))}
             </View>)}
           {canInvite && (
             <View style={[s.block, { borderColor: theme.border, backgroundColor: theme.card }]}>

@@ -207,6 +207,10 @@ def({ key: 'travel_default_resale_fee_percent', group: 'travel', label: 'Default
 def({ key: 'travel_hold_minutes',              group: 'travel', label: 'A seat is held this long while the customer pays (minutes)', type: 'number', base: 10, min: 2, max: 60 });
 def({ key: 'travel_international_deposit_percent', group: 'travel', label: 'International trips: deposit (%)',     type: 'percent', base: 30 });
 def({ key: 'travel_international_due_days_before', group: 'travel', label: 'International trips: balance due this many days before', type: 'number', base: 30, min: 0, max: 180 });
+def({ key: 'travel_intl_tier1_days',          group: 'travel', label: 'International withdrawal: lose only the deposit up to this many days before', type: 'number', base: 45, min: 1, max: 365 });
+def({ key: 'travel_intl_tier2_days',          group: 'travel', label: 'International withdrawal: second step starts this many days before', type: 'number', base: 30, min: 0, max: 365 });
+def({ key: 'travel_intl_tier2_percent',       group: 'travel', label: 'International withdrawal: second step loses this % of the price', type: 'percent', base: 50 });
+def({ key: 'travel_traveller_data_keep_days', group: 'travel', label: 'Passport details are deleted this many days after the trip ends', type: 'number', base: 30, min: 1, max: 365 });
 def({ key: 'travel_short_notice_days',        group: 'travel', label: 'Short-notice events: fewer days than this away',        type: 'number', base: 14, min: 1, max: 60 });
 def({ key: 'travel_short_notice_deposit_percent', group: 'travel', label: 'Short-notice events: deposit (%)',               type: 'percent', base: 50 });
 def({ key: 'travel_short_notice_due_days',    group: 'travel', label: 'Short-notice events: balance due this many days before', type: 'number', base: 3, min: 0, max: 30 });
@@ -214,6 +218,8 @@ def({ key: 'travel_pay_full_days',            group: 'travel', label: 'Pay in fu
 def({ key: 'travel_min_part_payment',         group: 'travel', label: 'Smallest part payment (money), or the balance if less', type: 'money', base: 2000 });
 def({ key: 'travel_max_seats_per_booking',    group: 'travel', label: 'Most seats in one booking',                      type: 'number', base: 10, min: 1, max: 50 });
 def({ key: 'travel_staff_refund_limit',       group: 'travel', label: 'Goodwill refunds above this need a Super Admin', type: 'money', base: 50000 });
+def({ key: 'travel_sponsor_max_seats',       group: 'travel', label: 'Most seats a company can buy for one event at once', type: 'number', base: 100, min: 1, max: 1000 });
+def({ key: 'travel_sponsor_release_hours',   group: 'travel', label: 'Company can hand back unused seats until this many hours before the event', type: 'number', base: 72, min: 0, max: 720, help: 'After this, unused company seats are not refunded.' });
 def({ key: 'travel_friend_credit_amount',     group: 'travel', label: 'Bring-a-friend credit, each (0 = off)',          type: 'money', base: 0, min: 0, help: 'Paid to the person who invited AND the new friend, after the friend has completed their first trip. From the Travel marketing account.' });
 def({ key: 'travel_friend_credit_monthly_cap', group: 'travel', label: 'Bring-a-friend credits one person can earn per month', type: 'number', base: 10, min: 0, max: 100 });
 def({ key: 'travel_photos_per_person',        group: 'travel', label: 'Recap photos one person can add per event',      type: 'number', base: 6, min: 0, max: 20 });

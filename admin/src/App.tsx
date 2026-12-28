@@ -59,6 +59,7 @@ import CompanyApprovals    from '@/pages/Company/ApprovalsPage';
 import CompanyDepartments  from '@/pages/Company/DepartmentsPage';
 import CompanyDirectory    from '@/pages/Company/DirectoryPage';
 import CompanyBilling     from '@/pages/Company/BillingPage';
+import CompanyTravel      from '@/pages/Company/TravelSeatsPage';
 import CompanySettings    from '@/pages/Company/SettingsPage';
 import FleetList          from '@/pages/Fleets/FleetList';
 import FleetDetails       from '@/pages/Fleets/FleetDetails';
@@ -80,6 +81,10 @@ import TravelEvents from '@/pages/Travel/TravelEvents';
 import TravelPartners from '@/pages/Travel/TravelPartners';
 import TravelBookings from '@/pages/Travel/TravelBookings';
 import TravelCommunity from '@/pages/Travel/TravelCommunity';
+import TravelQuotes from '@/pages/Travel/TravelQuotes';
+import TravelSettlements from '@/pages/Travel/TravelSettlements';
+import TravelEventDay from '@/pages/Travel/TravelEventDay';
+import TravelInternational from '@/pages/Travel/TravelInternational';
 import PartnerEvents from '@/pages/TravelPortal/PartnerEvents';
 import TagCountryReadiness from '@/pages/TagAlong/CountryReadiness';
 import TagRoutes from '@/pages/TagAlong/Routes';
@@ -187,6 +192,7 @@ function App() {
           <Route path="/company/weekend"       element={<Navigate to="/company/approvals" replace />} />
           <Route path="/company/departments"   element={<CompanyRoute><CompanyDepartments /></CompanyRoute>} />
           <Route path="/company/directory"     element={<CompanyRoute><CompanyDirectory /></CompanyRoute>} />
+          <Route path="/company/travel"        element={<CompanyRoute><CompanyTravel /></CompanyRoute>} />
           <Route path="/company/billing"       element={<CompanyRoute><CompanyBilling /></CompanyRoute>} />
           <Route path="/company/settings"      element={<CompanyRoute><CompanySettings /></CompanyRoute>} />
 
@@ -319,6 +325,10 @@ function App() {
           <Route path="/tag-along/countries" element={<PartnershipsRoute><TagCountryReadiness /></PartnershipsRoute>} />
           <Route path="/travel/events" element={<PartnershipsRoute><TravelEvents /></PartnershipsRoute>} />
           <Route path="/travel/bookings" element={<PartnershipsRoute><TravelBookings /></PartnershipsRoute>} />
+          <Route path="/travel/international" element={<PartnershipsRoute><TravelInternational /></PartnershipsRoute>} />
+          <Route path="/travel/event-day" element={<PartnershipsRoute><TravelEventDay /></PartnershipsRoute>} />
+          <Route path="/travel/settlements" element={<PartnershipsRoute><TravelSettlements /></PartnershipsRoute>} />
+          <Route path="/travel/quotes" element={<PartnershipsRoute><TravelQuotes /></PartnershipsRoute>} />
           <Route path="/travel/community" element={<PartnershipsRoute><TravelCommunity /></PartnershipsRoute>} />
           <Route path="/travel/partners" element={<PartnershipsRoute><TravelPartners /></PartnershipsRoute>} />
           <Route path="/tag-along/women" element={<PartnershipsRoute><TagWomenChecks /></PartnershipsRoute>} />

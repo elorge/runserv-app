@@ -10,8 +10,11 @@ const num = plan.num; const r2 = plan.r2;
 const END_STATUS = { USER_WITHDRAW: 'CANCELLED_BY_USER', LAPSE: 'LAPSED', EVENT_CANCELLED: 'CANCELLED_BY_EVENT', MIN_NOT_MET: 'CANCELLED_BY_EVENT' };
 
 /** Give money back to the customer's wallet out of the event escrow. Returns the amount. */
-const refundToWallet = async (tx, { booking, event, amount, walletOps, memo, key }) => {
+const refundToWallet = async (tx, { booking, event, amount, walletOps, memo, key, companyOps }) => {
   const amt = r2(amount); if (!(amt > 0)) return 0;
+  if (booking.companyId) {   // a company-paid seat: the money goes back to the COMPANY wallet, never the staff member's
+    return (await (companyOps || require('./travelSponsor.service').companyOps).credit(tx, { companyId: booking.companyId, amount: amt, currency: event.currency, memo: memo.slice(0, 120), reference: `TRVCOREF-${key}`, counter: escrowAccount(event.id), refType: 'TRAVEL_REFUND', refId: booking.id })) || 0;
+  }
   const w = await ensureWallet(tx, booking.userId, event.currency);
   await walletOps.creditWallet(tx, { id: w.id }, amt, { refType: 'TRAVEL_REFUND', refId: booking.id, memo: memo.slice(0, 120), actor: null, currency: event.currency, counter: escrowAccount(event.id), idempotencyKey: key });
   await tx.walletTransaction.create({ data: { walletId: w.id, type: 'REFUND', amount: amt, description: memo.slice(0, 120), status: 'COMPLETED', reference: `TRVREF-${key}` } });
@@ -19,12 +22,12 @@ const refundToWallet = async (tx, { booking, event, amount, walletOps, memo, key
 };
 
 /** Close one booking. The claim fails (and nothing moves) if someone else already changed it or a payment arrived meanwhile. */
-const endBooking = async (prisma, b, { reason, forfeit = 0, refund = 0, resaleEligible = false, actorId = null, now, walletOps, freeSeats = true }) => prisma.$transaction(async (tx) => {
+const endBooking = async (prisma, b, { reason, forfeit = 0, refund = 0, resaleEligible = false, actorId = null, now, walletOps, companyOps, freeSeats = true }) => prisma.$transaction(async (tx) => {
   const e = b.event;
   const claim = await tx.travelBooking.updateMany({ where: { id: b.id, status: b.status, paidTotal: b.paidTotal }, data: { status: END_STATUS[reason], withdrawnAt: now, endReason: reason, forfeitedTotal: forfeit, refundedTotal: refund, resaleEligible, autoPay: false, holdExpiresAt: null } });
   if (claim.count !== 1) return false;
   if (freeSeats) await releaseSeats(tx, b.eventId, b.qty);
-  await refundToWallet(tx, { booking: b, event: e, amount: refund, walletOps, memo: `Travel refund ${b.ref} ${e.title}`, key: `travel-refund:${b.id}:${reason}` });
+  await refundToWallet(tx, { booking: b, event: e, amount: refund, walletOps, companyOps, memo: `Travel refund ${b.ref} ${e.title}`, key: `travel-refund:${b.id}:${reason}` });
   if (num(b.paidTotal) > 0) await tx.travelRefund.create({ data: { bookingId: b.id, amount: refund, forfeited: forfeit, reason, approvedById: actorId } });
   await addEvent(tx, b.id, reason === 'LAPSE' ? 'LAPSED' : reason === 'USER_WITHDRAW' ? 'WITHDRAWN' : 'EVENT_CANCELLED', { paid: num(b.paidTotal), forfeit, refund, reason }, actorId);
   return true;
@@ -37,6 +40,10 @@ const quote = async (prisma, user, bookingId, { now = new Date() } = {}) => {
   const b = await loadForCustomer(prisma, user, bookingId);
   if (!['HELD', 'RESERVED', 'PAID'].includes(b.status)) throw err('This booking cannot be cancelled.', 409, 'TRAVEL_BAD_STATE');
   if (+new Date(b.event.startAt) <= +now) throw err('This event has already started.', 409, 'TRAVEL_STARTED');
+  if (b.sponsorCodeId) {   // company seat: handing it back moves no money; the company can use the code again
+    if (+now > +new Date(b.event.startAt) - num(b.planSnapshot?.transferCutoffHours, 48) * 3600000) throw err('It is too close to the event to hand this seat back. Please speak to your company.', 409, 'TRAVEL_SPONSOR_LOCKED');
+    return { bookingId: b.id, currency: b.event.currency, paid: 0, forfeit: 0, refund: 0, tier: 'NONE', daysBefore: null, resaleEligible: false, free: true, sponsored: true, resaleNote: null };
+  }
   const w = b.status === 'HELD' ? { paid: 0, forfeit: 0, refund: 0, tier: 'NONE', daysBefore: null, resaleEligible: false } : plan.withdrawalFor(b.planSnapshot, num(b.paidTotal), { now });
   return { bookingId: b.id, currency: b.event.currency, ...w, free: w.forfeit === 0, resaleNote: w.resaleEligible ? `If your seat is resold and the event is full, you may get back most of this (minus ${num(b.planSnapshot.resaleFeePercent)}%).` : null };
 };
@@ -46,6 +53,10 @@ const cancel = async (prisma, user, bookingId, { expectedRefund, expectedForfeit
   const q = await quote(prisma, user, bookingId, { now });
   if (expectedRefund === undefined || expectedForfeit === undefined) throw err('Confirm the amounts you were shown.', 400, 'TRAVEL_CONFIRM_REQUIRED', { quote: q });
   if (r2(num(expectedRefund)) !== q.refund || r2(num(expectedForfeit)) !== q.forfeit) throw err('The amounts have changed since you looked. Please check them again.', 409, 'TRAVEL_QUOTE_CHANGED', { quote: q });
+  if (b.sponsorCodeId) {
+    if (!(await require('./travelSponsor.service').releaseClaimed(prisma, b, { actorId: user.id, now }))) throw err('Your booking changed while cancelling. Please check it and try again.', 409, 'TRAVEL_BOOKING_CHANGED');
+    return { bookingId: b.id, status: 'CANCELLED_BY_USER', forfeit: 0, refund: 0 };
+  }
   const ok = await endBooking(prisma, b, { reason: 'USER_WITHDRAW', forfeit: q.forfeit, refund: q.refund, resaleEligible: q.resaleEligible, actorId: user.id, now, walletOps });
   if (!ok) throw err('Your booking changed while cancelling. Please check it and try again.', 409, 'TRAVEL_BOOKING_CHANGED');
   if (notify) notify({ userId: b.userId, title: 'Booking cancelled', message: q.paid === 0 ? `Your hold on ${b.event.title} was released.` : `${money(b.event.currency, q.refund)} was refunded to your wallet${q.forfeit ? `. ${money(b.event.currency, q.forfeit)} was kept as the cancellation charge.` : '.'}`, type: 'TRAVEL_REFUND', data: { bookingId: b.id } }).catch(() => {});
@@ -70,21 +81,22 @@ const lapseSweep = async (prisma, { walletOps = require('../walletOps'), notify,
  * Cancel an event (staff, or the minimum was not reached). The event is closed first so nobody can book, then every live booking is
  * refunded IN FULL out of escrow. Repeating it only finishes what is left.
  */
-const cancelEvent = async (prisma, eventId, { reason = 'EVENT_CANCELLED', actorId = null, walletOps = require('../walletOps'), notify, now = new Date() } = {}) => {
+const cancelEvent = async (prisma, eventId, { reason = 'EVENT_CANCELLED', actorId = null, walletOps = require('../walletOps'), companyOps, notify, now = new Date() } = {}) => {
   const e = await prisma.travelEvent.findUnique({ where: { id: eventId } });
   if (!e) throw err('Event not found.', 404, 'TRAVEL_NOT_FOUND');
   if (e.status === 'COMPLETED') throw err('This event is already finished.', 409, 'TRAVEL_BAD_STATUS');
   if (e.status !== 'CANCELLED') await prisma.travelEvent.updateMany({ where: { id: eventId, status: { notIn: ['CANCELLED', 'COMPLETED'] } }, data: { status: 'CANCELLED', publishedAt: null, cancelReason: reason } });
-  const r = await refundEventBookings(prisma, eventId, { reason, actorId, walletOps, notify, now });
-  return { eventId, ...r };
+  const r = await refundEventBookings(prisma, eventId, { reason, actorId, walletOps, companyOps, notify, now });
+  const codes = await require('./travelSponsor.service').refundOpenCodes(prisma, eventId, { ops: companyOps, notify, now });
+  return { eventId, ...r, codesReturned: codes.returned, codesAmount: codes.refunded };
 };
 
-const refundEventBookings = async (prisma, eventId, { reason = 'EVENT_CANCELLED', actorId = null, walletOps = require('../walletOps'), notify, now = new Date() } = {}) => {
+const refundEventBookings = async (prisma, eventId, { reason = 'EVENT_CANCELLED', actorId = null, walletOps = require('../walletOps'), companyOps, notify, now = new Date() } = {}) => {
   const rows = await prisma.travelBooking.findMany({ where: { eventId, status: { in: ['HELD', 'RESERVED', 'PAID'] } }, take: 500, include: B.INCLUDE });
   let refunded = 0; let amount = 0;
   for (const b of rows) {
     const paid = num(b.paidTotal);
-    if (await endBooking(prisma, b, { reason, forfeit: 0, refund: paid, actorId, now, walletOps })) {
+    if (await endBooking(prisma, b, { reason, forfeit: 0, refund: paid, actorId, now, walletOps, companyOps })) {
       refunded += 1; amount = r2(amount + paid);
       if (notify) notify({ userId: b.userId, title: reason === 'MIN_NOT_MET' ? 'Event not going ahead' : 'Event cancelled', message: paid > 0 ? `${b.event.title} is ${reason === 'MIN_NOT_MET' ? 'not going ahead because too few people booked' : 'cancelled'}. ${money(b.event.currency, paid)} was refunded to your wallet in full.` : `${b.event.title} is ${reason === 'MIN_NOT_MET' ? 'not going ahead' : 'cancelled'}.`, type: 'TRAVEL_REFUND', data: { bookingId: b.id } }).catch(() => {});
     }
@@ -99,7 +111,7 @@ const decisionSweep = async (prisma, deps = {}) => {
   let n = 0;
   for (const e of events) {
     const bs = await prisma.travelBooking.findMany({ where: { eventId: e.id, status: { in: ['RESERVED', 'PAID'] } }, select: { qty: true } });
-    const seats = bs.reduce((a, x) => a + x.qty, 0);
+    const seats = bs.reduce((a, x) => a + x.qty, 0) + await prisma.travelSponsorCode.count({ where: { eventId: e.id, status: 'AVAILABLE' } });   // paid company seats count even before staff claim them
     if (seats < e.minParticipants) { await cancelEvent(prisma, e.id, { ...deps, reason: 'MIN_NOT_MET', now }); n += 1; }
   }
   return n;
@@ -111,6 +123,8 @@ const refundSweep = async (prisma, deps = {}) => {
   const ids = [...new Set(rows.map((r) => r.eventId))];
   let n = 0;
   for (const id of ids) n += (await refundEventBookings(prisma, id, { ...deps, reason: 'EVENT_CANCELLED' })).refunded;
+  const open = await prisma.travelSponsorCode.findMany({ where: { status: 'AVAILABLE' }, select: { eventId: true }, take: 500 });
+  for (const id of [...new Set(open.map((r) => r.eventId))]) { const ev = await prisma.travelEvent.findUnique({ where: { id }, select: { status: true } }); if (ev?.status === 'CANCELLED') n += (await require('./travelSponsor.service').refundOpenCodes(prisma, id, { ops: deps.companyOps, notify: deps.notify, now: deps.now })).returned; }
   return n;
 };
 

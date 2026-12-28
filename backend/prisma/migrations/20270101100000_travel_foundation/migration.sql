@@ -1,6 +1,4 @@
 -- Travel, Tours & Experiences, slice T1: partners and events (bookings and payments come in T2).
---   2) cd backend && npx prisma migrate resolve --applied 20270101100000_travel_foundation
---   3) npx prisma generate
 CREATE TABLE IF NOT EXISTS "TravelPartner" (
   "id" TEXT NOT NULL DEFAULT (gen_random_uuid())::text,
   "name" TEXT NOT NULL, "legalName" TEXT, "rcNumber" TEXT, "licenceType" TEXT, "licenceNumber" TEXT, "licenceDocUrl" TEXT,

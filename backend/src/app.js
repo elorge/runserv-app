@@ -265,6 +265,7 @@ app.get('/go-online', (_req, res) => {
 
 app.use('/api/status', publicRoutes);
 app.use('/api/public', require('./routes/brand.routes'));
+app.use('/api/public/travel-events', require('./routes/travelPublic.routes'));
 app.use('/api/public/demo-requests', require('./routes/demo.routes').publicRouter);
 // ─── Maintenance gate
 app.use(maintenanceMiddleware);
@@ -305,6 +306,7 @@ app.use('/api/ads',           require('./routes/adverts.routes').customer); // H
 
 app.use('/api/sms-webhooks', require('./routes/smsWebhook.routes'));       // WP-07: SMS delivery receipts -> smsOutbox.applyReceipt (authenticated inside)
 app.use('/api/email-webhooks', require('./routes/emailWebhook.routes'));   // M16.1: Brevo / Resend delivery events (authenticated inside)
+if (ENABLE_CORPORATE) app.use('/api/corporate/travel', require('./routes/companyTravel.routes'));
 if (ENABLE_CORPORATE) app.use('/api/corporate', corporateRoutes);
 if (ENABLE_FLEET)     app.use('/api/fleet', require('./routes/fleet.routes'));
 if (ENABLE_BANK_OFFERS) {

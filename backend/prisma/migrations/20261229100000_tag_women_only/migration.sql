@@ -1,6 +1,4 @@
 -- Tag Along: women-only routes. A woman proves it once with a selfie that staff review.
---   2) cd backend && npx prisma migrate resolve --applied 20261229100000_tag_women_only
---   3) npx prisma generate
 ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "womenStatus" TEXT;
 ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "womenSelfieUrl" TEXT;
 ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "womenVerifiedAt" TIMESTAMPTZ(6);

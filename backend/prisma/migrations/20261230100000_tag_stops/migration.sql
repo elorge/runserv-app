@@ -1,6 +1,4 @@
 -- Tag Along: drop-off stops along a route, with a part price.
---   2) cd backend && npx prisma migrate resolve --applied 20261230100000_tag_stops
---   3) npx prisma generate
 CREATE TABLE IF NOT EXISTS "TagStop" (
   "id" TEXT NOT NULL DEFAULT (gen_random_uuid())::text,
   "routeId" TEXT NOT NULL,

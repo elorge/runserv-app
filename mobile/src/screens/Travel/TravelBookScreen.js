@@ -17,21 +17,26 @@ export default function TravelBookScreen({ navigation, route }) {
   const maxQty = Math.max(1, Math.min(10, e.seatsLeft));
   const [qty, setQty] = useState(1);
   const [names, setNames] = useState(['']);
-  const [picked, setPicked] = useState([]);
   const [pickup, setPickup] = useState('');
+
+  const extras = e.extras || [];
+  const [picked, setPicked] = useState([]);
   const [busy, setBusy] = useState(false);
+  const points = e.pickupPoints || [];
+  const [pickupId, setPickupId] = useState('');
+  const needsPickup = points.length > 0 && extras.some((x) => x.transport && picked.includes(x.name));
   const [group, setGroup] = useState(route.params?.inviteCode || '');
 
   const setCount = (n) => { const q = Math.min(maxQty, Math.max(1, n)); setQty(q); setNames((old) => Array.from({ length: q }, (_, i) => old[i] || '')); };
-  const extras = e.extras || [];
   const extrasTotal = extras.filter((x) => picked.includes(x.name)).reduce((a, x) => a + Number(x.price) * qty, 0);
   const total = Number(e.price) * qty + extrasTotal;
 
   const go = async () => {
     if (names.some((n) => n.trim().length < 2)) { Alert.alert(t('travel.title', { defaultValue: 'Travel and Tours' }), t('travel.needNames', { defaultValue: 'Type the name of each person going.' })); return; }
+    if (needsPickup && !pickupId) { Alert.alert(t('travel.title', { defaultValue: 'Travel and Tours' }), t('travel.needPickup', { defaultValue: 'Choose where we should pick you up.' })); return; }
     setBusy(true);
     try {
-      const r = await travelAPI.hold(e.id, { qty, attendees: names.map((n) => ({ name: n.trim() })), extras: picked.map((name) => ({ name })), pickupPoint: pickup.trim() || undefined, inviteCode: group.trim() || undefined });
+      const r = await travelAPI.hold(e.id, { qty, attendees: names.map((n) => ({ name: n.trim() })), extras: picked.map((name) => ({ name })), pickupId: pickupId || undefined, pickupPoint: pickupId ? undefined : (pickup.trim() || undefined), inviteCode: group.trim() || undefined });
       navigation.replace('TravelPay', { bookingId: r?.data?.booking?.id });
     } catch (x) {
       if (x?.code === 'TRAVEL_TERMS_REQUIRED') navigation.navigate('TravelTerms');
@@ -69,10 +74,19 @@ export default function TravelBookScreen({ navigation, route }) {
             {extras.map((x) => (<TouchableOpacity key={x.name} onPress={() => setPicked(picked.includes(x.name) ? picked.filter((n) => n !== x.name) : [...picked, x.name])} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 }}>
               <Ionicons name={picked.includes(x.name) ? 'checkbox' : 'square-outline'} size={22} color={picked.includes(x.name) ? theme.accent : theme.hint} /><Text style={{ color: theme.foreground, flex: 1 }}>{x.name}</Text><Text style={{ color: theme.hint }}>{money(x.price, e.currency)}</Text></TouchableOpacity>))}
           </View>)}
-        <View style={[s.block, { borderColor: theme.border, backgroundColor: theme.card }]}>
+        {points.length > 0 ? (
+          <View style={[s.block, { borderColor: needsPickup && !pickupId ? '#c0392b' : theme.border, backgroundColor: theme.card }]}>
+            <Text style={[s.h, { color: theme.foreground }]}>{needsPickup ? t('travel.pickupPick', { defaultValue: 'Where should we pick you up?' }) : t('travel.pickupOpt', { defaultValue: 'Pickup point (optional)' })}</Text>
+            {points.map((p) => (<TouchableOpacity key={p.id} onPress={() => setPickupId(pickupId === p.id ? '' : p.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 }}>
+              <Ionicons name={pickupId === p.id ? 'radio-button-on' : 'radio-button-off'} size={22} color={pickupId === p.id ? theme.accent : theme.hint} />
+              <View style={{ flex: 1 }}><Text style={{ color: theme.foreground, fontWeight: '600' }}>{p.name}{p.time ? ` · ${p.time}` : ''}</Text>{!!p.address && <Text style={{ color: theme.hint, fontSize: 12 }}>{p.address}</Text>}</View></TouchableOpacity>))}
+          </View>
+        ) : (
+          <View style={[s.block, { borderColor: theme.border, backgroundColor: theme.card }]}>
           <Text style={[s.h, { color: theme.foreground }]}>{t('travel.pickup', { defaultValue: 'Pickup point (optional)' })}</Text>
           <TextInput value={pickup} onChangeText={setPickup} placeholder={t('travel.pickupHint', { defaultValue: 'Where should we pick you up?' })} placeholderTextColor={theme.hint} style={[s.input, { color: theme.foreground, borderColor: theme.border }]} />
-        </View>
+          </View>
+        )}
         <View style={[s.block, { borderColor: theme.border, backgroundColor: theme.card }]}>
           <Text style={[s.h, { color: theme.foreground }]}>{t('travel.groupCode', { defaultValue: 'Group code (optional)' })}</Text>
           <TextInput value={group} onChangeText={(v) => setGroup(v.toUpperCase())} autoCapitalize="characters" placeholder={t('travel.groupHint', { defaultValue: 'From a friend who is already going' })} placeholderTextColor={theme.hint} style={[s.input, { color: theme.foreground, borderColor: theme.border }]} />

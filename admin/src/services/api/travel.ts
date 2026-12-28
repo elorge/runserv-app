@@ -27,7 +27,36 @@ export interface TravelPartnerRow {
 export interface TravelIdeaRow { id: string; title: string; description?: string | null; coverUrl?: string | null; active: boolean; votes: number; countryCode: string }
 export interface TravelPhotoRow { id: string; url: string; caption?: string | null; createdAt: string; event?: { title: string }; user?: { firstName: string; lastName?: string | null } }
 
+export interface TravelQuoteAdminRow { id: string; title: string; people: number; preferredDate?: string | null; notes?: string | null; status: string; response?: string | null; quoteAmount?: number | null; createdAt: string; company?: { name: string; email?: string; phone?: string } | null }
+export interface TravelPurchaseAdminRow { id: string; ref: string; company?: string; event?: string; qty: number; total: number; currency: string; claimed: number; open: number; returned: number; createdAt: string }
+
+export interface SettlementRow { id: string; eventId: string; currency: string; poolTotal: number; revenueAmount: number; partnerAmount: number; marginAmount: number; forfeitShare: number; status: 'PENDING' | 'PAID'; transferRef?: string | null; settledAt: string; paidAt?: string | null; event?: { title: string; startAt: string } | null; partnerName?: string | null }
+export interface SettlePreview { event: { id: string; title: string; partnerName: string | null }; currency: string; ticketIncome: number; forfeitIncome: number; poolTotal: number; marginPercent: number; marginAmount: number; forfeitShare: number; revenueAmount: number; partnerAmount: number; blockers: string[] }
+
+export interface PickupPoint { id?: string; name: string; address?: string; time?: string }
+export interface ShuttleRow { id: string; label: string; pickupId?: string | null; fleetName?: string | null; driverName?: string | null; driverPhone?: string | null; plate?: string | null; seats?: number | null }
+export interface ManifestPerson { bookingId: string; ref: string; name: string; phone: string | null; seats: number; names: string[]; status: string; fullyPaid: boolean; boarded: boolean; pickupText?: string | null }
+export interface ManifestGroup { pickup: PickupPoint; shuttles: ShuttleRow[]; people: ManifestPerson[]; seats: number; boarded: number }
+export interface UpdateRow { id: string; kind: string; message: string; notified: number; createdAt: string }
+
 export const travelAdminAPI = {
+  setPickups: (id: string, pickups: PickupPoint[]) => api.put(`/admin/travel/events/${id}/pickups`, { pickups }),
+  shuttles: (id: string) => d<{ shuttles: ShuttleRow[] }>(api.get(`/admin/travel/events/${id}/shuttles`)).then((r) => r.shuttles),
+  addShuttle: (id: string, body: Record<string, unknown>) => api.post(`/admin/travel/events/${id}/shuttles`, body),
+  removeShuttle: (id: string) => api.delete(`/admin/travel/shuttles/${id}`),
+  manifest: (id: string) => d<{ event: { id: string; title: string; startAt: string }; groups: ManifestGroup[] }>(api.get(`/admin/travel/events/${id}/manifest`)),
+  manifestCsv: (id: string) => api.get(`/admin/travel/events/${id}/manifest.csv`, { responseType: 'blob' }).then((r) => r.data as Blob),
+  board: (bookingId: string, on: boolean) => api.post(`/admin/travel/bookings/${bookingId}/${on ? 'board' : 'unboard'}`),
+  updates: (id: string) => d<{ updates: UpdateRow[] }>(api.get(`/admin/travel/events/${id}/updates`)).then((r) => r.updates),
+  postUpdate: (id: string, message: string, kind: string) => d<{ update: UpdateRow }>(api.post(`/admin/travel/events/${id}/updates`, { message, kind })).then((r) => r.update),
+  settleDue: () => d<{ events: { id: string; title: string; startAt: string; currency: string; partnerId?: string | null }[] }>(api.get('/admin/travel/settle/due')).then((r) => r.events),
+  settlePreview: (id: string) => d<{ preview: SettlePreview }>(api.get(`/admin/travel/events/${id}/settle-preview`)).then((r) => r.preview),
+  settle: (id: string, note?: string) => api.post(`/admin/travel/events/${id}/settle`, { note }),
+  settlements: (status?: string) => d<{ settlements: SettlementRow[] }>(api.get('/admin/travel/settlements', { params: { status } })).then((r) => r.settlements),
+  settlementPaid: (id: string, transferRef: string) => api.post(`/admin/travel/settlements/${id}/paid`, { transferRef }),
+  quotes: (status?: string) => d<{ quotes: TravelQuoteAdminRow[] }>(api.get('/admin/travel/quotes', { params: { status } })).then((r) => r.quotes),
+  respondQuote: (id: string, body: { response?: string; quoteAmount?: number | null; close?: boolean }) => api.post(`/admin/travel/quotes/${id}/respond`, body),
+  sponsorships: () => d<{ purchases: TravelPurchaseAdminRow[] }>(api.get('/admin/travel/sponsorships')).then((r) => r.purchases),
   ideas: () => d<{ ideas: TravelIdeaRow[] }>(api.get('/admin/travel/ideas')).then((r) => r.ideas),
   saveIdea: (input: Record<string, unknown>, id?: string) => (id ? api.put(`/admin/travel/ideas/${id}`, input) : api.post('/admin/travel/ideas', input)),
   photos: () => d<{ photos: TravelPhotoRow[] }>(api.get('/admin/travel/photos')).then((r) => r.photos),
@@ -69,8 +98,21 @@ export interface PartnerEventRow {
 }
 export interface TravelPartnerSession { partnerId: string; partnerName: string; role: 'OWNER' | 'APPROVER' | 'VIEWER' }
 export const travelPartnerAPI = {
+  settlements: () => d<{ settlements: SettlementRow[] }>(api.get('/partner/travel/settlements')).then((r) => r.settlements),
   me: (token?: string) => api.get('/partner/travel/me', { ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}), validateStatus: (s: number) => s < 500 }).then((r) => (r.status === 200 ? (r.data.data.partner as TravelPartnerSession) : null)),
   events: (status?: string) => d<{ events: PartnerEventRow[] }>(api.get('/partner/travel/events', { params: status ? { status } : {} })).then((r) => r.events),
   attendees: (id: string) => d<{ bookings: { ref: string; name: string; phone: string | null; seats: number; names: string[]; status: string; fullyPaid: boolean; balance: number; pickupPoint: string | null }[] }>(api.get(`/partner/travel/events/${id}/bookings`)).then((r) => r.bookings),
   decide: (id: string, action: 'approve' | 'reject', note?: string) => d<{ event: PartnerEventRow }>(api.post(`/partner/travel/events/${id}/${action}`, { note })).then((r) => r.event),
+};
+
+export interface TravellerProgress { international: boolean; checklist: { key: string; label: string }[]; bookings: { bookingId: string; ref: string; seats: number; detailsSaved: number; docsApproved: number; docsExpected: number }[]; seatsTotal: number; seatsWithDetails: number; complete: number }
+export interface TravellerRow { id: string; ref: string; bookedBy: string; phone: string | null; seatNo: number; fullName: string | null; passportNumber: string | null; nationality: string | null; dateOfBirth: string | null; expiryDate: string | null; deleteAfter: string; docs: { key: string; label: string; status: string; hasFile: boolean; note: string | null }[] }
+export interface VacationRow { id: string; destination: string; travellers: number; fromDate: string | null; toDate: string | null; budget: number | null; notes: string | null; status: string; reply: string | null; replyAmount: number | null; createdAt: string; user?: { firstName: string; lastName: string; phone: string | null; email: string | null } }
+export const travelIntlAPI = {
+  progress: (id: string, partner = false) => d<TravellerProgress>(api.get(`/${partner ? 'partner' : 'admin'}/travel/events/${id}/travellers/progress`)),
+  reveal: (id: string, reason: string, partner = false) => d<{ travellers: TravellerRow[] }>(api.post(`/${partner ? 'partner' : 'admin'}/travel/events/${id}/travellers/reveal`, { reason })).then((r) => r.travellers),
+  review: (travellerId: string, key: string, status: 'APPROVED' | 'REJECTED', note?: string, partner = false) => d<{ status: string }>(api.post(`/${partner ? 'partner' : 'admin'}/travel/travellers/${travellerId}/docs/${key}/review`, { status, note })),
+  docLink: (travellerId: string, key: string, reason: string, partner = false) => d<{ url: string }>(api.post(`/${partner ? 'partner' : 'admin'}/travel/travellers/${travellerId}/docs/${key}/link`, { reason })),
+  vacations: (status?: string) => d<{ requests: VacationRow[] }>(api.get('/admin/travel/vacations', { params: status ? { status } : {} })).then((r) => r.requests),
+  replyVacation: (id: string, body: { reply?: string; amount?: number; close?: boolean }) => d<{ status: string }>(api.post(`/admin/travel/vacations/${id}/reply`, body)),
 };

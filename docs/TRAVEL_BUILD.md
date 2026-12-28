@@ -51,3 +51,44 @@ Migration `20270102100000_travel_bookings` (idempotent): `TravelBooking`, `Trave
 - **Jobs.** Added to the minute job: `credits`, `alerts`, `waitlist`.
 - **Tests.** `travelSocial.test.js` (13).
 - **Not in T3:** a generated picture card (no image library on the server or in the app; the existing preview card on the link covers WhatsApp and social), opening a friend's link directly in the app (needs app links; the friend types the group code on the booking screen), company-paid seats (T4).
+
+## T4: company seats (migration `20270104100000_travel_company`)
+
+- **Buy.** Company portal > Travel seats (`/api/corporate/travel`), ORG_ADMIN or FINANCE only (`buyTravel`). Company WALLET only, never credit. In one transaction: seats are taken (same guarded update as normal booking), the company wallet is debited, the money goes to `TRAVEL_ESCROW:<eventId>`, and one code `TS-XXXXXXXX` per seat is created. A purchase key makes a repeated tap harmless. Settings: `travel_sponsor_max_seats` (100), `travel_sponsor_release_hours` (72).
+- **Claim.** `POST /api/travel/sponsor/claim {code}`. The person must be an active member of that company and have accepted the Travel terms. The code is claimed first (compare and set), then a `PAID` booking is created (`source=SPONSORED`, `companyId`, `sponsorCodeId`, payment kind `SPONSOR`). No seat is taken again, no money moves. Sponsored seats cannot be transferred.
+- **Hand back.** Company: unused codes only, until the release cutoff; refund to the company wallet, seat released. Person: hands their seat back before the transfer cutoff; no money moves and the code becomes available again.
+- **Event cancelled or minimum not met.** Claimed bookings are refunded to the COMPANY wallet (never the staff member's), unclaimed codes are voided and refunded; a sweep finishes anything missed. Unclaimed paid seats count towards the minimum.
+- **Money check.** Escrow must equal paid minus refunded for bookings plus the value of unclaimed codes.
+- **Quotes.** `TravelQuoteRequest`: company asks (max 10 open), staff reply with text and optional amount, the company owner is notified. Staff page: Admin > Travel company seats.
+- **Receipt.** Printable page per purchase, clearly "not a tax invoice".
+- **Tests.** `travelSponsor.test.js` (13).
+
+## Settlement (migration `20270105100000_travel_settlement`)
+
+Missing from T2 and added later. `travelSettlement.service.js`: after an event is COMPLETED (no open bookings, resale check done), staff press Settle (Admin > Travel settlements). Held money per booking = paid minus refunded. Kept bookings (COMPLETED, NO_SHOW) plus company seats nobody used are ticket income; everything else held is forfeited charges. Runserv revenue = partner `marginPercent` of ticket income + the Runserv share (booking snapshot, default 40%) of forfeited charges; with no partner it is all revenue. Ledger: `TRAVEL_ESCROW:<event>` debited, `PLATFORM:TRAVEL_REVENUE` and `TRAVEL_PARTNER_PAYABLE:<partner>` credited, in one transaction guarded by a compare-and-set on `TravelEvent.settledAt` and a unique `TravelSettlement.eventId` plus a database check that revenue + partner = pool. It refuses to run if the event account does not equal the bookings. Marking the transfer paid (reference required) debits the payable against `PLATFORM:CLEARING`. The daily money check subtracts what was settled. Tests: `travelSettlement.test.js` (5).
+
+## T5: transport (migration `20270106100000_travel_transport`)
+
+- Staff set pickup points (name, address, HH:MM) per event; a point people chose cannot be removed. A paid shuttle is an event extra with `transport:true`; choosing it requires a pickup point. Free pickup text still works when an event has no points.
+- Shuttles are typed-in records (fleet name, driver, phone, plate, seats), optionally tied to a pickup point. They are not linked to fleet accounts.
+- Pickup list by stop with paid state, boarding marks and CSV (formula-safe). Partners can read the list, mark boarding and send updates for their own events.
+- Updates (max 10 per hour per event) are pushed to everyone RESERVED or PAID and shown on their trip with the driver details.
+- Tests: `travelTransport.test.js` (4).
+
+## T6: website (no migration)
+
+- `website/travel.html`: Travel page. Upcoming trips come from the public `GET /api/public/travel-events` (`routes/travelPublic.routes.js`): PUBLISHED events that have not started, public fields only, 404 when Travel is off, empty list on error, rate limited. Each card opens the `/e/<slug>` share page. Waiting list posts to the existing demo-request endpoint with interest `TRAVEL` (also `TAG_ALONG` now allowed). No migration: `interest` is a text column.
+- Partners logo strip: "APPROVED PARTNERS LOGO STRIP" on `index.html` and `travel.html`, grey placeholder boxes. Drop logos into `website/assets/partners/` (see README.txt there) and swap a box for an `<img>`.
+- Website copy: "New" and "Pilot" removed. Tag along and Travel and tours are ordinary cards in "Why people choose Runserv"; the dark Tag along band is gone. Travel added to nav, footers and sitemap.
+- Tests: `travelPublic.test.js` (1).
+
+## T7: international (migration `20270107100000_travel_international`)
+
+- **Passport details.** Per traveller (one per seat) on an international booking that has paid its deposit (RESERVED, PAID or COMPLETED). Name, passport number, nationality, date of birth and expiry are validated (expiry must be at least 6 months after the trip ends) and stored as ONE AES-256-GCM blob in `TravelTraveller.payload`. Key: env `TRAVEL_DATA_KEY` (32 random bytes, base64). Without the key nothing is stored. Customers only ever see the last 3 characters.
+- **Documents.** The checklist is the event's existing `travelDocsRequired` list (typed in the event form). Customers upload to the private folder `runserv/travel/docs` (only private references are accepted). Staff or the partner approve or reject (reject needs a note and notifies the customer). Opening a file gives a 2-minute signed link, needs a reason, is logged.
+- **Access.** Staff (Admin > Travel international) and the partner (their event, Partner portal) see progress freely. Passport details and file links need a typed reason; each look is written to `TravelDataAccess` and the admin activity log.
+- **Deletion.** `deleteAfter` = trip end + `travel_traveller_data_keep_days` (default 30). Job step `travellerData` wipes the encrypted blob, last 3, document references and deletes the private files; it also wipes details of bookings that were cancelled, lapsed or expired.
+- **Plan and tier defaults.** International deposit percent and balance days already existed (`travel_international_*`); added `travel_intl_tier1_days` (45), `travel_intl_tier2_days` (30), `travel_intl_tier2_percent` (50). New international events use them (existing events keep their stored tiers).
+- **Vacation requests.** Customer "Plan my holiday" (max 3 open); staff reply with text and optional price, the customer is notified; staff can close.
+- Public API surface: customer `/api/travel/bookings/:id/travellers`, `/vacation`; staff `/api/admin/travel/events/:id/travellers/{progress,reveal}`, `/travellers/:id/docs/:key/{review,link}`, `/vacations`; partner mirror under `/api/partner/travel`.
+- Tests: `travelTraveller.test.js` (8).

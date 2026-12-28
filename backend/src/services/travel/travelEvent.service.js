@@ -20,8 +20,8 @@ const slugify = (t) => String(t).toLowerCase().normalize('NFKD').replace(/[^a-z0
 const newSlug = (title) => `${slugify(title)}-${crypto.randomBytes(3).toString('hex')}`;
 
 /** Default withdrawal tiers. type: DEPOSIT (lose the deposit) | PRICE_PERCENT (lose value% of the price) | ALL_PAID (lose everything paid). */
-const defaultTiers = (international) => (international
-  ? [{ minDaysBefore: 45, type: 'DEPOSIT' }, { minDaysBefore: 30, type: 'PRICE_PERCENT', value: 50 }, { minDaysBefore: 0, type: 'ALL_PAID' }]
+const defaultTiers = (international, d = {}) => (international
+  ? [{ minDaysBefore: d.intlTier1Days ?? 45, type: 'DEPOSIT' }, { minDaysBefore: d.intlTier2Days ?? 30, type: 'PRICE_PERCENT', value: d.intlTier2Percent ?? 50 }, { minDaysBefore: 0, type: 'ALL_PAID' }]
   : [{ minDaysBefore: 14, type: 'DEPOSIT' }, { minDaysBefore: 7, type: 'PRICE_PERCENT', value: 50 }, { minDaysBefore: 0, type: 'ALL_PAID' }]);
 
 const cleanTiers = (tiers) => {
@@ -79,7 +79,7 @@ const normalise = (input, { current = null, now, defaults = {} } = {}) => {
   if (input.transferCutoffHours !== undefined) set('transferCutoffHours', Math.round(num(input.transferCutoffHours)));
   if (input.resaleFeePercent !== undefined) set('resaleFeePercent', num(input.resaleFeePercent));
   if (input.forfeitRunservSharePercent !== undefined) set('forfeitRunservSharePercent', num(input.forfeitRunservSharePercent));
-  if (input.extras !== undefined) set('extras', input.extras === null ? null : (Array.isArray(input.extras) ? input.extras : []).slice(0, 12).map((x) => ({ name: String(x.name || '').trim().slice(0, 80), price: Math.round(num(x.price) * 100) / 100 })).filter((x) => x.name && x.price >= 0));
+  if (input.extras !== undefined) set('extras', input.extras === null ? null : (Array.isArray(input.extras) ? input.extras : []).slice(0, 12).map((x) => ({ name: String(x.name || '').trim().slice(0, 80), price: Math.round(num(x.price) * 100) / 100, ...(x.transport ? { transport: true } : {}) })).filter((x) => x.name && x.price >= 0));
   set('terms', str(input.terms, 8000));
   set('cancellationText', str(input.cancellationText, 2000));
   set('internalNotes', str(input.internalNotes, 4000));
@@ -115,7 +115,7 @@ const normalise = (input, { current = null, now, defaults = {} } = {}) => {
     if (d.graceHours === undefined) d.graceHours = defaults.graceHours ?? 24;
     if (d.forfeitRunservSharePercent === undefined) d.forfeitRunservSharePercent = defaults.forfeitShare ?? 40;
     if (d.resaleFeePercent === undefined) d.resaleFeePercent = defaults.resaleFee ?? 10;
-    if (d.tiers === undefined) d.tiers = defaultTiers(intl);
+    if (d.tiers === undefined) d.tiers = defaultTiers(intl, defaults);
     d.partnerApproval = intl || d.partnerId ? 'PENDING' : 'NOT_REQUIRED';
   }
   return d;
@@ -126,6 +126,7 @@ const needsApproval = (e) => !!(e.isInternational || e.partnerId);
 const settingsDefaults = (values = {}) => ({
   depositPercent: values.travel_default_deposit_percent, dueDays: values.travel_default_due_days_before, graceHours: values.travel_default_grace_hours,
   forfeitShare: values.travel_default_forfeit_runserv_share_percent, resaleFee: values.travel_default_resale_fee_percent,
+  intlTier1Days: values.travel_intl_tier1_days, intlTier2Days: values.travel_intl_tier2_days, intlTier2Percent: values.travel_intl_tier2_percent,
   intlDepositPercent: values.travel_international_deposit_percent, intlDueDays: values.travel_international_due_days_before,
 });
 
@@ -277,7 +278,7 @@ const view = (e, { now = new Date(), detail = false, partnerName = null } = {}) 
   return {
     ...base, description: e.description, gallery: e.gallery || [], venueAddress: e.venueAddress, includes: e.includes || [], excludes: e.excludes || [],
     itinerary: e.itinerary || [], travelDocsRequired: e.travelDocsRequired || [], minParticipants: e.minParticipants, decisionAt: e.decisionAt,
-    extras: e.extras || [], terms: e.terms, cancellationText: e.cancellationText, plan: planPreview(e, now), withdrawal: withdrawalTable(e),
+    extras: e.extras || [], pickupPoints: Array.isArray(e.pickupPoints) ? e.pickupPoints : [], terms: e.terms, cancellationText: e.cancellationText, plan: planPreview(e, now), withdrawal: withdrawalTable(e),
     transferCutoffHours: e.transferCutoffHours, resaleFeePercent: Number(e.resaleFeePercent),
   };
 };

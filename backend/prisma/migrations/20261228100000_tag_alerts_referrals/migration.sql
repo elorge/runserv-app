@@ -1,6 +1,4 @@
 -- Tag Along: route alerts ("Notify me") and referral credit.
---   2) cd backend && npx prisma migrate resolve --applied 20261228100000_tag_alerts_referrals
---   3) npx prisma generate
 CREATE TABLE IF NOT EXISTS "TagRouteAlert" (
   "id" TEXT NOT NULL DEFAULT (gen_random_uuid())::text,
   "userId" TEXT NOT NULL,

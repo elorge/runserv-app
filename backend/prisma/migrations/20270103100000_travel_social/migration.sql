@@ -1,6 +1,4 @@
 -- Travel and Tours, slice T3: group invites, friend credit, alerts, waitlist, ideas and votes, photos, ratings.
---   2) cd backend && npx prisma migrate resolve --applied 20270103100000_travel_social
---   3) npx prisma generate
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'TravelEvent' AND column_name = 'interestNotifiedAt') THEN
     ALTER TABLE "TravelEvent" ADD COLUMN "interestNotifiedAt" TIMESTAMPTZ(6);

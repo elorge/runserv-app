@@ -61,9 +61,11 @@ export default function TravelHomeScreen({ navigation }) {
         <Ionicons name="search" size={18} color={theme.hint} />
         <TextInput value={q} onChangeText={setQ} placeholder={t('travel.search', { defaultValue: 'Search a trip, event or city' })} placeholderTextColor={theme.hint} style={{ flex: 1, color: theme.foreground, paddingVertical: 10 }} returnKeyType="search" />
       </View>
-      <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 20, marginBottom: 10 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 20, marginBottom: 10 }}>
         <TouchableOpacity onPress={() => navigation.navigate('TravelIdeas')} style={[s.chip, { borderColor: theme.border, backgroundColor: theme.card, flexDirection: 'row', gap: 6, alignItems: 'center' }]}><Ionicons name="compass-outline" size={16} color={theme.accent} /><Text style={{ color: theme.foreground, fontWeight: '600', fontSize: 13 }}>{t('travel.whereNext', { defaultValue: 'Where next?' })}</Text></TouchableOpacity>
         <TouchableOpacity onPress={() => navigation.navigate('TravelAlerts')} style={[s.chip, { borderColor: theme.border, backgroundColor: theme.card, flexDirection: 'row', gap: 6, alignItems: 'center' }]}><Ionicons name="notifications-outline" size={16} color={theme.accent} /><Text style={{ color: theme.foreground, fontWeight: '600', fontSize: 13 }}>{t('travel.alerts', { defaultValue: 'Notify me' })}</Text></TouchableOpacity>
+        <TouchableOpacity onPress={() => navigation.navigate('TravelVacation')} style={[s.chip, { borderColor: theme.border, backgroundColor: theme.card, flexDirection: 'row', gap: 6, alignItems: 'center' }]}><Ionicons name="airplane-outline" size={16} color={theme.accent} /><Text style={{ color: theme.foreground, fontWeight: '600', fontSize: 13 }}>{t('travel.vacation', { defaultValue: 'Plan my holiday' })}</Text></TouchableOpacity>
+        <TouchableOpacity onPress={() => navigation.navigate('TravelCompanyCode')} style={[s.chip, { borderColor: theme.border, backgroundColor: theme.card, flexDirection: 'row', gap: 6, alignItems: 'center' }]}><Ionicons name="business-outline" size={16} color={theme.accent} /><Text style={{ color: theme.foreground, fontWeight: '600', fontSize: 13 }}>{t('travel.companyCode', { defaultValue: 'Company code' })}</Text></TouchableOpacity>
       </View>
       <View style={{ height: 46 }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 8, alignItems: 'center' }}>

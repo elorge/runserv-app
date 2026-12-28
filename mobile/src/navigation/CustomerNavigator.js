@@ -48,6 +48,9 @@ import TravelTripScreen        from '../screens/Travel/TravelTripScreen';
 import TravelIdeasScreen       from '../screens/Travel/TravelIdeasScreen';
 import TravelAlertsScreen      from '../screens/Travel/TravelAlertsScreen';
 import TravelPhotosScreen      from '../screens/Travel/TravelPhotosScreen';
+import TravelTravellersScreen from '../screens/Travel/TravelTravellersScreen';
+import TravelVacationScreen   from '../screens/Travel/TravelVacationScreen';
+import TravelCompanyCodeScreen from '../screens/Travel/TravelCompanyCodeScreen';
 import BecomeHostScreen        from '../screens/TagAlong/BecomeHostScreen';
 import HostRoutesScreen        from '../screens/TagAlong/HostRoutesScreen';
 import CreateRouteScreen       from '../screens/TagAlong/CreateRouteScreen';
@@ -124,6 +127,9 @@ const HistoryStack = () => (
     <Stack.Screen name="TravelIdeas"  component={TravelIdeasScreen}  />
     <Stack.Screen name="TravelAlerts" component={TravelAlertsScreen} />
     <Stack.Screen name="TravelPhotos" component={TravelPhotosScreen} />
+    <Stack.Screen name="TravelTravellers" component={TravelTravellersScreen} />
+    <Stack.Screen name="TravelVacation" component={TravelVacationScreen} />
+    <Stack.Screen name="TravelCompanyCode" component={TravelCompanyCodeScreen} />
     <Stack.Screen name="BecomeHost"   component={BecomeHostScreen}   />
     <Stack.Screen name="HostRoutes"   component={HostRoutesScreen}   />
     <Stack.Screen name="CreateRoute"  component={CreateRouteScreen}  />

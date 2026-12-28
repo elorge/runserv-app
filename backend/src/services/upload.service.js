@@ -146,6 +146,11 @@ exports.uploadPrivateSingle = (fieldName, folder) => [
   },
 ];
 
+/** Best-effort delete of a private file by reference. Never throws. */
+exports.deletePrivate = async (ref) => {
+  try { const r = parsePrivateRef(ref); if (!r) return false; await cloudinary.uploader.destroy(r.publicId, { type: 'authenticated', resource_type: r.resourceType, invalidate: true }); return true; } catch (_) { return false; }
+};
+
 /** Short-lived download link for a private reference. */
 exports.signedPrivateUrl = (ref, ttlSeconds = 120) => {
   const r = typeof ref === 'string' ? parsePrivateRef(ref) : ref;
