@@ -110,3 +110,9 @@ Missing from T2 and added later. `travelSettlement.service.js`: after an event i
 - Safety tickets are forced urgent and raise a critical ops alert ("Call the customer now"). Admin shows a red banner.
 - Support screen has "Report a safety problem"; guest home has a "Need help?" email link.
 - Help centre text lives in Admin > Settings > Help Center (`help_content`). The new default only appears if the stored value is empty: paste the new sections in yourself.
+
+## Customer web app (webapp/, app.runserv.org)
+- Same account as the app (same API). Travel: browse, hold seats, pay from wallet, my trips, get help. Tag along: search rides by place, book from wallet, boarding code, my rides. Wallet top-up, phone verification, help requests (tickets carry the booking reference).
+- Phase 2 added: passport details and document upload (private storage, pictures shrunk in the browser), cancel with refund preview (same quote check as the app), seat transfer, transaction PIN setup (needs the account password).
+- Not on the web: live tracking, SOS, sharing a trip, women verification, Google-only accounts setting a PIN. These say "use the app".
+- Deploy: new Vercel project, Root Directory `webapp`, domain `app.runserv.org` (DNS CNAME to Vercel). `https://app.runserv.org` is already in the backend CORS list. Redeploy the backend once.
