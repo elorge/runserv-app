@@ -1,4 +1,5 @@
 // admin-web/src/components/layout/Layout.tsx
+import FocusItem from '@/components/FocusItem';
 import React, { useEffect } from 'react';
 import { useUIStore } from '@/store/uiStore';
 import Sidebar from './Sidebar';
@@ -34,7 +35,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
 
         <main className="flex-1 overflow-y-auto bg-gray-50 p-6">
           <div className="max-w-7xl mx-auto">
-            {children}
+            <FocusItem>{children}</FocusItem>
           </div>
         </main>
       </div>

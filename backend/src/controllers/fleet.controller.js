@@ -177,6 +177,7 @@ exports.addDocument = async (req, res) => {
   }
   const d = await prisma.fleetPartnerDocument.create({ data: { fleetPartnerId: req.fleet.fleetPartnerId, vehicleId: vehicleId || null, documentType, fileUrl, documentNumber, issuedAt, expiresAt } });
   await logActivity({ userId: req.user.id, action: 'fleet_document_uploaded', entityType: 'FleetPartnerDocument', entityId: d.id, details: { documentType, vehicleId }, req });
+  require('../services/staffAlert').staffAlert({ type: 'fleet_document', title: 'Fleet document to review', message: `A fleet added a ${documentType}.`, path: `/fleets/${req.fleet.fleetPartnerId}?focus=${d.id}`, key: d.id });
   return ok(res, { document: d }, 201);
 };
 
@@ -265,6 +266,7 @@ exports.dispute = async (req, res) => {
   if (!s) throw new AppError('Settlement not found.', 404);
   const row = await fleet.transitionSettlement({ id: s.id, to: 'DISPUTED', actor: req.user.id, req });
   await logActivity({ userId: req.user.id, action: 'fleet_settlement_dispute_note', entityType: 'FleetSettlement', entityId: s.id, details: { note: String(req.body.note || '').slice(0, 1000) }, req });
+  require('../services/staffAlert').staffAlert({ type: 'fleet_dispute', title: 'Fleet disputes a settlement', message: String(req.body.note || '').slice(0, 160), path: `/fleets/settlements?focus=${s.id}` });
   return ok(res, { settlement: row });
 };
 

@@ -202,7 +202,9 @@ const requestQuote = async (prisma, user, company, input = {}) => {
   if (when && Number.isNaN(+when)) throw err('That date does not look right.', 400, 'TRAVEL_INVALID');
   const open = await prisma.travelQuoteRequest.count({ where: { companyId: company.id, status: 'OPEN' } });
   if (open >= 10) throw err('You already have 10 open requests. We will reply to those first.', 409, 'TRAVEL_QUOTE_LIMIT');
-  return prisma.travelQuoteRequest.create({ data: { companyId: company.id, requestedById: user.id, eventId: input.eventId ? str(input.eventId, 60) : null, title, people, preferredDate: when, notes: str(input.notes, 1000) || null } });
+  const quote = await prisma.travelQuoteRequest.create({ data: { companyId: company.id, requestedById: user.id, eventId: input.eventId ? str(input.eventId, 60) : null, title, people, preferredDate: when, notes: str(input.notes, 1000) || null } });
+  require('../staffAlert').staffAlert({ type: 'travel_quote_request', title: 'New company outing request', message: `${title}, ${people} people`, path: `/travel/quotes?focus=${quote.id}` });
+  return quote;
 };
 const myQuotes = (prisma, company) => prisma.travelQuoteRequest.findMany({ where: { companyId: company.id }, orderBy: { createdAt: 'desc' }, take: 50 });
 const adminQuotes = async (prisma, { status } = {}) => {

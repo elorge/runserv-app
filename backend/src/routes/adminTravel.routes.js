@@ -13,6 +13,7 @@ router.get('/events', staff, ctl.adminEvents);
 router.post('/events', staff, ctl.adminCreate);
 router.get('/events/:id', id, staff, ctl.adminEvent);
 router.patch('/events/:id', id, staff, ctl.adminUpdate);
+router.post('/events/:id/send-back', id, staff, ctl.adminSendBack);
 for (const a of ['submit', 'publish', 'unpublish', 'close', 'cancel', 'complete']) router.post(`/events/:id/${a}`, id, staff, ctl[`admin${a[0].toUpperCase()}${a.slice(1)}`]);
 router.get('/events/:id/attendees.csv', id, staff, ctl.adminAttendeesCsv);
 router.get('/bookings', staff, ctl.adminBookings);

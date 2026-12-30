@@ -143,7 +143,8 @@ describe('getNearbyRequests', () => {
   test('hides rides sent to other drivers and marks the caller\'s own', async () => {
     mockDb.driverProfile.findUnique.mockResolvedValue({ isOnline: true, currentLat: 7.4, currentLng: 3.9 });
     mockDb.ride.findMany.mockResolvedValue([
-      { id: 'a', notes: 'TARGETED:d1|FLOORX:1.1' }, { id: 'b', notes: null }, { id: 'c', notes: 'gate code 12' },
+      // drivers only see nearby requests, so each sample ride needs a pickup location
+      ...[['a', 'TARGETED:d1|FLOORX:1.1'], ['b', null], ['c', 'gate code 12']].map(([id, notes]) => ({ id, notes, pickupLat: 7.4, pickupLng: 3.9, requestedAt: new Date(Date.now() - 3600000) })),
     ]);
     const r = res();
     await driverCtrl.getNearbyRequests({ user: { id: 'd1' } }, r);

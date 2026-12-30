@@ -15,7 +15,8 @@ const TravelInternational: React.FC = () => {
   const [loading, setLoading] = useState(true); const [err, setErr] = useState('');
   const [draft, setDraft] = useState<Record<string, { reply: string; amount: string }>>({});
   const loadReqs = async () => { try { setReqs(await travelIntlAPI.vacations()); } catch (e: any) { setErr(apiError(e)); } };
-  useEffect(() => { (async () => { try { const l = await travelAdminAPI.events({}); const intl = l.filter((e: TravelEventRow) => e.isInternational && e.status !== 'DRAFT'); setEvents(intl); if (intl[0]) setEventId(intl[0].id); await loadReqs(); } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); } })(); }, []);
+  const wanted = new URLSearchParams(window.location.search).get('event');
+  useEffect(() => { (async () => { try { const l = await travelAdminAPI.events({}); const intl = l.filter((e: TravelEventRow) => (e.isInternational || e.id === wanted) && e.status !== 'DRAFT'); setEvents(intl); const first = intl.find((e) => e.id === wanted) || intl[0]; if (first) setEventId(first.id); await loadReqs(); } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); } })(); }, []);
   const reply = async (r: VacationRow, close = false) => {
     const x = draft[r.id] || { reply: '', amount: '' };
     try { await travelIntlAPI.replyVacation(r.id, { reply: x.reply || undefined, amount: x.amount ? Number(x.amount) : undefined, close }); setDraft({ ...draft, [r.id]: { reply: '', amount: '' } }); await loadReqs(); } catch (e: any) { window.alert(apiError(e)); }

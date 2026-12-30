@@ -72,7 +72,7 @@ const HostApplications: React.FC = () => {
         <div className="space-y-3">
           {data?.hosts.length === 0 && <Card><p className="text-sm text-gray-500 py-6 text-center">Nothing here.</p></Card>}
           {data?.hosts.map((h) => (
-            <Card key={h.id}>
+            <Card key={h.id}><span data-focus={h.id} />
               <div className="flex flex-wrap gap-4 justify-between">
                 <div className="min-w-[220px]">
                   <p className="font-semibold text-gray-900">{h.user.firstName} {h.user.lastName} <span className="text-xs text-gray-400 font-normal">{h.user.publicId || ''}</span></p>

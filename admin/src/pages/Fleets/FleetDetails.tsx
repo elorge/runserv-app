@@ -106,7 +106,7 @@ const FleetDetails: React.FC = () => {
             <tbody className="divide-y divide-gray-50">{fleet.documents.map((d) => {
               const veh = vehicles.find((v) => v.id === d.vehicleId);
               return (
-                <tr key={d.id}>
+                <tr data-focus={d.id} key={d.id}>
                   <td className="py-3 pr-4 font-medium">{label(d.documentType)}</td>
                   <td className="py-3 pr-4 text-gray-600">{veh ? veh.registrationNumber : 'Organisation'}</td>
                   <td className="py-3 pr-4 text-gray-600">{d.documentNumber || '—'}</td>

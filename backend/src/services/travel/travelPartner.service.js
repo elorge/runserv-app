@@ -48,7 +48,7 @@ const membership = async (prisma, userId) => {
   return { partnerId: m.partner.id, partnerName: m.partner.name, role: m.role };
 };
 
-const partnerEvents = (prisma, partnerId, { status } = {}) => prisma.travelEvent.findMany({ where: { partnerId, ...(status ? { status } : { status: { not: 'DRAFT' } }) }, orderBy: { startAt: 'asc' }, take: 200 });
+const partnerEvents = (prisma, partnerId, { status } = {}) => prisma.travelEvent.findMany({ where: { partnerId, ...(status ? { status } : { OR: [{ status: { not: 'DRAFT' } }, { partnerApproval: 'REJECTED' }] }) }, orderBy: { startAt: 'asc' }, take: 200 });
 // Partners see what they need to decide on. Never the internal notes or staff ids.
 const partnerView = (e) => ({ id: e.id, title: e.title, category: e.category, summary: e.summary, description: e.description, coverUrl: e.coverUrl, city: e.city, venueName: e.venueName, venueAddress: e.venueAddress, startAt: e.startAt, endAt: e.endAt, capacity: e.capacity, seatsTaken: e.seatsTaken, price: Number(e.price), currency: e.currency, includes: e.includes || [], excludes: e.excludes || [], itinerary: e.itinerary || [], isInternational: e.isInternational, destinationCountry: e.destinationCountry, travelDocsRequired: e.travelDocsRequired || [], status: e.status, partnerApproval: e.partnerApproval, partnerNote: e.partnerNote, partnerApprovedAt: e.partnerApprovedAt });
 

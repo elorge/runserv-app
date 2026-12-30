@@ -16,6 +16,9 @@ router.use(async (req, res, next) => {
 });
 const canDecide = (req, res, next) => (['OWNER', 'APPROVER'].includes(req.travelPartner.role) ? next() : res.status(403).json({ success: false, code: 'TRAVEL_VIEW_ONLY', message: 'Your account can view but not approve.' }));
 router.get('/me', ctl.partnerMe);
+router.post('/image', canDecide, ...require('../services/upload.service').uploadTravelImage(), (req, res) => res.status(200).json({ success: true, data: { url: req.adImage.url } }));
+router.post('/events', canDecide, ctl.partnerPost);
+router.put('/events/:id', canDecide, ctl.partnerPost);
 router.get('/events', ctl.partnerEvents);
 router.get('/events/:id', ctl.partnerEvent);
 router.get('/events/:id/bookings', ctl.partnerBookings);

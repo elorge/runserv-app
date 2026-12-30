@@ -40,6 +40,7 @@ export interface ManifestGroup { pickup: PickupPoint; shuttles: ShuttleRow[]; pe
 export interface UpdateRow { id: string; kind: string; message: string; notified: number; createdAt: string }
 
 export const travelAdminAPI = {
+  sendBack: (id: string, note: string) => d(api.post(`/admin/travel/events/${id}/send-back`, { note })),
   setPickups: (id: string, pickups: PickupPoint[]) => api.put(`/admin/travel/events/${id}/pickups`, { pickups }),
   shuttles: (id: string) => d<{ shuttles: ShuttleRow[] }>(api.get(`/admin/travel/events/${id}/shuttles`)).then((r) => r.shuttles),
   addShuttle: (id: string, body: Record<string, unknown>) => api.post(`/admin/travel/events/${id}/shuttles`, body),
@@ -98,6 +99,8 @@ export interface PartnerEventRow {
 }
 export interface TravelPartnerSession { partnerId: string; partnerName: string; role: 'OWNER' | 'APPROVER' | 'VIEWER' }
 export const travelPartnerAPI = {
+  uploadImage: (file: File) => { const f = new FormData(); f.append('image', file); return d<{ url: string }>(api.post('/partner/travel/image', f, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 60000 })); },
+  save: (body: Record<string, unknown>, id?: string) => d(id ? api.put(`/partner/travel/events/${id}`, body) : api.post('/partner/travel/events', body)),
   settlements: () => d<{ settlements: SettlementRow[] }>(api.get('/partner/travel/settlements')).then((r) => r.settlements),
   me: (token?: string) => api.get('/partner/travel/me', { ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}), validateStatus: (s: number) => s < 500 }).then((r) => (r.status === 200 ? (r.data.data.partner as TravelPartnerSession) : null)),
   events: (status?: string) => d<{ events: PartnerEventRow[] }>(api.get('/partner/travel/events', { params: status ? { status } : {} })).then((r) => r.events),

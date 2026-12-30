@@ -86,6 +86,7 @@ const apply = async (prisma, user, input, { settings } = {}) => {
   const vehicle = existing?.vehicles?.[0];
   if (vehicle) await prisma.tagVehicle.update({ where: { id: vehicle.id }, data: vData });
   else await prisma.tagVehicle.create({ data: { hostId: host.id, ...vData } });
+  require('../staffAlert').staffAlert({ type: 'tag_host_application', title: 'New Tag Along host application', message: 'A host application is waiting for review.', path: `/tag-along/hosts?focus=${host.id}`, key: host.id });
   return getMine(prisma, user.id);
 };
 

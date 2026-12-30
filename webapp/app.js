@@ -31,7 +31,7 @@ function afterAuth(d) {
 
 // ---------- Google sign-in ----------
 // Paste the WEB client ID from Google Cloud Console (the same one listed in the backend GOOGLE_CLIENT_IDS). Empty = no Google button.
-const GOOGLE_CLIENT_ID = '33118178377-agamvhk4aosd532qknv36v38rv2qrbee.apps.googleusercontent.com';
+const GOOGLE_CLIENT_ID = '';
 let gsiLoading;
 const loadGsi = () => gsiLoading || (gsiLoading = new Promise((res, rej) => {
   const el = document.createElement('script'); el.src = 'https://accounts.google.com/gsi/client'; el.async = true;
@@ -68,9 +68,19 @@ function verifyPhone(back) {
   });
 }
 
+async function home() {
+  const [wl, tb, tg] = await Promise.all([api('/wallet').catch(() => null), api('/travel/bookings').catch(() => ({ bookings: [] })), api('/tag/bookings').catch(() => ({ bookings: [] }))]);
+  const w = wl && (wl.wallet || wl);
+  const next = [...(tb.bookings || []).map((k) => [`booking/${k.id}`, k.event?.title, k.ref, k.status]), ...(tg.bookings || []).map((k) => [`ridebooking/${k.id}`, `${k.trip?.from?.label} to ${k.trip?.to?.label}`, k.reference, k.status])].slice(0, 3);
+  const card = (href, img, title, text, out) => `<a class="ticket svc" href="${href}"${out ? ' target="_blank" rel="noopener"' : ''}><div class="art"><img src="assets/${img}.png" alt=""></div><b>${title}</b><span>${text}</span></a>`;
+  show(`<section class="hero"><div><h1>Where to next?</h1><p>Trips, events and shared rides, paid from one wallet.</p><a class="btn" href="#/travel">Explore trips</a></div><img src="assets/hero_customer.jpg" alt=""></section>
+<div class="cards">${card('#/travel', 'van', 'Travel and events', 'Hold your seat on group trips.')}${card('#/ride', 'car_blue', 'Tag along', 'Share a ride going your way.')}${card('https://runserv.org/app/', 'motorcycle', 'Deliveries', 'Send packages in the Runserv app.', true)}</div>
+${w ? `<div class="ticket balance">Wallet balance<b>${money(w.balance, w.currency)}</b><a class="btn" href="#/wallet">Add money</a></div>` : ''}
+<h3>Your bookings</h3>${next.map(([u, t, r, s]) => `<a class="ticket" href="#/${esc(u)}"><b>${esc(t)}</b><br><small>${esc(r)}, ${esc(String(s).toLowerCase())}</small></a>`).join('') || '<p>Nothing booked yet. Pick a trip or find a ride to get started.</p>'}`);
+}
 async function trips() {
   const { events } = await api('/travel/events');
-  show(`<h1>Where to next?</h1>${events.map((e) => `<a class="ticket" href="#/trip/${esc(e.id)}">${e.coverUrl ? `<img src="${esc(e.coverUrl)}" alt="">` : ''}<h2>${esc(e.title)}</h2>${esc(e.city)}, ${day(e.startAt)}<div class="stub">${money(e.price, e.currency)}. ${e.soldOut ? 'Sold out' : `${e.seatsLeft} seats left`}</div></a>`).join('') || '<p>No trips are open yet. Check back soon.</p>'}`);
+  show(`<h1>Travel and events</h1><div class="grid">${events.map((e) => `<a class="ticket" href="#/trip/${esc(e.id)}">${e.coverUrl ? `<img src="${esc(e.coverUrl)}" alt="">` : '<div class="cover"></div>'}<h2>${esc(e.title)}</h2>${esc(e.city)}, ${day(e.startAt)}<div class="stub">${money(e.price, e.currency)}. ${e.soldOut ? 'Sold out' : `${e.seatsLeft} seats left`}</div></a>`).join('') || '<p>No trips are open yet. Check back soon.</p>'}</div>`);
 }
 async function trip(id) {
   const [{ event: e }, t] = await Promise.all([api(`/travel/events/${id}`), api('/travel/terms')]);
@@ -85,7 +95,7 @@ async function mine() {
   const [a, b, tg] = await Promise.all([api('/travel/bookings'), api('/travel/bookings?scope=past'), api('/tag/bookings').catch(() => ({ bookings: [] }))]);
   const trav = [...a.bookings, ...b.bookings].map((k) => `<a class="ticket" href="#/booking/${esc(k.id)}"><b>${esc(k.event?.title)}</b><br>${esc(k.ref)}, ${esc(k.status.toLowerCase())}<div class="stub">Left to pay: ${money(k.outstanding, k.currency)}</div></a>`).join('');
   const rides = (tg.bookings || []).map((k) => `<a class="ticket" href="#/ridebooking/${esc(k.id)}"><b>${esc(k.trip?.from?.label)} to ${esc(k.trip?.to?.label)}</b><br>${esc(k.reference)}, ${esc(String(k.status).toLowerCase())}<div class="stub">${day(k.trip?.departAt)} ${hhmm(k.trip?.departAt)}</div></a>`).join('');
-  show(`<h1>My bookings</h1>${trav ? `<h3>Trips and events</h3>${trav}` : ''}${rides ? `<h3>Tag along rides</h3>${rides}` : ''}${trav || rides ? '' : '<p>No bookings yet. <a href="#/">Find a trip</a> or <a href="#/ride">find a ride</a>.</p>'}`);
+  show(`<h1>My bookings</h1>${trav ? `<h3>Trips and events</h3>${trav}` : ''}${rides ? `<h3>Tag along rides</h3>${rides}` : ''}${trav || rides ? '' : '<p>No bookings yet. <a href="#/travel">Find a trip</a> or <a href="#/ride">find a ride</a>.</p>'}`);
 }
 async function booking(id) {
   const { booking: b } = await api(`/travel/bookings/${id}`);
@@ -96,7 +106,7 @@ async function booking(id) {
 }
 async function wallet() {
   const d = await api('/wallet'); const w = d.wallet || d; const ref = localStorage.getItem('rs_topup');
-  form(`<h1>Wallet</h1><div class="ticket"><b>${money(w.balance, w.currency)}</b></div>${field('amount', 'Amount to add', 'number', 'required min="100"')}<button>Add money</button>${ref ? ' <button type="button" id="check">I have paid, check it</button>' : ''}<p id="pay"></p>`, async (f) => {
+  form(`<h1>Wallet</h1><div class="ticket balance">Wallet balance<b>${money(w.balance, w.currency)}</b></div>${field('amount', 'Amount to add', 'number', 'required min="100"')}<button>Add money</button>${ref ? ' <button type="button" id="check">I have paid, check it</button>' : ''}<p id="pay"></p>`, async (f) => {
     const t = await api('/wallet/topup/start', { amount: Number(f.amount) });
     if (!/^https:\/\//.test(t.checkoutUrl)) throw new Error('Could not open the payment page.');
     localStorage.setItem('rs_topup', t.reference);
@@ -234,10 +244,13 @@ function help(refType, refId, refLabel) {
   });
 }
 
+const ICONS = { '': 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', travel: 'M3 13l18-9-6 17-3-7z', ride: 'M5 17v2m14-2v2M4 17v-5l2-6h12l2 6v5zM4 12h16', mine: 'M5 5h14v15H5zM8 3v4m8-4v4M5 10h14', wallet: 'M4 7h16v12H4zM4 7l11-3v3m1 6h4', help: 'M12 21a9 9 0 100-18 9 9 0 000 18zm-2.500-11.500a2.500 2.500 0 113.500 2.300c-.700.400-1 .900-1 1.700m0 3h.010', out: 'M10 4H5v16h5m4-12l4 4-4 4m4-4H9' };
 function renderNav(page) {
-  const on = (p) => (page === p ? ' class="on"' : '');
+  const at = ['trip', 'booking', 'travellers', 'cancel', 'transfer'].includes(page) ? 'travel' : ['ridetrip', 'ridebooking'].includes(page) ? 'ride' : page;
+  const link = (p, label) => `<a href="#/${p}"${at === p ? ' class="on" aria-current="page"' : p === 'out' ? ' class="out"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[p]}"/></svg>${label}</a>`;
+  document.body.className = token ? 'in' : 'guest';
   $('#nav').innerHTML = token
-    ? `<a href="#/"${on('')}>Trips</a><a href="#/ride"${on('ride')}>Rides</a><a href="#/mine"${on('mine')}>My bookings</a><a href="#/wallet"${on('wallet')}>Wallet</a><a href="#/help"${on('help')}>Help</a><a class="out" href="#/out">Sign out</a>`
+    ? link('', 'Home') + link('travel', 'Travel') + link('ride', 'Rides') + link('mine', 'My bookings') + link('wallet', 'Wallet') + link('help', 'Help') + link('out', 'Sign out')
     : `<a href="#/"${page !== 'join' ? ' class="on"' : ''}>Sign in</a><a class="cta" href="#/join">Create account</a>`;
 }
 function route() {
@@ -247,7 +260,7 @@ function route() {
   if (!token) return page === 'join' ? join() : login();
   show('<p>Loading…</p>');
   const id2 = encodeURIComponent(id || '');
-  const go = { trip: () => trip(id2), booking: () => booking(id2), mine, wallet, ride, ridetrip: () => rideTrip(id2), ridebooking: () => rideBooking(id2), travellers: () => travellers(id2), cancel: () => cancelBooking(id2), transfer: async () => transfer(id2), pin, help: async () => help(id ? decodeURIComponent(id) : '', id3 ? decodeURIComponent(id3) : '', id4 ? decodeURIComponent(id4) : '') }[page] || trips;
+  const go = { travel: trips, trip: () => trip(id2), booking: () => booking(id2), mine, wallet, ride, ridetrip: () => rideTrip(id2), ridebooking: () => rideBooking(id2), travellers: () => travellers(id2), cancel: () => cancelBooking(id2), transfer: async () => transfer(id2), pin, help: async () => help(id ? decodeURIComponent(id) : '', id3 ? decodeURIComponent(id3) : '', id4 ? decodeURIComponent(id4) : '') }[page] || home;
   go().catch((e) => {
     if (e.code === 'TRAVEL_DISABLED') { show('<div class="ticket"><h1>Travel is opening soon</h1><p>Group trips and tours are not open in your country yet. Join the waiting list on our website and we will tell you the day they open.</p><a class="btn" href="https://runserv.org/travel.html">See Travel on our website</a> <a class="btn ghost" href="#/ride">Find a ride</a></div>'); return; }
     show(''); say(e.message);

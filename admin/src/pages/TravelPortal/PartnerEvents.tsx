@@ -1,4 +1,6 @@
 // Travel partner portal: the events Runserv wants this partner to approve. Open one, read it, approve or reject with a reason.
+import PartnerEventForm from './PartnerEventForm';
+import { useSearchParams } from 'react-router-dom';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Card, Spinner } from '@/components/common';
 import { apiError } from '@/services/api/partnerships';
@@ -15,6 +17,8 @@ const PartnerEvents: React.FC = () => {
   const me = useAuthStore((s) => s.user?.travelPartner);
   const canDecide = me?.role === 'OWNER' || me?.role === 'APPROVER';
   const [tab, setTab] = useState<Tab>('WAITING');
+  const [params, setParams] = useSearchParams();
+  const focus = params.get('event');   // set when opened from the notification bell
   const [rows, setRows] = useState<PartnerEventRow[]>([]);
   const [open, setOpen] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -26,7 +30,9 @@ const PartnerEvents: React.FC = () => {
   const showPeople = async (id: string) => { try { setPeople({ ...people, [id]: await travelPartnerAPI.attendees(id) }); } catch (e: any) { window.alert(apiError(e)); } };
 
   const load = useCallback(async () => { setLoading(true); setErr(''); try { setRows(await travelPartnerAPI.events()); } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); } }, []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); }, [load, focus]);
+
+  const [editing, setEditing] = useState<PartnerEventRow | 'new' | null>(null);
 
   const decide = async (r: PartnerEventRow, action: 'approve' | 'reject') => {
     let note: string | undefined;
@@ -36,19 +42,23 @@ const PartnerEvents: React.FC = () => {
     try { await travelPartnerAPI.decide(r.id, action, note); await load(); } catch (e: any) { window.alert(apiError(e)); } finally { setBusy(false); }
   };
 
-  const shown = rows.filter((r) => (tab === 'WAITING' ? r.partnerApproval === 'PENDING' && r.status === 'PENDING_APPROVAL' : !(r.partnerApproval === 'PENDING' && r.status === 'PENDING_APPROVAL')));
+  const shown = rows.filter((r) => (focus ? r.id === focus : tab === 'WAITING' ? r.partnerApproval === 'PENDING' && r.status === 'PENDING_APPROVAL' : !(r.partnerApproval === 'PENDING' && r.status === 'PENDING_APPROVAL')));
   const pill = (on: boolean) => `px-3 py-1.5 rounded-full text-sm border ${on ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`;
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Events to approve</h1>
+        <h1 className="text-2xl font-bold text-gray-900">Your events</h1>
+        {canDecide && <button className="my-2 px-4 py-2 rounded-lg bg-primary-600 text-white text-sm" onClick={() => setEditing('new')}>Post an event</button>}
+        {editing && <PartnerEventForm key={editing === 'new' ? 'new' : editing.id} event={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); setTab('DONE'); load(); }} />}
         <p className="text-sm text-gray-500">Runserv sends you trips and events that you are licensed to run. Read each one. Approve it if the price, dates, what is included and the travel documents are right. If something is wrong, reject it and say what to fix.</p>
+        <p className="text-sm text-gray-500 mt-1">Sending us a photo for your event? Use 1600 × 900 px (16:9, landscape), at least 1200 × 675, in JPG, PNG or WebP, up to 5 MB. Keep faces, logos and words in the middle, because the app crops the edges.</p>
         {!canDecide && <p className="text-sm text-amber-700 mt-1">Your account can view but not approve. Ask your owner to change your role.</p>}
       </div>
-      <div className="flex gap-2"><button className={pill(tab === 'WAITING')} onClick={() => setTab('WAITING')}>Waiting for you</button><button className={pill(tab === 'DONE')} onClick={() => setTab('DONE')}>Done</button></div>
+      <div className="flex gap-2"><button className={pill(tab === 'WAITING')} onClick={() => setTab('WAITING')}>Waiting for you</button><button className={pill(tab === 'DONE')} onClick={() => setTab('DONE')}>My events</button></div>
       {err && <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{err}</div>}
       {loading ? <div className="py-12 flex justify-center"><Spinner /></div> : (
         <div className="space-y-3">
+          {focus && <button className="underline text-sm" onClick={() => setParams({})}>Show all events</button>}
           {shown.map((r) => (
             <Card key={r.id}>
               <div className="flex gap-4">
@@ -56,7 +66,8 @@ const PartnerEvents: React.FC = () => {
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div><div className="font-semibold text-gray-900">{r.title}</div><div className="text-sm text-gray-500">{when(r.startAt)}{r.city ? ` · ${r.city}` : ''}{r.isInternational ? ` · International (${r.destinationCountry})` : ''}</div></div>
-                    <div className="text-sm text-gray-600">{money(r.price, r.currency)} · {r.capacity} seats {STATUS[r.partnerApproval] && <span className="ml-2 font-medium">{STATUS[r.partnerApproval]}</span>}</div>
+                    <div className="text-sm text-gray-600">{money(r.price, r.currency)} · {r.capacity} seats <span className="ml-2 font-medium">{r.status === 'PUBLISHED' ? 'Live' : r.status === 'PENDING_APPROVAL' && r.partnerApproval === 'APPROVED' ? 'Waiting for Runserv' : STATUS[r.partnerApproval]}</span>
+                    {canDecide && r.status === 'DRAFT' && r.partnerApproval === 'REJECTED' && <button className="ml-2 underline" onClick={() => setEditing(r)}>Fix and resend</button>}</div>
                   </div>
                   {r.partnerNote && <div className="text-sm text-gray-600 mt-1">Note: {r.partnerNote}</div>}
                   <div className="mt-2 flex gap-2">

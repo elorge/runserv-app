@@ -22,6 +22,11 @@ const SAFE = { id: 'u1', email: 'ada@gmail.com', phone: null, role: 'CUSTOMER' }
 beforeEach(() => { jest.clearAllMocks(); db.user.findUnique.mockResolvedValue(SAFE); });
 
 describe('Google sign-in', () => {
+  // a phone number is only asked for when SMS delivery is on
+  const sms = process.env.ENABLE_SMS_DELIVERY;
+  beforeAll(() => { process.env.ENABLE_SMS_DELIVERY = 'true'; });
+  afterAll(() => { if (sms === undefined) delete process.env.ENABLE_SMS_DELIVERY; else process.env.ENABLE_SMS_DELIVERY = sms; });
+
   test('a new Google user becomes a verified CUSTOMER with no phone yet, and is told to add one', async () => {
     mockVerify.mockResolvedValue(claims()); db.user.findFirst.mockResolvedValue(null);
     db.user.create.mockImplementation(async ({ data }) => ({ id: 'u1', ...data }));
@@ -97,7 +102,7 @@ describe('adding a phone number after Google sign-up', () => {
     otp.verifyOtp.mockResolvedValue({ valid: true, userId: 'u1' }); db.user.findFirst.mockResolvedValue(null);
     db.user.update.mockImplementation(async ({ data }) => ({ id: 'u1', ...data }));
     const r = res(); await auth.verifyPhone({ user: { id: 'u1' }, body: { code: '123456', tempToken: 't', phoneToken } }, r);
-    expect(db.user.update.mock.calls[0][0].data).toEqual({ phone: '+2348012345678' });
+    expect(db.user.update.mock.calls[0][0].data).toEqual({ phone: '+2348012345678', phoneVerifiedAt: expect.any(Date) });
   });
   test("someone else's token, a wrong code, or an expired request is refused", async () => {
     const other = jwt.sign({ userId: 'someone-else', phone: '+2348000000000' }, 'test-secret');

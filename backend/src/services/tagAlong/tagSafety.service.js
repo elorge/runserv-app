@@ -106,6 +106,7 @@ const report = async (prisma, user, { tripId, kind, details } = {}, { now = new 
   if (today >= MAX_REPORTS_PER_DAY) throw err('You have sent several reports today. Our team will look at them first.', 429, 'TAG_RATE_LIMIT');
   const created = await prisma.tagReport.create({ data: { tripId, reporterId: user.id, againstUserId: isHost ? null : trip.host.userId, kind, details: text || null } });
   await ev(prisma, tripId, 'REPORTED', user.id, { kind }, booking?.id);
+  require('../staffAlert').staffAlert({ type: 'tag_trip_report', title: 'Trip report to review', message: 'A Tag Along user reported a problem with a trip.', path: `/tag-along/reports?focus=${created.id}` });
   return { reportId: created.id };
 };
 

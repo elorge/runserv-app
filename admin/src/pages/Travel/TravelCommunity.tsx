@@ -36,7 +36,7 @@ const TravelCommunity: React.FC = () => {
           <div className="grid md:grid-cols-4 gap-3 mb-4">
             <input className={inp} placeholder="Idea, for example Obudu weekend" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
             <input className={inp} placeholder="One line about it" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-            <input className={inp} placeholder="Cover image link (https)" value={form.coverUrl} onChange={(e) => setForm({ ...form, coverUrl: e.target.value })} />
+            <input className={inp} placeholder="Cover image link (https), 1600 × 900 px" value={form.coverUrl} onChange={(e) => setForm({ ...form, coverUrl: e.target.value })} />
             <button onClick={add} className="px-4 py-2 bg-primary-600 text-white rounded-lg text-sm">Add idea</button>
           </div>
           {ideas.length === 0 ? <p className="text-sm text-gray-500">No ideas yet.</p> : (

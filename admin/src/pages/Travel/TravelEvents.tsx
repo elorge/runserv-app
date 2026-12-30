@@ -1,12 +1,13 @@
 // Travel > Events: staff create trips and events, send them for partner approval when needed, publish, close and finish them.
 import React, { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Card, Spinner } from '@/components/common';
 import { apiError } from '@/services/api/partnerships';
 import { travelAdminAPI, TravelEventRow, TravelPartnerRow, TRAVEL_CATEGORIES } from '@/services/api/travel';
 
 const inp = 'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm';
 const FILTERS = ['', 'DRAFT', 'PENDING_APPROVAL', 'PUBLISHED', 'CLOSED', 'COMPLETED', 'CANCELLED'];
-const LABEL: Record<string, string> = { '': 'All', DRAFT: 'Draft', PENDING_APPROVAL: 'Waiting for partner', PUBLISHED: 'Live', CLOSED: 'Sales closed', COMPLETED: 'Finished', CANCELLED: 'Cancelled' };
+const LABEL: Record<string, string> = { '': 'All', DRAFT: 'Draft', PENDING_APPROVAL: 'Waiting for approval', PUBLISHED: 'Live', CLOSED: 'Sales closed', COMPLETED: 'Finished', CANCELLED: 'Cancelled' };
 const toLocal = (iso?: string | null) => { if (!iso) return ''; const d = new Date(iso); const p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
 const iso = (v: string) => (v ? new Date(v).toISOString() : null);
 const lines = (v: string) => v.split('\n').map((x) => x.trim()).filter(Boolean);
@@ -29,6 +30,8 @@ const body = (f: Form, editing: boolean): Record<string, unknown> => {
 
 const TravelEvents: React.FC = () => {
   const [status, setStatus] = useState('');
+  const [params, setParams] = useSearchParams();
+  const focus = params.get('event');   // set when opened from the notification bell
   const [rows, setRows] = useState<TravelEventRow[]>([]);
   const [partners, setPartners] = useState<TravelPartnerRow[]>([]);
   const [form, setForm] = useState<Form | null>(null);
@@ -37,7 +40,7 @@ const TravelEvents: React.FC = () => {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => { setLoading(true); setErr(''); try { const [e, p] = await Promise.all([travelAdminAPI.events({ status: status || undefined }), travelAdminAPI.partners()]); setRows(e); setPartners(p); } catch (x: any) { setErr(apiError(x)); } finally { setLoading(false); } }, [status]);
+  const load = useCallback(async () => { setLoading(true); setErr(''); try { const [e, p] = await Promise.all([travelAdminAPI.events({ status: focus ? undefined : status || undefined }), travelAdminAPI.partners()]); setRows(e); setPartners(p); } catch (x: any) { setErr(apiError(x)); } finally { setLoading(false); } }, [status, focus]);
   useEffect(() => { load(); }, [load]);
 
   const save = async () => {
@@ -83,8 +86,8 @@ const TravelEvents: React.FC = () => {
             <label className="block text-sm"><span className="text-gray-600">What is not included (one per line)</span><textarea className={inp} rows={4} value={form.excludes} onChange={(e) => set('excludes', e.target.value)} /></label>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            {form.coverUrl && <img src={form.coverUrl} alt="" className="h-20 rounded-lg" />}
-            <label className="text-sm"><span className="text-gray-600 block">Cover photo</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => upload(e.target.files?.[0])} /></label>
+            {form.coverUrl && <img src={form.coverUrl} alt="How the app list crops this photo" className="w-48 h-20 object-cover rounded-lg" />}
+            <label className="text-sm"><span className="text-gray-600 block">Cover photo</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => upload(e.target.files?.[0])} /><span className="block mt-1 text-xs text-gray-500 max-w-md">Recommended: 1600 × 900 px (16:9, landscape), at least 1200 × 675. JPG, PNG or WebP, up to 5 MB. The app crops the edges, so keep faces, logos and words in the middle (about 880 × 580 px). Put dates and prices in the event fields, not on the photo.</span></label>
           </div>
           <div className="mt-4 p-3 bg-gray-50 rounded-lg space-y-3">
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!form.isInternational} onChange={(e) => set('isInternational', e.target.checked)} /> International trip (needs a licensed partner)</label>
@@ -107,8 +110,18 @@ const TravelEvents: React.FC = () => {
       {err && <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{err}</div>}
       {loading ? <div className="py-12 flex justify-center"><Spinner /></div> : (
         <div className="space-y-3">
-          {rows.map((e) => (
+          {focus && <button className="underline text-sm" onClick={() => setParams({})}>Show all events</button>}
+          {focus && !rows.some((r) => r.id === focus) && <p className="text-sm text-gray-600">That event is no longer in the list.</p>}
+          {rows.filter((r) => !focus || r.id === focus).map((e) => (
             <Card key={e.id}>
+              {focus && <div className="mb-3 text-sm text-gray-700 space-y-1">
+                {e.coverUrl && <img src={e.coverUrl} alt="" className="w-full max-w-xl rounded-lg" />}
+                <p className="whitespace-pre-line">{e.description}</p>
+                <p><b>Venue:</b> {[e.venueName, e.venueAddress, e.city].filter(Boolean).join(', ') || 'Not given'}</p>
+                <p><b>Included:</b> {(e.includes || []).join(', ') || 'Not given'}</p>
+                <p><b>Not included:</b> {(e.excludes || []).join(', ') || 'Not given'}</p>
+                {e.isInternational && <p><b>Abroad:</b> {e.destinationCountry}. Documents: {(e.travelDocsRequired || []).join(', ') || 'none listed'}</p>}
+              </div>}
               <div className="flex gap-4">
                 {e.coverUrl && <img src={e.coverUrl} alt="" className="w-28 h-20 object-cover rounded-lg flex-shrink-0" />}
                 <div className="flex-1 min-w-0">
@@ -121,7 +134,8 @@ const TravelEvents: React.FC = () => {
                     <div className="flex flex-wrap gap-2">
                       {!['COMPLETED', 'CANCELLED'].includes(e.status) && <button onClick={() => { setEditId(e.id); setForm(fromRow(e)); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="px-3 py-1 text-sm border rounded-lg hover:bg-gray-50">Edit</button>}
                       {e.status === 'DRAFT' && <button onClick={() => step(e, 'submit')} className="px-3 py-1 text-sm bg-primary-600 text-white rounded-lg">{e.partnerId || e.isInternational ? 'Send to partner' : 'Publish'}</button>}
-                      {e.status === 'PENDING_APPROVAL' && e.partnerApproval === 'APPROVED' && <button onClick={() => step(e, 'publish')} className="px-3 py-1 text-sm bg-green-600 text-white rounded-lg">Publish</button>}
+                      {e.status === 'PENDING_APPROVAL' && e.partnerApproval === 'APPROVED' && <button onClick={() => step(e, 'publish')} className="px-3 py-1 text-sm bg-green-600 text-white rounded-lg">Approve and publish</button>}
+                      {e.status === 'PENDING_APPROVAL' && <button onClick={async () => { const note = window.prompt('What needs to change?'); if (!note) return; try { await travelAdminAPI.sendBack(e.id, note); window.location.reload(); } catch (x: any) { window.alert(apiError(x)); } }} className="px-3 py-1 text-sm border border-gray-300 rounded-lg">Send back</button>}
                       {e.status === 'PUBLISHED' && <><button onClick={() => step(e, 'close')} className="px-3 py-1 text-sm border rounded-lg hover:bg-gray-50">Close sales</button><button onClick={() => step(e, 'unpublish')} className="px-3 py-1 text-sm border rounded-lg hover:bg-gray-50">Take down</button></>}
                       {e.seatsTaken > 0 && <button onClick={() => csv(e)} className="px-3 py-1 text-sm border rounded-lg hover:bg-gray-50">Attendees (CSV)</button>}
                       {['PUBLISHED', 'CLOSED'].includes(e.status) && <button onClick={() => step(e, 'complete')} className="px-3 py-1 text-sm border rounded-lg hover:bg-gray-50">Mark finished</button>}

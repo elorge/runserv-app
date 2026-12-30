@@ -35,10 +35,26 @@ exports.acceptTerms = async (req, res) => { const r = await terms.accept(prisma,
 exports.adminEvents = async (req, res) => ok(res, { events: await svc.adminList(prisma, req.query) });
 exports.adminEvent = async (req, res) => ok(res, { event: await svc.getOrThrow(prisma, req.params.id) });
 exports.adminCreate = async (req, res) => { const e = await svc.create(prisma, req.body || {}, { staffId: req.user.id, values: await settingsFor(req.body?.countryCode) }); await audit(req, 'travel_event_create', e.id, { title: e.title }); ok(res, { event: e }); };
-exports.adminUpdate = async (req, res) => { const e = await svc.update(prisma, req.params.id, req.body || {}); await audit(req, 'travel_event_update', e.id, { status: e.status, partnerApproval: e.partnerApproval }); ok(res, { event: e }); };
+exports.adminUpdate = async (req, res) => { const before = await svc.getOrThrow(prisma, req.params.id); const e = await svc.update(prisma, req.params.id, req.body || {}); await audit(req, 'travel_event_update', e.id, { status: e.status, partnerApproval: e.partnerApproval }); if (waitingOnPartner(e) && !waitingOnPartner(before)) await askPartner(e); ok(res, { event: e }); };
 const step = (name, fn) => async (req, res) => { const e = await fn(prisma, req.params.id); await audit(req, `travel_event_${name}`, e.id, { status: e.status }); ok(res, { event: e }); };
-exports.adminSubmit = step('submit', svc.submit);
-exports.adminPublish = step('publish', svc.publish);
+// Bell alert that opens the event itself. Country-limited staff cannot open the Travel pages, so the 'ZZ' market leaves them out.
+const alertTravelStaff = (e, title, message) => require('../services/staffNotify').notifyStaff({ title, message, type: 'travel_event_review', countryCode: 'ZZ', data: { eventId: e.id, adminPath: `/travel/events?event=${e.id}` } });
+// Partner alert: everyone at the partner who can act on the event. It never throws, so it cannot break the action.
+const alertPartner = async (e, title, message) => {
+  try {
+    if (!e.partnerId) return;
+    const people = await prisma.travelPartnerUser.findMany({ where: { partnerId: e.partnerId, role: { in: ['OWNER', 'APPROVER'] } }, select: { userId: true } });
+    const { notify } = require('../services/notification.service');
+    await Promise.allSettled(people.map((p) => notify({ userId: p.userId, title, message, type: 'travel_partner_event', data: { eventId: e.id, adminPath: `/?event=${e.id}` } })));
+  } catch (x) { console.error('[alertPartner] failed:', x.message); }
+};
+const waitingOnPartner = (e) => e.status === 'PENDING_APPROVAL' && e.partnerApproval === 'PENDING';
+const askPartner = (e) => alertPartner(e, 'Travel event to approve', `"${e.title}" is waiting for your approval.`);
+const partnerPost = async (req, res) => { const e = await svc.partnerSave(prisma, req.body || {}, { partnerId: req.travelPartner.partnerId, userId: req.user.id, id: req.params.id, values: await settingsFor() }); await audit(req, 'travel_partner_event_post', e.id, { title: e.title }); await alertTravelStaff(e, req.params.id ? 'Travel event resubmitted' : 'New travel event to approve', `${req.travelPartner.partnerName}: "${e.title}" is waiting for your approval.`); ok(res, { event: { id: e.id, status: e.status } }); };
+exports.partnerPost = partnerPost;
+exports.adminSendBack = async (req, res) => { const e = await svc.sendBack(prisma, req.params.id, req.body?.note); await audit(req, 'travel_event_send_back', e.id, { note: e.partnerNote }); await alertPartner(e, 'Your event needs changes', `"${e.title}": ${e.partnerNote}`); ok(res, { event: e }); };
+exports.adminSubmit = async (req, res) => { const e = await svc.submit(prisma, req.params.id); await audit(req, 'travel_event_submit', e.id, { status: e.status }); if (waitingOnPartner(e)) await askPartner(e); ok(res, { event: e }); };
+exports.adminPublish = async (req, res) => { const e = await svc.publish(prisma, req.params.id); await audit(req, 'travel_event_publish', e.id, { status: e.status }); await alertPartner(e, 'Your event is live', `"${e.title}" is now open for booking.`); ok(res, { event: e }); };
 exports.adminUnpublish = step('unpublish', svc.unpublish);
 exports.adminClose = step('close', svc.close);
 exports.adminCancel = async (req, res) => {   // refunds every booking in full, then the event is cancelled
@@ -61,6 +77,7 @@ exports.partnerEvent = async (req, res) => { const e = await prisma.travelEvent.
 const decide = (decision) => async (req, res) => {
   const e = await svc.partnerDecide(prisma, req.params.id, req.travelPartner.partnerId, req.user.id, decision, { note: req.body?.note });
   await audit(req, `travel_partner_${decision}`, e.id, { status: e.status, partnerApproval: e.partnerApproval });
+  if (e.status !== 'PUBLISHED') await alertTravelStaff(e, decision === 'reject' ? 'Partner rejected a travel event' : 'Travel event needs your attention', `${req.travelPartner.partnerName}: "${e.title}"`);
   ok(res, { event: partners.partnerView(e) });
 };
 exports.partnerApprove = decide('approve');
@@ -201,7 +218,17 @@ exports.partnerBoard = (on) => async (req, res) => { const b = await prisma.trav
 // ── international: traveller details, documents, vacation requests ──
 exports.travellers = async (req, res) => ok(res, await TT.mine(prisma, req.user, req.params.id));
 exports.travellerSave = async (req, res) => ok(res, await TT.submitDetails(prisma, req.user, req.params.id, req.params.seat, req.body || {}));
-exports.travellerDoc = async (req, res) => ok(res, await TT.submitDoc(prisma, req.user, req.params.id, req.params.seat, req.params.key, req.body || {}));
+exports.travellerDoc = async (req, res) => {
+  const result = await TT.submitDoc(prisma, req.user, req.params.id, req.params.seat, req.params.key, req.body || {});
+  try {
+    const b = await prisma.travelBooking.findUnique({ where: { id: req.params.id }, select: { ref: true, event: { select: { id: true, title: true, partnerId: true } } } });
+    if (b?.event) {
+      require('../services/staffAlert').staffAlert({ type: 'travel_document', title: 'Travel document to check', message: `A traveller uploaded a document for "${b.event.title}".`, path: `/travel/international?event=${b.event.id}&focus=${b.ref}-${req.params.seat}`, key: `${req.params.id}-${req.params.seat}` });
+      await alertPartner(b.event, 'Travel document to check', `A traveller uploaded a document for "${b.event.title}".`);
+    }
+  } catch (x) { console.error('[travellerDoc alert] failed:', x.message); }
+  ok(res, result);
+};
 exports.vacationRequest = async (req, res) => ok(res, await TT.requestVacation(prisma, req.user, req.body || {}));
 exports.vacationMine = async (req, res) => ok(res, { requests: await TT.myVacations(prisma, req.user) });
 exports.adminTravellerProgress = async (req, res) => ok(res, await TT.progress(prisma, req.params.id));

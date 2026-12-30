@@ -45,7 +45,7 @@ const Reports: React.FC = () => {
       {loading ? <div className="py-12 flex justify-center"><Spinner /></div> : (
         <div className="space-y-3">
           {rows.map((r) => (
-            <Card key={r.id}>
+            <Card key={r.id}><span data-focus={r.id} />
               <div className={r.kind === 'SOS' && r.status === 'OPEN' ? 'border-l-4 border-red-600 pl-3' : ''}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="font-semibold text-gray-900">{r.kind === 'SOS' ? 'SOS alert' : (KIND[r.kind] || r.kind)} <span className="text-xs font-normal text-gray-500">{when(r.createdAt)}</span></div>

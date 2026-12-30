@@ -152,6 +152,37 @@ async function requireActivePartner(prisma, partnerId) {
   return p;
 }
 
+// Marketplace: a partner posts an event and staff approve it. Partners can set only these fields; money rules stay with staff.
+const PARTNER_FIELDS = ['title', 'category', 'summary', 'description', 'coverUrl', 'city', 'venueName', 'venueAddress', 'startAt', 'endAt', 'capacity', 'price', 'includes', 'excludes', 'isInternational', 'destinationCountry', 'travelDocsRequired'];
+const partnerSave = async (prisma, input, { partnerId, userId, id, values, now = new Date() }) => {
+  await requireActivePartner(prisma, partnerId);
+  let current = null;
+  if (id) {
+    current = await prisma.travelEvent.findUnique({ where: { id } });
+    const own = current && current.partnerId === partnerId && current.createdById && await prisma.travelPartnerUser.findFirst({ where: { partnerId, userId: current.createdById } });
+    if (!own) throw err('Event not found.', 404, 'TRAVEL_NOT_FOUND');
+    if (current.status !== 'DRAFT' || current.partnerApproval !== 'REJECTED') throw err('Only an event that was sent back can be changed.', 409, 'TRAVEL_BAD_STATUS');
+  }
+  const picked = Object.fromEntries(PARTNER_FIELDS.filter((k) => input[k] !== undefined).map((k) => [k, input[k]]));
+  const data = normalise({ ...picked, partnerId }, { current, now, defaults: settingsDefaults(values) });
+  const final = { ...(current || {}), ...data };
+  if (!/^https:\/\//.test(final.coverUrl || '')) throw err('Add a cover photo.', 400, 'TRAVEL_NOT_READY');
+  if (!final.description || final.description.length < 20) throw err('Add a description of at least 20 letters.', 400, 'TRAVEL_NOT_READY');
+  if (+new Date(final.startAt) <= +now) throw err('The start date must be in the future.', 400, 'TRAVEL_INVALID');
+  Object.assign(data, { status: 'PENDING_APPROVAL', partnerApproval: 'APPROVED', partnerApprovedById: userId, partnerApprovedAt: now, partnerNote: null });
+  if (current) return prisma.travelEvent.update({ where: { id }, data });
+  return prisma.travelEvent.create({ data: { ...data, slug: await withUniqueSlug(prisma, data.title), createdById: userId } });
+};
+
+/** Staff: send a waiting event back with a reason. */
+const sendBack = async (prisma, id, note) => {
+  const e = await getOrThrow(prisma, id);
+  const reason = String(note || '').trim().slice(0, 300);
+  if (!reason) throw err('Say what needs to change.', 400, 'TRAVEL_INVALID');
+  if (e.status !== 'PENDING_APPROVAL') throw err('Only a waiting event can be sent back.', 409, 'TRAVEL_BAD_STATUS');
+  return prisma.travelEvent.update({ where: { id }, data: { status: 'DRAFT', partnerApproval: 'REJECTED', partnerNote: `Runserv: ${reason}` } });
+};
+
 const getOrThrow = async (prisma, id) => { const e = await prisma.travelEvent.findUnique({ where: { id } }); if (!e) throw err('Event not found.', 404, 'TRAVEL_NOT_FOUND'); return e; };
 
 const update = async (prisma, id, input) => {
@@ -314,3 +345,5 @@ const adminList = (prisma, { status, countryCode, q } = {}) => {
 };
 
 module.exports = { CATEGORIES, STATUSES, normalise, create, update, submit, publish, unpublish, close, cancel, complete, partnerDecide, planPreview, withdrawalTable, view, list, detail, adminList, getOrThrow, needsApproval, defaultTiers, settingsDefaults, slugify };
+
+Object.assign(module.exports, { partnerSave, sendBack });

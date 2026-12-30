@@ -112,6 +112,7 @@ exports.report = async (user, messageId, reason) => {
   await access(user.id, m.kind, m.tripId); // only the two people on that trip may report
   if (m.senderId === user.id) throw new AppError('You cannot report your own message', 400);
   await prisma.tripMessageReport.upsert({ where: { messageId_reporterId: { messageId, reporterId: user.id } }, create: { messageId, reporterId: user.id, reason: String(reason || '').slice(0, 300) || null }, update: {} });
+  require('./staffAlert').staffAlert({ type: 'chat_message_report', title: 'Chat message reported', message: 'A trip chat message was reported.', path: `/trip-chat?focus=${messageId}`, key: messageId });
   return { reported: true };
 };
 

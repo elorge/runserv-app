@@ -140,7 +140,7 @@ export const SettlementTable: React.FC<{ rows: SettlementRow[]; canWrite: boolea
         <thead><tr className="border-b border-gray-100"><Th>Reference</Th><Th>{partyHeader}</Th><Th>Period</Th><Th right>{amountHeader}</Th><Th>Status</Th><Th right>{canWrite ? 'Actions' : ''}</Th></tr></thead>
         <tbody className="divide-y divide-gray-50">
           {rows.map((r) => (
-            <tr key={r.id} className="align-top">
+            <tr key={r.id} data-focus={r.id} className="align-top">
               <td className="py-3 pr-4 font-mono text-xs text-gray-600">{r.ref}</td>
               <td className="py-3 pr-4 font-medium">{r.partyHref && link ? link(r.partyHref, r.party) : r.party}</td>
               <td className="py-3 pr-4 text-gray-600 whitespace-nowrap">{fmtDate(r.periodStart)} – {fmtDate(new Date(new Date(r.periodEnd).getTime() - 1).toISOString())}</td>

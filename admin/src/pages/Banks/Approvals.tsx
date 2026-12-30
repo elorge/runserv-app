@@ -40,7 +40,7 @@ const Approvals: React.FC = () => {
           <div className="px-5 pt-4 pb-2"><h3 className="font-semibold">Company money requests ({acts.length})</h3></div>
           <div className="divide-y">
             {acts.map((a) => { const mine = a.requestedById === me; return (
-              <div key={a.id} className="p-4 flex flex-wrap items-center gap-3">
+              <div key={a.id} data-focus={a.id} className="p-4 flex flex-wrap items-center gap-3">
                 <div className="flex-1 min-w-[240px]">
                   <div className="font-medium">{KIND[a.kind] ?? label(a.kind)} · {money(a.amount, a.currency)}</div>
                   <div className="text-sm text-gray-600">{a.reason}</div>

@@ -77,7 +77,7 @@ const TripChatSettings: React.FC = () => {
           <div className="flex items-center gap-2 mb-3"><Flag className="w-4 h-4" /><h2 className="font-semibold">Reported messages</h2></div>
           {reports.length === 0 ? <p className="text-sm text-gray-500">No reports.</p> : (
             <ul className="divide-y">{reports.map((r) => (
-              <li key={r.id} className="py-3 text-sm">
+              <li key={r.id} data-focus={r.message.id} className="py-3 text-sm">
                 <p className="text-gray-900">“{r.message.body}”</p>
                 <p className="text-xs text-gray-500">{r.message.kind} trip {r.message.tripId} · sender {r.message.senderId} · reported {new Date(r.createdAt).toLocaleString()}{r.reason ? ` · ${r.reason}` : ''}</p>
               </li>))}</ul>

@@ -28,7 +28,7 @@ const TravelQuotes: React.FC = () => {
         <Card>
           <h2 className="font-semibold mb-3">Quote requests</h2>
           {quotes.length === 0 ? <p className="text-sm text-gray-500">None.</p> : quotes.map((x) => (
-            <div key={x.id} className="border-t py-3 text-sm">
+            <div key={x.id} data-focus={x.id} className="border-t py-3 text-sm">
               <div className="flex flex-wrap justify-between gap-2"><div><b>{x.title}</b> · {x.people} people{x.preferredDate ? ` · ${day(x.preferredDate)}` : ''}<div className="text-gray-500">{x.company?.name} · {x.company?.email} · {x.company?.phone}</div></div><span className="text-gray-500">{x.status}</span></div>
               {x.notes && <div className="mt-1">{x.notes}</div>}
               {x.response && <div className="mt-1 bg-gray-50 rounded-lg p-2">{x.response}{x.quoteAmount != null && <b> · {Number(x.quoteAmount).toLocaleString('en-US')}</b>}</div>}

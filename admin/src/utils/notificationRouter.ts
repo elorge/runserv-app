@@ -180,6 +180,16 @@ export const getTypeLabel = (type: string): string => {
     account_suspended:     'Account suspended',
     account_activated:     'Account activated',
     admin_broadcast:       'Broadcast',
+    travel_event_review: 'Travel event to approve',
+    travel_partner_event: 'Your travel event',
+    travel_document: 'Travel document',
+    travel_quote_request: 'Company outing request',
+    tag_trip_report: 'Trip report',
+    tag_host_application: 'New host application',
+    chat_message_report: 'Chat report',
+    money_approval_pending: 'Money approval',
+    fleet_document: 'Fleet document',
+    fleet_dispute: 'Fleet dispute',
   };
   return map[type] ?? type.replace(/_/g, ' ');
 };
@@ -188,6 +198,8 @@ export const getTypeLabel = (type: string): string => {
 export const getTypeBadgeColor = (type: string): { bg: string; text: string } => {
   if (type.startsWith('ride_'))         return { bg: 'bg-blue-100',   text: 'text-blue-700'   };
   if (type.startsWith('delivery_'))     return { bg: 'bg-purple-100', text: 'text-purple-700' };
+  if (['tag_trip_report', 'chat_message_report', 'fleet_dispute'].includes(type)) return { bg: 'bg-orange-100', text: 'text-orange-700' };
+  if (['money_approval_pending', 'fleet_document', 'tag_host_application'].includes(type) || type.startsWith('travel_')) return { bg: 'bg-blue-100', text: 'text-blue-700' };
   if (type === 'emergency_sos')         return { bg: 'bg-red-600',    text: 'text-white'      };
   if (type === 'guest_booking_help' || type.startsWith('ops_'))
                                         return { bg: 'bg-orange-100', text: 'text-orange-700' };

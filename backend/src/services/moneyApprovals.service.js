@@ -34,6 +34,7 @@ const request = async ({ kind, targetId, amount, reason, payload = {}, actor, ro
   if (kind !== 'BANK_CREDIT_REVERSAL' && Math.abs(amt) > LIMIT() && role !== 'SUPER_ADMIN') throw new AppError(`Amounts above ${LIMIT()} need a Super Admin to request them.`, 403);
   const row = await prisma.pendingMoneyAction.create({ data: { kind, targetId, amount: amt, currency, reason: String(reason).trim().slice(0, 300), payload, requestedById: actor } });
   await logActivity({ userId: actor, action: 'money_action_requested', entityType: 'PendingMoneyAction', entityId: row.id, details: { kind, targetId, amount: amt }, req });
+  require('./staffAlert').staffAlert({ type: 'money_approval_pending', title: 'Money request needs a second approval', message: `${currency} ${amt}: ${String(reason).trim().slice(0, 120)}`, path: `/approvals?focus=${row.id}`, exceptUserId: actor });
   return row;
 };
 

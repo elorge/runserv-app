@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#001a40"><link rel="icon" href="assets/favicon.png"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png"><title>Runserv: book trips and rides</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#01152b"><link rel="icon" href="assets/favicon.png"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png"><title>Runserv: book trips and rides</title>
 <style>
 :root{--bg:#f2f7ff;--ink:#041229;--mute:#526079;--line:#dbe5f5;--brand:#0070e0;--brand2:#005bb8;--navy:#001a40;--accent:#00a6f0;--ok:#0e8f5b;--bad:#a4261d;--card:#fff;--r:16px;--sh:0 1px 2px rgba(13,26,51,.06),0 8px 24px rgba(13,26,51,.06)}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
@@ -41,6 +41,52 @@ footer{max-width:760px;width:100%;margin:8px auto 0;padding:0 16px 32px}
 .getapp{display:flex;gap:14px;align-items:center;background:var(--navy);color:#cfd9f2;border-radius:var(--r);padding:16px 18px;font-size:14px}
 .getapp b{color:#fff;display:block;font-size:15px}.getapp a{margin-left:auto;background:var(--accent);color:var(--navy);font-weight:800;text-decoration:none;padding:10px 16px;border-radius:99px;white-space:nowrap}
 @media(max-width:520px){.two{grid-template-columns:1fr}.getapp{flex-wrap:wrap}.getapp a{margin-left:0}}
+
+/* Redesign: tokens from mobile/src/theme/theme.js */
+:root{--bg:#f2f7fd;--ink:#01152b;--mute:#4a5e7a;--line:#dce7f5;--brand:#0070d6;--brand2:#005bb0;--navy:#01152b;--accent:#02bdfe;--r:20px;--sh:0 10px 30px -12px rgba(1,21,43,.18);--grad:linear-gradient(120deg,#01152b 25%,#04417d 70%,#0092f5)}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1{font-weight:800;letter-spacing:-.03em}
+header{background:var(--navy)}
+.bar{max-width:1080px}
+nav a{display:flex;align-items:center;gap:10px}
+nav svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav a.on{color:#fff;background:#0070d6;box-shadow:0 8px 20px -8px #0092f5}
+main,footer{max-width:1040px}
+#view>form,#view>h1~p,#view>h3,#view>details{max-width:680px}
+.ticket{border-left:0;border:1px solid var(--line);overflow:hidden}
+a.ticket:hover{transform:translateY(-3px);border-color:#0092f5}
+.ticket h2{margin:.2em 0;letter-spacing:-.02em}
+input,select,textarea{border-color:var(--line)}
+button,.btn{border-radius:14px}
+.balance{background:var(--grad);color:#fff;border:0;padding:26px}.balance b{display:block;font-size:2.2rem;letter-spacing:-.03em}.balance .btn{background:#fff;color:var(--navy)}
+.hero{position:relative;display:grid;grid-template-columns:1.1fr 1fr;background:var(--grad);border-radius:28px;overflow:hidden;color:#fff;box-shadow:var(--sh)}
+.hero div{padding:36px;align-self:center}.hero h1{margin:0 0 8px;font-size:clamp(1.8rem,3.6vw,2.7rem)}.hero p{color:#cfe6ff}
+.hero img{width:100%;height:100%;max-height:340px;object-fit:cover;object-position:left top}
+.hero .btn{background:#fff;color:var(--navy)}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:18px 0}
+.svc{margin:0;display:flex;flex-direction:column}.svc .art{height:130px;margin:-18px -18px 14px;background:linear-gradient(150deg,#dff1ff,#b9e0ff);overflow:hidden;display:flex;justify-content:center;align-items:center}
+.svc .art img{height:190px;width:auto;max-height:none;margin:0;transform:rotate(62deg)}
+.svc b{font-size:1.1rem}.svc span{color:var(--mute);font-size:14px}
+.cover{height:150px;margin:-18px -18px 14px;background:var(--grad)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}.grid .ticket{margin:0}.grid img{height:170px}
+body.guest header{display:none}
+@media(min-width:900px){
+body.guest{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto;background:#fff}
+body.guest:before{content:"";grid-row:1/3;background:#fff url(assets/hero_customer.jpg) center/contain no-repeat;position:sticky;top:0;height:100vh;border-right:1px solid var(--line)}
+body.guest main{align-self:center;max-width:520px}body.guest footer{max-width:520px}
+body.in{padding-left:248px}
+body.in header{position:fixed;inset:0 auto 0 0;width:248px;overflow-y:auto}
+body.in .bar{flex-direction:column;align-items:stretch;padding:24px 16px;height:100%}
+body.in .logo{padding:0 10px 22px}
+body.in nav{margin:0;flex-direction:column;flex:1;gap:6px;overflow:visible}
+body.in nav a{border-radius:14px;padding:12px 14px;font-size:15px}
+body.in nav a.out{margin-top:auto}
+body.in main{padding:32px 32px 8px}body.in footer{padding:0 32px 32px}}
+@media(max-width:899px){body.guest header{display:block}
+body.in .bar{flex-wrap:wrap}body.in nav{width:100%;margin:0}}
+@media(max-width:700px){.hero{grid-template-columns:1fr}.hero img{grid-row:1;height:200px}.hero div{padding:24px}.cards{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+nav a:focus-visible,.ticket:focus-visible,button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 </style></head><body>
 <header><div class="bar"><a class="logo" href="#/"><img src="assets/logo-white.webp" alt="Runserv" width="100" height="34"></a><nav id="nav"></nav></div></header>
 <main><p id="msg" role="alert" hidden></p><div id="view"></div></main>
