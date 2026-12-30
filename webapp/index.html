@@ -87,8 +87,33 @@ body.in .bar{flex-wrap:wrap}body.in nav{width:100%;margin:0}}
 @media(max-width:700px){.hero{grid-template-columns:1fr}.hero img{grid-row:1;height:200px}.hero div{padding:24px}.cards{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 nav a:focus-visible,.ticket:focus-visible,button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* Phone menu, loader, wallet */
+#menu{display:none}
+@media(max-width:899px){
+body.in header{position:sticky;top:0;z-index:20}
+body.in .bar{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between}
+body.in #menu{display:flex;flex-direction:column;justify-content:center;gap:5px;width:46px;height:46px;padding:11px;margin:0;border-radius:12px;background:rgba(255,255,255,.1)}
+#menu i{display:block;height:2px;width:100%;background:#fff;border-radius:2px;transition:.2s}
+#menu[aria-expanded=true] i:nth-child(1){transform:translateY(7px) rotate(45deg)}
+#menu[aria-expanded=true] i:nth-child(2){opacity:0}
+#menu[aria-expanded=true] i:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+body.in nav{display:none;width:100%;flex-direction:column;gap:4px;padding:10px 0 4px;max-height:75vh;overflow-y:auto}
+body.in nav.open{display:flex}
+body.in nav a{padding:13px 14px;font-size:16px;border-radius:12px}}
+.loader{position:relative;width:96px;height:96px;margin:64px auto}
+.loader:before{content:"";position:absolute;inset:0;border-radius:50%;border:4px solid #cfe4fb;border-top-color:#0070d6;border-right-color:#02bdfe;animation:spin .9s linear infinite}
+.loader img{position:absolute;inset:14px;width:68px;height:68px;border-radius:50%;object-fit:contain}
+@keyframes spin{to{transform:rotate(360deg)}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.chips button{margin:0;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:10px 16px}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:680px}
+.sum .ticket{margin:0}.sum b{display:block;font-size:1.25rem}
+.tx{display:flex;justify-content:space-between;gap:12px;align-items:center;max-width:680px}
+.tx small{display:block;color:var(--mute)}.tx b{white-space:nowrap}
+.in-money{color:#0a7d45}
 </style></head><body>
-<header><div class="bar"><a class="logo" href="#/"><img src="assets/logo-white.webp" alt="Runserv" width="100" height="34"></a><nav id="nav"></nav></div></header>
+<header><div class="bar"><a class="logo" href="#/"><img src="assets/logo-white.webp" alt="Runserv" width="100" height="34"></a><button type="button" id="menu" aria-label="Menu" aria-expanded="false" aria-controls="nav"><i></i><i></i><i></i></button><nav id="nav"></nav></div></header>
 <main><p id="msg" role="alert" hidden></p><div id="view"></div></main>
 <footer><div class="getapp"><span><b>Get the Runserv app</b>For live tracking, SOS and the best experience. Sign in with the same details.</span><a href="https://runserv.org/app/" target="_blank" rel="noopener">Get the app</a></div></footer>
 <script src="app.js"></script></body></html>

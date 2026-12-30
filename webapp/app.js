@@ -104,15 +104,27 @@ async function booking(id) {
   form(`<h1>${esc(b.event?.title)}</h1><div class="ticket">Booking ${esc(b.ref)}, ${b.qty} seat(s), ${esc(b.status.toLowerCase())}<div class="stub">Total ${money(b.total, b.currency)}<br>Paid ${money(b.paidTotal, b.currency)}<br>Left ${money(b.outstanding, b.currency)}</div></div>${b.outstanding > 0 ? `${field('amount', 'Pay from your wallet', 'number', `required min="1" step="any" value="${Number(first)}"`)}${field('pin', 'Transaction PIN (if you have one)', 'password', 'inputmode="numeric"')}<button>Pay</button> <a href="#/wallet">Add money</a> <a href="#/pin">Set a PIN</a>` : ''}<p>${b.event?.isInternational && ['RESERVED', 'PAID'].includes(b.status) ? `<a class="btn" href="#/travellers/${esc(b.id)}">Passport details and documents</a> ` : ''}${b.canTransfer ? `<a class="btn" href="#/transfer/${esc(b.id)}">Transfer my seat</a> ` : ''}${b.canCancel ? `<a class="btn" href="#/cancel/${esc(b.id)}">Cancel booking</a>` : ''}</p>${appBanner()}<p><a href="#/help/TRAVEL_BOOKING/${esc(b.id)}/${esc(b.ref)}">Get help with this booking</a>.</p>`,
     async (f) => { await api(`/travel/bookings/${id}/pay`, { amount: Number(f.amount), idempotencyKey: key }, f.pin ? { 'x-txn-pin': f.pin } : {}); await booking(id); });
 }
+function walletHistory(h, currency) {
+  const list = h?.transactions || [];
+  const isIn = (t) => t.type === 'CREDIT' || t.type === 'REFUND';
+  const total = (inward) => list.filter((t) => t.status === 'COMPLETED' && isIn(t) === inward).reduce((s, t) => s + Math.abs(Number(t.amount)), 0);
+  const row = (t) => `<div class="ticket tx"><div>${esc(t.description)}<small>${new Date(t.createdAt).toLocaleDateString()}${t.status === 'COMPLETED' ? '' : `, ${esc(String(t.status).toLowerCase())}`}</small></div><b class="${isIn(t) ? 'in-money' : ''}">${isIn(t) ? '+' : '−'} ${money(Math.abs(Number(t.amount)), currency)}</b></div>`;
+  const body = !h ? '<p>Your history could not load. Refresh to try again.</p>' : list.length
+    ? `<div class="sum"><div class="ticket">Money in<b class="in-money">${money(total(true), currency)}</b></div><div class="ticket">Money out<b>${money(total(false), currency)}</b></div></div><h3>Recent transactions</h3>${list.map(row).join('')}`
+    : '<h3>Recent transactions</h3><div class="ticket">No transactions yet. Money you add and spend will show here.</div>';
+  $('#view').insertAdjacentHTML('beforeend', body);
+}
 async function wallet() {
-  const d = await api('/wallet'); const w = d.wallet || d; const ref = localStorage.getItem('rs_topup');
-  form(`<h1>Wallet</h1><div class="ticket balance">Wallet balance<b>${money(w.balance, w.currency)}</b></div>${field('amount', 'Amount to add', 'number', 'required min="100"')}<button>Add money</button>${ref ? ' <button type="button" id="check">I have paid, check it</button>' : ''}<p id="pay"></p>`, async (f) => {
+  const [d, h] = await Promise.all([api('/wallet'), api('/wallet/transactions?limit=20').catch(() => null)]); const w = d.wallet || d; const ref = localStorage.getItem('rs_topup');
+  form(`<h1>Wallet</h1><div class="ticket balance">Wallet balance<b>${money(w.balance, w.currency)}</b></div>${field('amount', 'Amount to add', 'number', 'required min="100"')}${(w.currency || 'NGN') === 'NGN' ? `<div class="chips">${[1000, 5000, 10000, 20000].map((n) => `<button type="button" data-add="${n}">${money(n)}</button>`).join('')}</div>` : ''}<button>Add money</button>${ref ? ' <button type="button" id="check">I have paid, check it</button>' : ''}<p id="pay"></p>`, async (f) => {
     const t = await api('/wallet/topup/start', { amount: Number(f.amount) });
     if (!/^https:\/\//.test(t.checkoutUrl)) throw new Error('Could not open the payment page.');
     localStorage.setItem('rs_topup', t.reference);
     await wallet();
     $('#pay').innerHTML = `<a class="btn" target="_blank" rel="noopener" href="${esc(t.checkoutUrl)}">Open secure payment page</a>`;
   });
+  document.querySelectorAll('[data-add]').forEach((b) => { b.onclick = () => { $('#view [name="amount"]').value = b.dataset.add; }; });
+  walletHistory(h, w.currency);
   if (ref) $('#check').onclick = () => run(async () => { const r = await api('/wallet/topup/confirm', { reference: ref }); if (r.status === 'COMPLETED' || r.status === 'FAILED') { localStorage.removeItem('rs_topup'); await wallet(); } say(r.status === 'COMPLETED' ? '' : r.message || 'Not confirmed yet. Try again shortly.'); });
 }
 
@@ -253,12 +265,17 @@ function renderNav(page) {
     ? link('', 'Home') + link('travel', 'Travel') + link('ride', 'Rides') + link('mine', 'My bookings') + link('wallet', 'Wallet') + link('help', 'Help') + link('out', 'Sign out')
     : `<a href="#/"${page !== 'join' ? ' class="on"' : ''}>Sign in</a><a class="cta" href="#/join">Create account</a>`;
 }
+function openMenu(open) { $('#nav').classList.toggle('open', open); $('#menu').setAttribute('aria-expanded', String(open)); }
+$('#menu').onclick = () => openMenu($('#menu').getAttribute('aria-expanded') !== 'true');
+$('#nav').addEventListener('click', (e) => { if (e.target.closest('a')) openMenu(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') openMenu(false); });
 function route() {
+  openMenu(false);
   const [, page = '', id, id3, id4] = location.hash.split('/'); say('');
   if (page === 'out') { token = null; localStorage.clear(); location.hash = '#/'; return; }
   renderNav(page);
   if (!token) return page === 'join' ? join() : login();
-  show('<p>Loading…</p>');
+  show('<div class="loader" role="status" aria-label="Loading"><img src="assets/icon-192.png" alt=""></div>');
   const id2 = encodeURIComponent(id || '');
   const go = { travel: trips, trip: () => trip(id2), booking: () => booking(id2), mine, wallet, ride, ridetrip: () => rideTrip(id2), ridebooking: () => rideBooking(id2), travellers: () => travellers(id2), cancel: () => cancelBooking(id2), transfer: async () => transfer(id2), pin, help: async () => help(id ? decodeURIComponent(id) : '', id3 ? decodeURIComponent(id3) : '', id4 ? decodeURIComponent(id4) : '') }[page] || home;
   go().catch((e) => {
