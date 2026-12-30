@@ -314,6 +314,8 @@ exports.deleteAccount = async (req, res) => {
   const isPasswordValid = await bcrypt.compare(password, user.password);
   if (!isPasswordValid) throw new AppError('Incorrect password', 400);
 
+  await require('../services/savings.service').assertNothingSaved(prisma, user.id);
+
   // Guard: don't delete accounts holding funds — ask them to withdraw first.
   if (user.wallet && Number(user.wallet.balance) > 0) {
     throw new AppError(

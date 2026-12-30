@@ -480,6 +480,8 @@ exports.deleteUser = async (req, res) => {
   if (['ADMIN', 'SUPPORT', 'MODERATOR'].includes(user.role) && !staffInsideMarkets(req.user, user))
     throw new AppError('You can only delete staff accounts that belong to your own countries.', 403);
 
+  await require('../services/savings.service').assertNothingSaved(prisma, id);
+
   // Capture original PII before anonymizing — the email service needs it,
   // and it won't exist on the row anymore after this update.
   const originalEmail = user.email;

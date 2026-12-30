@@ -112,6 +112,18 @@ body.in nav a{padding:13px 14px;font-size:16px;border-radius:12px}}
 .tx{display:flex;justify-content:space-between;gap:12px;align-items:center;max-width:680px}
 .tx small{display:block;color:var(--mute)}.tx b{white-space:nowrap}
 .in-money{color:#0a7d45}
+.wide,.sum,.tx{max-width:680px}
+.balance #hide{background:rgba(255,255,255,.16);margin:8px 0 0;padding:8px 14px}
+button.tx{width:100%;text-align:left;font:inherit;background:var(--card);color:var(--ink);cursor:pointer}
+button.tx:hover{background:var(--card);border-color:var(--brand)}
+.week{display:flex;gap:8px;align-items:flex-end;margin-top:12px}.week div{flex:1;text-align:center}
+.week i{display:block;border-radius:6px 6px 2px 2px;background:linear-gradient(#02bdfe,#0070d6)}
+#kind [aria-pressed=true]{background:var(--brand);color:#fff}
+#st .sum{gap:10px}#st input{min-width:0;width:100%}
+.print-logo{height:40px}
+@media print{header,footer,.noprint{display:none!important}body.in{padding:0}.ticket{box-shadow:none;break-inside:avoid}}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.meter{height:12px;border-radius:9px;background:var(--line);overflow:hidden}.meter i{display:block;height:100%;background:linear-gradient(90deg,#0070d6,#02bdfe)}
 </style></head><body>
 <header><div class="bar"><a class="logo" href="#/"><img src="assets/logo-white.webp" alt="Runserv" width="100" height="34"></a><button type="button" id="menu" aria-label="Menu" aria-expanded="false" aria-controls="nav"><i></i><i></i><i></i></button><nav id="nav"></nav></div></header>
 <main><p id="msg" role="alert" hidden></p><div id="view"></div></main>

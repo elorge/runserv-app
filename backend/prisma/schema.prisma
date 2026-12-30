@@ -3635,3 +3635,17 @@ model TravelVacationRequest {
   @@index([userId, status])
   @@index([status, createdAt])
 }
+
+model SavingsPot {
+  id        String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  userId    String
+  name      String
+  target    Decimal  @db.Decimal(14, 2)
+  saved     Decimal  @default(0) @db.Decimal(14, 2)
+  currency  String
+  status    String   @default("ACTIVE")
+  unlockAt  DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId, status])
+}

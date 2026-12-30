@@ -210,6 +210,18 @@ router.post(
 // ADMIN — Wallet stats dashboard
 // ─────────────────────────────────────────────────────────────────────────────
 
+const savings = require('../services/savings.service');
+router.get('/admin/savings', authorize('SUPER_ADMIN'), async (req, res, next) => {
+  try { res.json({ success: true, data: await savings.overview(require('../lib/prisma')) }); } catch (e) { next(e); }
+});
+router.post('/admin/savings/:id/release', authorize('SUPER_ADMIN'), async (req, res, next) => {
+  try {
+    const r = await savings.adminRelease(require('../lib/prisma'), req.params.id, req.body?.reason);
+    await require('../utils/auditLog').logActivity({ userId: req.user.id, action: 'savings_early_release', entityType: 'SavingsPot', entityId: req.params.id, details: r, req });
+    res.json({ success: true, data: r });
+  } catch (e) { next(e); }
+});
+
 router.get(
   '/admin/stats',
   authorize('ADMIN', 'SUPER_ADMIN'),
@@ -325,5 +337,7 @@ router.put(
   ],
   walletController.adminRejectTopUp
 );
+
+router.use('/savings', require('./savings.routes'));
 
 module.exports = router;

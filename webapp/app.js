@@ -22,7 +22,7 @@ const run = async (fn) => { if (busy) return; busy = true; say(''); try { await 
 const form = (html, submit) => { show(`<form>${html}</form>`); $('#view form').onsubmit = (e) => { e.preventDefault(); run(() => submit(Object.fromEntries(new FormData(e.target)))); }; };
 const field = (name, label, type = 'text', extra = 'required') => `<label>${label}<input name="${name}" type="${type}" ${extra}></label>`;
 
-function signedIn(d) { token = d.token; localStorage.setItem('rs_token', token); location.hash = '#/'; route(); }
+function signedIn(d) { token = d.token; localStorage.setItem('rs_token', token); location.hash = sessionStorage.getItem('rs_next') || '#/'; sessionStorage.removeItem('rs_next'); route(); }
 function afterAuth(d) {
   if (!d.requiresOtp) return signedIn(d);
   form(`<h1>Enter your code</h1><p>Sent to ${esc(d.maskedContact || 'you')}.</p>${field('code', '6-digit code', 'text', 'required inputmode="numeric" maxlength="6"')}<button>Confirm</button>`,
@@ -104,19 +104,155 @@ async function booking(id) {
   form(`<h1>${esc(b.event?.title)}</h1><div class="ticket">Booking ${esc(b.ref)}, ${b.qty} seat(s), ${esc(b.status.toLowerCase())}<div class="stub">Total ${money(b.total, b.currency)}<br>Paid ${money(b.paidTotal, b.currency)}<br>Left ${money(b.outstanding, b.currency)}</div></div>${b.outstanding > 0 ? `${field('amount', 'Pay from your wallet', 'number', `required min="1" step="any" value="${Number(first)}"`)}${field('pin', 'Transaction PIN (if you have one)', 'password', 'inputmode="numeric"')}<button>Pay</button> <a href="#/wallet">Add money</a> <a href="#/pin">Set a PIN</a>` : ''}<p>${b.event?.isInternational && ['RESERVED', 'PAID'].includes(b.status) ? `<a class="btn" href="#/travellers/${esc(b.id)}">Passport details and documents</a> ` : ''}${b.canTransfer ? `<a class="btn" href="#/transfer/${esc(b.id)}">Transfer my seat</a> ` : ''}${b.canCancel ? `<a class="btn" href="#/cancel/${esc(b.id)}">Cancel booking</a>` : ''}</p>${appBanner()}<p><a href="#/help/TRAVEL_BOOKING/${esc(b.id)}/${esc(b.ref)}">Get help with this booking</a>.</p>`,
     async (f) => { await api(`/travel/bookings/${id}/pay`, { amount: Number(f.amount), idempotencyKey: key }, f.pin ? { 'x-txn-pin': f.pin } : {}); await booking(id); });
 }
-function walletHistory(h, currency) {
-  const list = h?.transactions || [];
-  const isIn = (t) => t.type === 'CREDIT' || t.type === 'REFUND';
-  const total = (inward) => list.filter((t) => t.status === 'COMPLETED' && isIn(t) === inward).reduce((s, t) => s + Math.abs(Number(t.amount)), 0);
-  const row = (t) => `<div class="ticket tx"><div>${esc(t.description)}<small>${new Date(t.createdAt).toLocaleDateString()}${t.status === 'COMPLETED' ? '' : `, ${esc(String(t.status).toLowerCase())}`}</small></div><b class="${isIn(t) ? 'in-money' : ''}">${isIn(t) ? '+' : '−'} ${money(Math.abs(Number(t.amount)), currency)}</b></div>`;
-  const body = !h ? '<p>Your history could not load. Refresh to try again.</p>' : list.length
-    ? `<div class="sum"><div class="ticket">Money in<b class="in-money">${money(total(true), currency)}</b></div><div class="ticket">Money out<b>${money(total(false), currency)}</b></div></div><h3>Recent transactions</h3>${list.map(row).join('')}`
-    : '<h3>Recent transactions</h3><div class="ticket">No transactions yet. Money you add and spend will show here.</div>';
-  $('#view').insertAdjacentHTML('beforeend', body);
+const isIn = (t) => t.type === 'CREDIT' || t.type === 'REFUND';
+const amt = (t) => Math.abs(Number(t.amount));
+const signed = (t, c) => `${isIn(t) ? '+' : '−'} ${money(amt(t), c)}`;
+const txRow = (t, c, i) => `<button type="button" class="ticket tx" data-i="${i}"><span>${esc(t.description)}<small>${new Date(t.createdAt).toLocaleString()}${t.status === 'COMPLETED' ? '' : `, ${esc(String(t.status).toLowerCase())}`}</small></span><b class="${isIn(t) ? 'in-money' : ''}">${signed(t, c)}</b></button>`;
+
+async function walletExtras(w, publicId) {
+  const c = w.currency;
+  const start = new Date(); start.setDate(1); start.setHours(0, 0, 0, 0);
+  const sum = await api(`/wallet/summary?monthStart=${encodeURIComponent(start.toISOString())}`).catch(() => null);
+  if (!$('.balance')) return;
+  const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
+  const spent = days.map((d) => (sum?.week || []).filter((x) => new Date(x.createdAt).toDateString() === d.toDateString()).reduce((s, x) => s + Math.abs(x.amount), 0));
+  const top = Math.max(...spent, 1);
+  const today = new Date().toLocaleDateString('en-CA');
+  $('#view').insertAdjacentHTML('beforeend', `${publicId ? `<div class="ticket tx"><span>Your Runserv ID<small>${esc(publicId)}</small></span><button type="button" id="copy">Copy</button></div>` : ''}
+${sum ? `<div class="sum"><div class="ticket">In this month<b class="in-money">${money(sum.month.in, c)}</b></div><div class="ticket">Out this month<b>${money(sum.month.out, c)}</b></div></div>
+<div class="ticket wide">Spent in the last 7 days<div class="week">${days.map((d, i) => `<div title="${money(spent[i], c)}"><i style="height:${Math.round((spent[i] / top) * 70) + 3}px"></i><small>${d.toLocaleDateString(undefined, { weekday: 'short' })}</small></div>`).join('')}</div></div>` : ''}
+<div class="ticket wide"><h3>Account statement</h3><form id="st"><div class="sum"><label>From<input type="date" name="from" required value="${today.slice(0, 8)}01"></label><label>To<input type="date" name="to" required value="${today}"></label></div><label>Email<input type="email" name="email" placeholder="you@example.com"></label><div class="chips"><button name="act" value="view">View or print</button><button name="act" value="csv">Download spreadsheet</button><button name="act" value="mail">Email it to me</button></div><p id="stmsg" role="status"></p></form></div>
+<h3>History</h3><div class="chips" id="kind">${['All', 'Money in', 'Money out'].map((l, i) => `<button type="button" data-k="${i}" aria-pressed="${!i}">${l}</button>`).join('')}</div><label class="wide">Search<input id="find" type="search"></label><div id="list"></div><button type="button" id="more">Show more</button>`);
+
+  let list = []; let page = 0; let pages = 1; let kind = 0;
+  const draw = () => {
+    const q = $('#find').value.toLowerCase();
+    $('#list').innerHTML = list.map((t, i) => (!kind || (kind === 1) === isIn(t)) && `${t.description} ${t.reference || ''}`.toLowerCase().includes(q) ? txRow(t, c, i) : '').join('') || '<p>No transactions to show.</p>';
+    $('#more').hidden = page >= pages;
+  };
+  const load = () => run(async () => { const h = await api(`/wallet/transactions?limit=20&page=${page + 1}`); if (!$('#list')) return; page += 1; pages = h.pagination.pages; list = list.concat(h.transactions); draw(); });
+  $('#more').onclick = load; $('#find').oninput = draw; load();
+  $('#kind').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; kind = Number(b.dataset.k); document.querySelectorAll('#kind button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); draw(); };
+  $('#list').onclick = (e) => { const b = e.target.closest('[data-i]'); if (b) receipt(list[b.dataset.i], c); };
+  if (publicId) $('#copy').onclick = () => navigator.clipboard.writeText(publicId).then(() => { $('#copy').textContent = 'Copied'; }).catch(() => {});
+  $('#st').onsubmit = (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target)); const act = e.submitter?.value || 'view';
+    const note = (m) => { $('#stmsg').textContent = m; };
+    const from = new Date(`${f.from}T00:00:00`); const to = new Date(`${f.to}T23:59:59.999`);
+    if (from > to) return note('The "From" date is after the "To" date.');
+    if (act === 'mail' && !f.email) return note('Type the email address to send it to.');
+    run(async () => {
+      note('Preparing your statement…');
+      if (act === 'mail') { await api('/wallet/transactions/email', { email: f.email, from: from.toISOString(), to: to.toISOString(), type: 'ALL' }); return note(`Statement sent to ${f.email}.`); }
+      let all = []; let p = 1; let last = 1; let older = false;
+      do { const h = await api(`/wallet/transactions?limit=100&page=${p}`); all = all.concat(h.transactions); last = h.pagination.pages; older = h.transactions.some((t) => new Date(t.createdAt) < from); p += 1; } while (p <= last && !older && p <= 20);
+      if (p <= last && !older) return note('That period is too long. Choose a later "From" date.');
+      const rows = all.filter((t) => new Date(t.createdAt) >= from && new Date(t.createdAt) <= to);
+      if (!rows.length) return note('No transactions in those dates.');
+      if (act === 'csv') {
+        const cell = (v) => `"${String(v ?? '').replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"`;
+        const csv = [['Date', 'Description', 'Reference', 'Status', 'Currency', 'Money in', 'Money out'], ...rows.map((t) => [new Date(t.createdAt).toLocaleString(), t.description, t.reference, t.status, c, isIn(t) ? amt(t) : '', isIn(t) ? '' : amt(t)])].map((r) => r.map(cell).join(',')).join('\r\n');
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([`\ufeff${csv}`], { type: 'text/csv' })); a.download = `runserv-statement-${f.from}-to-${f.to}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        return note('Spreadsheet downloaded.');
+      }
+      const total = (inward) => money(rows.filter((t) => t.status === 'COMPLETED' && isIn(t) === inward).reduce((s, t) => s + amt(t), 0), c);
+      sheet(`<h1>Account statement</h1><p>${from.toLocaleDateString()} to ${to.toLocaleDateString()}<br>Money in: <b>${total(true)}</b><br>Money out: <b>${total(false)}</b></p>${rows.map((t, i) => txRow(t, c, i)).join('')}`);
+    });
+  };
 }
+// A printable page: statement or receipt.
+function sheet(html) {
+  show(`<img class="print-logo" src="assets/logo.webp" alt="Runserv">${html}<p class="noprint"><button type="button" id="print">Print or save as PDF</button> <button type="button" id="back">Back to wallet</button></p>`);
+  window.scrollTo(0, 0);
+  $('#print').onclick = () => window.print();
+  $('#back').onclick = () => run(wallet);
+}
+function receipt(t, c) {
+  const line = (k, v) => `<p><small>${k}</small><br><b>${esc(v)}</b></p>`;
+  sheet(`<h1>Receipt</h1><div class="ticket wide">${line('Amount', `${isIn(t) ? 'Received' : 'Paid'} ${c} ${amt(t).toLocaleString()}`)}${line('For', t.description)}${line('Date', new Date(t.createdAt).toLocaleString())}${line('Status', String(t.status).toLowerCase())}${line('Reference', t.reference || t.id)}</div>`);
+}
+// Money out of the wallet. Every payment is reviewed first, then confirmed with the transaction PIN.
+const pinField = () => field('pin', 'Your 4-digit transaction PIN', 'password', 'required inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off"');
+const backWallet = '<p><a href="#/wallet">Back to wallet</a></p>';
+function done(title, text) { show(`<h1>${title}</h1><div class="ticket wide">${text}</div><p><a class="btn" href="#/wallet">Back to wallet</a></p>`); }
+
+function review(title, lines, call, success) {
+  form(`<h1>${title}</h1><div class="ticket">${lines.map(([k, v]) => `<p><small>${k}</small><br><b>${esc(v)}</b></p>`).join('')}</div>${pinField()}<button>Confirm</button>${backWallet}`, async (f) => {
+    try { success(await call({ 'x-txn-pin': f.pin })); } catch (e) {
+      if (e.code === 'TXN_PIN_NOT_SET') { location.hash = '#/pin'; return; }
+      // No answer from the server: the payment may still have gone through.
+      if (e instanceof TypeError) throw new Error('We could not confirm this. Check your wallet history before trying again.');
+      throw e;
+    }
+  });
+}
+
+// Locked savings pots. The server holds the money and enforces the lock.
+async function savingsCard(w) {
+  const { pots, enabled } = await api('/wallet/savings');
+  if ((!enabled && !pots.length) || !$('#view > form')) return;
+  $('#goal')?.remove();
+  $('#view > form').insertAdjacentHTML('afterend', `<div class="ticket wide" id="goal"><h3>Locked savings</h3>${pots.map((p) => `<div data-pot="${esc(p.id)}"><p><b>${esc(p.name)}</b><br>${money(p.saved, p.currency)} of ${money(p.target, p.currency)}<br><small>${p.unlocked ? 'Unlocked' : `Locked until ${new Date(p.unlockAt).toLocaleDateString()} or the target is reached`}</small></p><div class="meter"><i style="width:${Math.min(Math.round((p.saved / p.target) * 100), 100)}%"></i></div><p class="chips">${enabled ? '<button type="button" data-do="add">Add money</button>' : ''}${p.unlocked || !Number(p.saved) ? '<button type="button" data-do="release">Move to wallet and close</button>' : ''}</p></div>`).join('')}${enabled ? `<form><b>New pot</b>${field('name', 'What are you saving for?', 'text', 'required maxlength="40"')}${field('target', 'Target amount', 'number', 'required min="100"')}${field('unlockAt', 'Locked until (up to 12 months)', 'date')}<p><small>Money you add cannot be taken out until that date or until you reach the target. No interest is paid.</small></p><button>Create pot</button></form>` : ''}</div>`);
+  const box = $('#goal');
+  const f = box.querySelector('form');
+  if (f) f.onsubmit = (e) => { e.preventDefault(); const v = Object.fromEntries(new FormData(f)); run(async () => { await api('/wallet/savings', { ...v, unlockAt: new Date(`${v.unlockAt}T23:59:59`).toISOString() }); await wallet(); }); };
+  box.onclick = (e) => {
+    const b = e.target.closest('[data-do]'); if (!b) return;
+    const pot = pots.find((p) => p.id === b.closest('[data-pot]').dataset.pot);
+    const adding = b.dataset.do === 'add';
+    const key = crypto.randomUUID();
+    form(`<h1>${adding ? 'Add to' : 'Close'} ${esc(pot.name)}</h1>${adding ? field('amount', 'Amount', 'number', 'required min="50" step="0.01"') : `<p>${money(pot.saved, pot.currency)} goes back to your wallet.</p>`}${pinField()}<button>Confirm</button>${backWallet}<p><a href="#/pin">Set or change PIN</a></p>`, async (v) => {
+      await api(`/wallet/savings/${pot.id}/${b.dataset.do}`, adding ? { amount: Number(v.amount), key } : {}, { 'x-txn-pin': v.pin });
+      await wallet();
+    });
+  };
+}
+
+// Split a cost: each friend gets a link that opens Send money, already filled in. They still check it and enter their PIN.
+async function split() {
+  form(`<h1>Split a cost</h1>${field('what', 'What is it for?', 'text', 'required maxlength="60"')}${field('total', 'Total amount', 'number', 'required min="100"')}${field('people', 'How many people, including you?', 'number', 'required min="2" max="50"')}${field('phone', 'Your Runserv phone number', 'tel')}<button>Make the link</button>${backWallet}`, async (f) => {
+    const share = Math.ceil(Number(f.total) / Number(f.people));
+    if (share < 50) throw new Error('Each share must be at least 50.');
+    const link = `${location.origin}${location.pathname}#/send/${encodeURIComponent(f.phone.trim())}/${share}/${encodeURIComponent(f.what).replace(/'/g, '%27')}`;
+    const text = `Your share for ${f.what} is ${share}. Pay me on Runserv: ${link}`;
+    done('Share this link', `<p>Each person pays <b>${Number(share).toLocaleString()}</b>.</p><p style="word-break:break-all">${esc(link)}</p><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(text)}">Share on WhatsApp</a><p><small>Money they send shows in your wallet history.</small></p>`);
+  });
+}
+
+async function send(phone, amount, note) {
+  const w = (await api('/wallet')).wallet;
+  form(`<h1>Send money</h1><p>Balance: ${money(w.balance, w.currency)}</p>${field('phone', 'Their phone number', 'tel')}${field('amount', 'Amount', 'number', 'required min="50" step="0.01"')}${field('note', 'Note (optional)', 'text', 'maxlength="200"')}<button>Continue</button>${backWallet}`, async (f) => {
+    const amount = Number(f.amount);
+    const [{ user }, q] = await Promise.all([api(`/wallet/lookup-user?phone=${encodeURIComponent(f.phone)}`), api(`/wallet/transfer/fee?amount=${amount}`)]);
+    review('Check and send', [['To', `${user.firstName} ${user.lastName}`], ['Phone', user.phone], ['Amount', money(amount, q.currency)], ['Fee', money(q.fee, q.currency)], ['Total from your wallet', money(q.total, q.currency)]],
+      (headers) => api('/wallet/transfer', { recipientPhone: user.phone, amount, note: f.note || undefined }, headers),
+      (r) => done('Money sent', `<b>${money(r.amount, q.currency)}</b> to ${esc(r.recipientName)}<br><small>Reference ${esc(r.reference)}</small>`));
+  });
+  if (phone) {
+    const el = (n) => $(`#view [name="${n}"]`);
+    el('phone').value = decodeURIComponent(phone); el('amount').value = Number(amount) || ''; el('note').value = decodeURIComponent(note || '').slice(0, 200);
+  }
+}
+
+async function withdraw() {
+  const w = (await api('/wallet')).wallet;
+  if ((w.currency || 'NGN') !== 'NGN') return done('Withdraw', 'Withdrawals for your country are in the Runserv app for now.');
+  const { banks } = await api('/payments/banks?rail=BANK');
+  form(`<h1>Withdraw to bank</h1><p>Balance: ${money(w.balance, w.currency)}</p><label>Bank<select name="bankCode" required><option value="">Choose your bank</option>${banks.map((b) => `<option value="${esc(b.code)}">${esc(b.name)}</option>`).join('')}</select></label>${field('accountNumber', 'Account number', 'text', 'required inputmode="numeric" pattern="[0-9]{10}" maxlength="10"')}${field('amount', 'Amount', 'number', 'required min="1" step="0.01"')}<button>Continue</button>${backWallet}`, async (f) => {
+    const amount = Number(f.amount);
+    if (amount > Number(w.balance)) throw new Error('That is more than your wallet balance.');
+    const { accountName } = await api(`/wallet/verify-account?accountNumber=${encodeURIComponent(f.accountNumber)}&bankCode=${encodeURIComponent(f.bankCode)}&rail=BANK`);
+    const bank = banks.find((b) => String(b.code) === f.bankCode)?.name;
+    review('Check and withdraw', [['Account name', accountName], ['Bank', bank], ['Account number', f.accountNumber], ['Amount', money(amount, w.currency)], ['Fees', 'Any payout fee is taken according to your Runserv rates']],
+      (headers) => api('/wallet/withdraw', { rail: 'BANK', amount, accountNumber: f.accountNumber, bankCode: f.bankCode, accountName }, headers),
+      (r) => done('Withdrawal requested', `<b>${money(r.amount, w.currency)}</b> to ${esc(accountName)}${r.fee ? `<br>Fee: ${money(r.fee, w.currency)}. You receive ${money(r.net, w.currency)}.` : ''}<br>It is processed within 1 to 2 business days.<br><small>Reference ${esc(r.reference)}</small>`));
+  });
+}
+
 async function wallet() {
-  const [d, h] = await Promise.all([api('/wallet'), api('/wallet/transactions?limit=20').catch(() => null)]); const w = d.wallet || d; const ref = localStorage.getItem('rs_topup');
-  form(`<h1>Wallet</h1><div class="ticket balance">Wallet balance<b>${money(w.balance, w.currency)}</b></div>${field('amount', 'Amount to add', 'number', 'required min="100"')}${(w.currency || 'NGN') === 'NGN' ? `<div class="chips">${[1000, 5000, 10000, 20000].map((n) => `<button type="button" data-add="${n}">${money(n)}</button>`).join('')}</div>` : ''}<button>Add money</button>${ref ? ' <button type="button" id="check">I have paid, check it</button>' : ''}<p id="pay"></p>`, async (f) => {
+  const d = await api('/wallet'); const w = d.wallet || d; const ref = localStorage.getItem('rs_topup');
+  form(`<h1>Wallet</h1><div class="ticket balance">Wallet balance<b id="bal">${localStorage.getItem('rs_hide') ? '••••••' : money(w.balance, w.currency)}</b><button type="button" id="hide">${localStorage.getItem('rs_hide') ? 'Show' : 'Hide'} balance</button><p class="acts"><a class="btn" href="#/send">Send money</a> <a class="btn" href="#/withdraw">Withdraw</a> <a class="btn" href="#/split">Split a cost</a> <a class="btn" href="#/pin">Set or change PIN</a></p></div>${field('amount', 'Amount to add', 'number', 'required min="100"')}${(w.currency || 'NGN') === 'NGN' ? `<div class="chips">${[1000, 5000, 10000, 20000].map((n) => `<button type="button" data-add="${n}">${money(n)}</button>`).join('')}</div>` : ''}<button>Add money</button>${ref ? ' <button type="button" id="check">I have paid, check it</button>' : ''}<p id="pay"></p>`, async (f) => {
     const t = await api('/wallet/topup/start', { amount: Number(f.amount) });
     if (!/^https:\/\//.test(t.checkoutUrl)) throw new Error('Could not open the payment page.');
     localStorage.setItem('rs_topup', t.reference);
@@ -124,7 +260,9 @@ async function wallet() {
     $('#pay').innerHTML = `<a class="btn" target="_blank" rel="noopener" href="${esc(t.checkoutUrl)}">Open secure payment page</a>`;
   });
   document.querySelectorAll('[data-add]').forEach((b) => { b.onclick = () => { $('#view [name="amount"]').value = b.dataset.add; }; });
-  walletHistory(h, w.currency);
+  $('#hide').onclick = () => { const hide = !localStorage.getItem('rs_hide'); if (hide) localStorage.setItem('rs_hide', '1'); else localStorage.removeItem('rs_hide'); $('#bal').textContent = hide ? '••••••' : money(w.balance, w.currency); $('#hide').textContent = `${hide ? 'Show' : 'Hide'} balance`; };
+  savingsCard(w).catch((e) => say(e.message));
+  walletExtras(w, d.publicId).catch((e) => say(e.message));
   if (ref) $('#check').onclick = () => run(async () => { const r = await api('/wallet/topup/confirm', { reference: ref }); if (r.status === 'COMPLETED' || r.status === 'FAILED') { localStorage.removeItem('rs_topup'); await wallet(); } say(r.status === 'COMPLETED' ? '' : r.message || 'Not confirmed yet. Try again shortly.'); });
 }
 
@@ -258,7 +396,7 @@ function help(refType, refId, refLabel) {
 
 const ICONS = { '': 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', travel: 'M3 13l18-9-6 17-3-7z', ride: 'M5 17v2m14-2v2M4 17v-5l2-6h12l2 6v5zM4 12h16', mine: 'M5 5h14v15H5zM8 3v4m8-4v4M5 10h14', wallet: 'M4 7h16v12H4zM4 7l11-3v3m1 6h4', help: 'M12 21a9 9 0 100-18 9 9 0 000 18zm-2.500-11.500a2.500 2.500 0 113.500 2.300c-.700.400-1 .900-1 1.700m0 3h.010', out: 'M10 4H5v16h5m4-12l4 4-4 4m4-4H9' };
 function renderNav(page) {
-  const at = ['trip', 'booking', 'travellers', 'cancel', 'transfer'].includes(page) ? 'travel' : ['ridetrip', 'ridebooking'].includes(page) ? 'ride' : page;
+  const at = ['trip', 'booking', 'travellers', 'cancel', 'transfer'].includes(page) ? 'travel' : ['send', 'withdraw', 'split', 'pin'].includes(page) ? 'wallet' : ['ridetrip', 'ridebooking'].includes(page) ? 'ride' : page;
   const link = (p, label) => `<a href="#/${p}"${at === p ? ' class="on" aria-current="page"' : p === 'out' ? ' class="out"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[p]}"/></svg>${label}</a>`;
   document.body.className = token ? 'in' : 'guest';
   $('#nav').innerHTML = token
@@ -272,12 +410,13 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') openMenu(f
 function route() {
   openMenu(false);
   const [, page = '', id, id3, id4] = location.hash.split('/'); say('');
-  if (page === 'out') { token = null; localStorage.clear(); location.hash = '#/'; return; }
+  if (page === 'out') { token = null; const goals = Object.entries(localStorage).filter(([k]) => k.startsWith('rs_goal_')); localStorage.clear(); goals.forEach(([k, v]) => localStorage.setItem(k, v)); location.hash = '#/'; return; }
   renderNav(page);
+  if (!token && page === 'send' && id) sessionStorage.setItem('rs_next', location.hash);
   if (!token) return page === 'join' ? join() : login();
   show('<div class="loader" role="status" aria-label="Loading"><img src="assets/icon-192.png" alt=""></div>');
   const id2 = encodeURIComponent(id || '');
-  const go = { travel: trips, trip: () => trip(id2), booking: () => booking(id2), mine, wallet, ride, ridetrip: () => rideTrip(id2), ridebooking: () => rideBooking(id2), travellers: () => travellers(id2), cancel: () => cancelBooking(id2), transfer: async () => transfer(id2), pin, help: async () => help(id ? decodeURIComponent(id) : '', id3 ? decodeURIComponent(id3) : '', id4 ? decodeURIComponent(id4) : '') }[page] || home;
+  const go = { travel: trips, trip: () => trip(id2), booking: () => booking(id2), mine, wallet, split, send: () => send(id, id3, id4), withdraw, ride, ridetrip: () => rideTrip(id2), ridebooking: () => rideBooking(id2), travellers: () => travellers(id2), cancel: () => cancelBooking(id2), transfer: async () => transfer(id2), pin, help: async () => help(id ? decodeURIComponent(id) : '', id3 ? decodeURIComponent(id3) : '', id4 ? decodeURIComponent(id4) : '') }[page] || home;
   go().catch((e) => {
     if (e.code === 'TRAVEL_DISABLED') { show('<div class="ticket"><h1>Travel is opening soon</h1><p>Group trips and tours are not open in your country yet. Join the waiting list on our website and we will tell you the day they open.</p><a class="btn" href="https://runserv.org/travel.html">See Travel on our website</a> <a class="btn ghost" href="#/ride">Find a ride</a></div>'); return; }
     show(''); say(e.message);

@@ -1,4 +1,5 @@
 // admin-web/src/pages/Wallets/PayoutManagement.tsx  [Mobile-responsive]
+import SavingsPots from './SavingsPots';
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   CheckCircle, XCircle, Clock, DollarSign, ArrowLeftRight,
@@ -696,6 +697,7 @@ const PayoutManagement: React.FC = () => {
 
   return (
     <div className="space-y-5 sm:space-y-6 p-3 sm:p-6">
+      <SavingsPots />
 
       {/* Page header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
