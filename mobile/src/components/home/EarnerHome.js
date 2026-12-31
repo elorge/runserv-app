@@ -2,6 +2,7 @@
 // The small building blocks of the driver and courier Home screen (one layout, two roles). Each is a plain presentational
 // component: it gets values and callbacks, and holds no business logic of its own.
 //   HomeHeader · OnlineSwitch · EarningsHero · CompactMap · RequestCard · ModeTab · StatsRow · WalletRow · QuickLinks
+import MailButton from '../MailButton';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   View, Text, Image, TouchableOpacity, StyleSheet, Animated, ActivityIndicator, Easing,
@@ -54,6 +55,7 @@ export function HomeHeader({
         </View>
         <View style={s.brandRight}>
           <LanguageToggle theme={theme} darkMode={darkMode} size={40} variant="icon" />
+          <MailButton theme={theme} />
           <TouchableOpacity
             onPress={onBell} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel={t('earnerHome.notifications')}
             style={[s.iconBtn, cardStyle(theme)]}

@@ -6,6 +6,7 @@ import { useAuthStore } from '@/store/authStore';
 import { flagOf } from '@/utils/supportLanguages';
 import { useUIStore } from '@/store/uiStore';
 import NotificationBell from '@/components/notifications/NotificationBell';
+import MailLink from '@/components/MailLink';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 
 const Header: React.FC = () => {
@@ -54,7 +55,8 @@ const Header: React.FC = () => {
         <LanguageSwitcher />
 
         {/* Notification Bell */}
-        <NotificationBell />
+        <MailLink />
+          <NotificationBell />
 
         {/* Divider */}
         <div className="w-px h-6 bg-gray-200 mx-1" />

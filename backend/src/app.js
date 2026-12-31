@@ -291,6 +291,14 @@ app.use('/api/admin/finance', require('./routes/adminFinance.routes')); // WP-01
 app.use('/api/admin/alerts',  require('./routes/adminAlerts.routes')); // WP-08 (before the generic admin router)
 app.use('/api/admin',         adminRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/mail', require('./routes/mail.routes'));
+// Unsubscribe from announcement emails. The signature stops anyone unsubscribing someone else.
+app.get('/api/mail-optout', async (req, res) => {
+  const email = String(req.query.e || '').toLowerCase();
+  if (!email || req.query.s !== require('./services/mail.service').sign(email)) return res.status(400).send('This link is not valid.');
+  await require('./lib/prisma').mailOptOut.upsert({ where: { email }, create: { email }, update: {} });
+  return res.send('You will no longer receive Runserv announcement emails.');
+});
 app.use('/api/wallet',        walletRoutes);
 app.use('/api/pin',           require('./routes/pin.routes'));
 app.use('/api/bills',         require('./routes/bills.routes')); // provider-neutral airtime / bills, paid from the wallet (opt-in: BILLS_ENABLED=true)

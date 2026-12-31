@@ -117,6 +117,7 @@ exports.register = async (req, res) => {
     },
     select: AUTH_USER_SELECT,
   });
+  if (req.body.marketingConsent === true || req.body.marketingConsent === 'true') await prisma.mailConsent.create({ data: { userId: user.id } }).catch(() => {});
   require('../utils/publicId').ensurePublicId(prisma, user.id).catch(() => {});
 
   await notificationService.notify({

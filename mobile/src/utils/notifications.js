@@ -76,6 +76,11 @@ export const routeForNotification = (data = {}) => {
       return data.deliveryId
         ? { name: home, params: { screen: driver ? 'ActiveDelivery' : 'DeliveryTracking', params: { deliveryId: data.deliveryId } } }
         : { name: home, params: { screen: 'Notifications' } };
+    case 'travel':
+      return !driver && data.eventId
+        ? { name: 'HistoryTab', params: { screen: 'TravelEvent', params: { id: data.eventId } } }
+        : { name: home, params: { screen: 'Notifications' } };
+    case 'mail':    return { name: home, params: { screen: 'Mail' } };
     case 'wallet':  return { name: driver ? 'EarningsTab' : 'WalletTab' };
     case 'account': return { name: 'ProfileTab' };
     default:        return { name: home, params: { screen: 'Notifications' } };

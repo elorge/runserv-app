@@ -413,6 +413,7 @@ export default function RegisterScreen({ navigation, route }) {
   const [loading,         setLoading]         = useState(false);
   const [agreedToTerms,   setAgreedToTerms]   = useState(false);
   const [agreedToPrivacy, setAgreedToPrivacy] = useState(false);
+  const [marketingConsent, setMarketingConsent] = useState(false);   // optional, never ticked for them
 
   // Modal
   const [modalType,    setModalType]    = useState(null); // 'terms' | 'privacy' | null
@@ -538,6 +539,7 @@ export default function RegisterScreen({ navigation, route }) {
         password,
         role:      roleId,
         countryCode,
+        marketingConsent,
       });
       if (!res.success) {
         // One person, one account: the same email/phone signs in to both Runserv apps, so point them to Sign in.
@@ -969,6 +971,10 @@ export default function RegisterScreen({ navigation, route }) {
                     label={t('register.privacyPolicy')}
                   />
                 </View>
+
+                <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: marketingConsent }} onPress={() => setMarketingConsent(v => !v)} style={{ paddingVertical: 8 }}>
+                  <Text style={{ color: '#8A99AD', fontSize: 13 }}>{marketingConsent ? '☑' : '☐'}  Send me trip offers and news by email (optional)</Text>
+                </TouchableOpacity>
 
                 {/* Submit */}
                 <TouchableOpacity

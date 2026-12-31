@@ -1,6 +1,7 @@
 // Travel partner portal: the events Runserv wants this partner to approve. Open one, read it, approve or reject with a reason.
 import PartnerEventForm from './PartnerEventForm';
 import { useSearchParams } from 'react-router-dom';
+import TripDemand from '@/components/TripDemand';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Card, Spinner } from '@/components/common';
 import { apiError } from '@/services/api/partnerships';
@@ -48,6 +49,7 @@ const PartnerEvents: React.FC = () => {
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Your events</h1>
+        <TripDemand url="/partner/travel/plans" />
         {canDecide && <button className="my-2 px-4 py-2 rounded-lg bg-primary-600 text-white text-sm" onClick={() => setEditing('new')}>Post an event</button>}
         {editing && <PartnerEventForm key={editing === 'new' ? 'new' : editing.id} event={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); setTab('DONE'); load(); }} />}
         <p className="text-sm text-gray-500">Runserv sends you trips and events that you are licensed to run. Read each one. Approve it if the price, dates, what is included and the travel documents are right. If something is wrong, reject it and say what to fix.</p>

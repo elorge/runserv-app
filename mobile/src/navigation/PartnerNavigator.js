@@ -1,4 +1,5 @@
 // mobile/src/navigation/PartnerNavigator.js
+import MailScreen from '../screens/Shared/MailScreen';
 import React from 'react';
 import { Platform } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -62,6 +63,7 @@ const DashboardStack = () => (
     <Stack.Screen name="LocationSharing"  component={LocationSharingScreen}  />
     <Stack.Screen name="PartnerHistory"      component={PartnerHistoryScreen}       />
     <Stack.Screen name="AppFeedback"         component={AppFeedbackScreen}          />
+    <Stack.Screen name="Mail" component={MailScreen} />
     <Stack.Screen name="Notifications"       component={NotificationsScreen}        />
     <Stack.Screen
       name="RateDelivery"
@@ -103,6 +105,7 @@ const ProfileStack = () => (
   <Stack.Navigator screenOptions={{ headerShown: false }}>
     <Stack.Screen name="ProfileHome"         component={ProfileScreen}              />
     <Stack.Screen name="EditProfile"         component={EditProfileScreen}          />
+    <Stack.Screen name="Mail" component={MailScreen} />
     <Stack.Screen name="Notifications"       component={NotificationsScreen}        />
     <Stack.Screen name="ChangePassword"      component={ChangePasswordScreen}       />
     <Stack.Screen name="FloorPrice"          component={CourierFloorPriceScreen}    />

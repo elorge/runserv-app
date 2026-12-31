@@ -59,6 +59,8 @@ const _send = async ({ to, subject, html, text }) => {
     throw new Error('Could not reach the email provider. Please try again later.');
   }
 
+  if (response.ok) require('./mail.service').copyToInbox({ to, subject, html, text });
+
   if (!response.ok) {
     let body;
     try { body = await response.json(); } catch { body = null; }

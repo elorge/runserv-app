@@ -1,4 +1,5 @@
 // admin-web/src/App.tsx
+import MailPage from './pages/Mail';
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
@@ -213,6 +214,7 @@ function App() {
           )}
 
           {/* Notifications */}
+          <Route path="/mail" element={<AnyUserRoute><MailPage /></AnyUserRoute>} />
           <Route path="/notifications" element={<AnyUserRoute><NotificationsPage /></AnyUserRoute>} />
 
           {/* Users */}

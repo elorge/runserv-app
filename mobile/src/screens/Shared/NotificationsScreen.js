@@ -22,6 +22,7 @@ const { width, height } = Dimensions.get('window');
 // Type → icon / color / navigation config
 // ─────────────────────────────────────────────────────────────────────────────
 const TYPE_CONFIG = {
+  travel_plan_match: { icon: 'airplane-outline',       color: '#0092F5', labelKey: 'notifications.type_default',      nav: 'TravelEvent'       },
   // Rides
   ride_requested:   { icon: 'car-outline',             color: '#4E8DBD', labelKey: 'notifications.type_ride_requested',   nav: 'RideTracking'      },
   ride_accepted:    { icon: 'car-sport-outline',        color: '#FFB800', labelKey: 'notifications.type_ride_accepted',    nav: 'RideTracking'      },
@@ -279,6 +280,9 @@ export default function NotificationsScreen({ navigation }) {
     const role = user?.role;
 
     switch (cfg.nav) {
+      case 'TravelEvent':
+        if (data.eventId) navigation.navigate('HistoryTab', { screen: 'TravelEvent', params: { id: data.eventId } });
+        break;
       case 'RideTracking':
         if (data.rideId) {
           if (role === 'DRIVER') navigation.navigate('ActiveRide', { rideId: data.rideId });

@@ -1,6 +1,7 @@
 // Travel > Events: staff create trips and events, send them for partner approval when needed, publish, close and finish them.
 import React, { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import TripDemand from '@/components/TripDemand';
 import { Card, Spinner } from '@/components/common';
 import { apiError } from '@/services/api/partnerships';
 import { travelAdminAPI, TravelEventRow, TravelPartnerRow, TRAVEL_CATEGORIES } from '@/services/api/travel';
@@ -63,7 +64,7 @@ const TravelEvents: React.FC = () => {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><h1 className="text-2xl font-bold text-gray-900">Travel events</h1><p className="text-sm text-gray-500">Trips, tours and events customers can book. Basic local events need no partner. International trips need a licensed partner to approve before they go live.</p></div>
+        <div><h1 className="text-2xl font-bold text-gray-900">Travel events</h1><TripDemand url="/admin/travel/plans" /><p className="text-sm text-gray-500">Trips, tours and events customers can book. Basic local events need no partner. International trips need a licensed partner to approve before they go live.</p></div>
         <button onClick={() => { setEditId(null); setForm(blank()); }} className="px-4 py-2 bg-primary-600 text-white rounded-lg text-sm">New event</button>
       </div>
       {form && (

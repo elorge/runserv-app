@@ -3649,3 +3649,60 @@ model SavingsPot {
 
   @@index([userId, status])
 }
+
+model TripPlan {
+  id          String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  userId      String
+  countryCode String
+  destination String
+  year        Int
+  quarter     Int      @default(0)
+  travellers  Int
+  groupType   String
+  budget      Decimal  @db.Decimal(14, 2)
+  currency    String
+  notes       String?
+  status      String   @default("ACTIVE")
+  createdAt   DateTime @default(now())
+
+  @@index([userId, status])
+  @@index([countryCode, year, status])
+}
+
+model MailCampaign {
+  id         String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  subject    String
+  body       String
+  audience   String
+  emailed    Boolean  @default(false)
+  recipients Int
+  sentBy     String
+  createdAt  DateTime @default(now())
+}
+
+model MailItem {
+  id         String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  userId     String
+  campaignId String?
+  subject    String
+  body       String
+  readAt     DateTime?
+  createdAt  DateTime  @default(now())
+  emailStatus String?
+  emailedAt   DateTime?
+
+  @@index([emailStatus])
+
+  @@index([userId, createdAt])
+  @@index([campaignId])
+}
+
+model MailConsent {
+  userId    String   @id
+  createdAt DateTime @default(now())
+}
+
+model MailOptOut {
+  email     String   @id
+  createdAt DateTime @default(now())
+}

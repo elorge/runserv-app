@@ -303,6 +303,9 @@ export const notificationAPI = {
 // Tag Along (car owners sell empty seats). /config always answers; everything else is live only when the server switches it on.
 // Travel and Tours (events, tours and trips). Booking and payment arrive in a later release.
 export const travelAPI = {
+  plans:      () => api.get('/travel/plans'),
+  addPlan:    (data) => api.post('/travel/plans', data),
+  removePlan: (id) => api.delete(`/travel/plans/${id}`),
   config:     () => api.get('/travel/config'),
   categories: () => api.get('/travel/categories'),
   events:     (p) => api.get('/travel/events', { params: p }),
@@ -400,6 +403,13 @@ export const pinAPI = {
 // ─────────────────────────────────────────────────────────────────────────────
 // WALLET
 // ─────────────────────────────────────────────────────────────────────────────
+export const mailAPI = {
+  list:  () => api.get('/mail'),
+  consent: (marketing) => api.post('/mail/consent', { marketing }),
+  read:  (id) => api.post(`/mail/${id}/read`),
+  reply: (id, message) => api.post(`/mail/${id}/reply`, { message }),
+};
+
 export const walletAPI = {
   savings:                ()       => api.get('/wallet/savings'),
   createPot:              (data)   => api.post('/wallet/savings', data),

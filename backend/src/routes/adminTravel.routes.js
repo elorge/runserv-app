@@ -58,4 +58,8 @@ router.get('/partners/:id', id, staff, ctl.adminPartner);
 router.patch('/partners/:id', id, staff, ctl.adminPartnerUpdate);
 router.post('/partners/:id/users', id, staff, ctl.adminPartnerAddUser);
 router.delete('/partners/:id/users/:userId', id, staff, ctl.adminPartnerRemoveUser);
+const planner = require('../services/travel/tripPlan.service');
+const planSend = (fn) => async (req, res, next) => { try { res.json({ success: true, data: await fn(req) }); } catch (e) { next(e); } };
+router.get('/plans', staff, planSend((req) => planner.demand(require('../lib/prisma'), { countries: require('../utils/marketScope').staffMarkets(req.user), personal: true })));
+
 module.exports = router;

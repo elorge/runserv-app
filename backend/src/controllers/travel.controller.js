@@ -54,7 +54,7 @@ const partnerPost = async (req, res) => { const e = await svc.partnerSave(prisma
 exports.partnerPost = partnerPost;
 exports.adminSendBack = async (req, res) => { const e = await svc.sendBack(prisma, req.params.id, req.body?.note); await audit(req, 'travel_event_send_back', e.id, { note: e.partnerNote }); await alertPartner(e, 'Your event needs changes', `"${e.title}": ${e.partnerNote}`); ok(res, { event: e }); };
 exports.adminSubmit = async (req, res) => { const e = await svc.submit(prisma, req.params.id); await audit(req, 'travel_event_submit', e.id, { status: e.status }); if (waitingOnPartner(e)) await askPartner(e); ok(res, { event: e }); };
-exports.adminPublish = async (req, res) => { const e = await svc.publish(prisma, req.params.id); await audit(req, 'travel_event_publish', e.id, { status: e.status }); await alertPartner(e, 'Your event is live', `"${e.title}" is now open for booking.`); ok(res, { event: e }); };
+exports.adminPublish = async (req, res) => { const e = await svc.publish(prisma, req.params.id); await audit(req, 'travel_event_publish', e.id, { status: e.status }); require('../services/travel/tripPlan.service').alertPlanners(prisma, e); await alertPartner(e, 'Your event is live', `"${e.title}" is now open for booking.`); ok(res, { event: e }); };
 exports.adminUnpublish = step('unpublish', svc.unpublish);
 exports.adminClose = step('close', svc.close);
 exports.adminCancel = async (req, res) => {   // refunds every booking in full, then the event is cancelled
@@ -77,6 +77,7 @@ exports.partnerEvent = async (req, res) => { const e = await prisma.travelEvent.
 const decide = (decision) => async (req, res) => {
   const e = await svc.partnerDecide(prisma, req.params.id, req.travelPartner.partnerId, req.user.id, decision, { note: req.body?.note });
   await audit(req, `travel_partner_${decision}`, e.id, { status: e.status, partnerApproval: e.partnerApproval });
+  if (e.status === 'PUBLISHED') require('../services/travel/tripPlan.service').alertPlanners(prisma, e);
   if (e.status !== 'PUBLISHED') await alertTravelStaff(e, decision === 'reject' ? 'Partner rejected a travel event' : 'Travel event needs your attention', `${req.travelPartner.partnerName}: "${e.title}"`);
   ok(res, { event: partners.partnerView(e) });
 };

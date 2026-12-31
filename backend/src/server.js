@@ -86,6 +86,7 @@ if (orgBilling) setTimeout(() => runOrgBilling('startup'), 2 * 60 * 1000);
 if (require('./services/ledgerReconciliation.service').start(logger)) logger.info('[Cron] Daily ledger reconciliation scheduled'); // WP-01
 if (require('./services/fleetTripMonitor.service').start(logger)) logger.info('[Cron] Fleet trip safety-net scan scheduled');
 if (require('./services/payments/sweeper.job').start(logger)) logger.info('[Cron] Payment sweeper scheduled');
+require('./services/mail.service').startQueue(require('./lib/prisma'));
 if (require('./services/topUpExpiry.job').start(logger)) logger.info('[Cron] Abandoned top-up clean-up scheduled');
 if (require('./services/tagGenerator.job').start(logger)) logger.info('[Cron] Tag Along trip generator scheduled');
 if (require('./services/travelJobs.job').start(logger)) logger.info('[Cron] Travel jobs scheduled');

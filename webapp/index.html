@@ -124,6 +124,10 @@ button.tx:hover{background:var(--card);border-color:var(--brand)}
 @media print{header,footer,.noprint{display:none!important}body.in{padding:0}.ticket{box-shadow:none;break-inside:avoid}}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
 .meter{height:12px;border-radius:9px;background:var(--line);overflow:hidden}.meter i{display:block;height:100%;background:linear-gradient(90deg,#0070d6,#02bdfe)}
+.count{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:#e11d48;color:#fff;font:800 12px/20px system-ui;text-align:center}
+#menu{position:relative}#menu .count{position:absolute;top:-6px;right:-6px}
+.count.grow{animation:grow .7s ease-in-out 4}@keyframes grow{50%{transform:scale(1.8)}}
+.opt{display:flex;gap:8px;align-items:center}.opt input{width:auto;margin:0}
 </style></head><body>
 <header><div class="bar"><a class="logo" href="#/"><img src="assets/logo-white.webp" alt="Runserv" width="100" height="34"></a><button type="button" id="menu" aria-label="Menu" aria-expanded="false" aria-controls="nav"><i></i><i></i><i></i></button><nav id="nav"></nav></div></header>
 <main><p id="msg" role="alert" hidden></p><div id="view"></div></main>

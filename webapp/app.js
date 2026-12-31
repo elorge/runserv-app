@@ -55,7 +55,7 @@ function login() {
   addGoogle();
 }
 function join() {
-  form(`<div class="authhead"><img class="mark" src="assets/logo.webp" alt="Runserv" width="130" height="44"><h1>Create your account</h1><p>One account for the website and the Runserv app.</p></div><div class="two">${field('firstName', 'First name')}${field('lastName', 'Last name')}</div>${field('email', 'Email', 'email')}${field('phone', 'Phone number', 'tel')}${field('password', 'Password (8 or more characters)', 'password', 'required minlength="8" autocomplete="new-password"')}<button class="wide">Create account</button><p class="alt">Already have an account? <a href="#/">Sign in</a></p>`,
+  form(`<div class="authhead"><img class="mark" src="assets/logo.webp" alt="Runserv" width="130" height="44"><h1>Create your account</h1><p>One account for the website and the Runserv app.</p></div><div class="two">${field('firstName', 'First name')}${field('lastName', 'Last name')}</div>${field('email', 'Email', 'email')}${field('phone', 'Phone number', 'tel')}${field('password', 'Password (8 or more characters)', 'password', 'required minlength="8" autocomplete="new-password"')}<label class="opt"><input type="checkbox" name="marketingConsent" value="true"> Send me trip offers and news by email (optional)</label><button class="wide">Create account</button><p class="alt">Already have an account? <a href="#/">Sign in</a></p>`,
     async (f) => afterAuth(await api('/auth/register', { ...f, role: 'CUSTOMER', countryCode: 'NG' })));
   addGoogle();
 }
@@ -73,7 +73,9 @@ async function home() {
   const w = wl && (wl.wallet || wl);
   const next = [...(tb.bookings || []).map((k) => [`booking/${k.id}`, k.event?.title, k.ref, k.status]), ...(tg.bookings || []).map((k) => [`ridebooking/${k.id}`, `${k.trip?.from?.label} to ${k.trip?.to?.label}`, k.reference, k.status])].slice(0, 3);
   const card = (href, img, title, text, out) => `<a class="ticket svc" href="${href}"${out ? ' target="_blank" rel="noopener"' : ''}><div class="art"><img src="assets/${img}.png" alt=""></div><b>${title}</b><span>${text}</span></a>`;
-  show(`<section class="hero"><div><h1>Where to next?</h1><p>Trips, events and shared rides, paid from one wallet.</p><a class="btn" href="#/travel">Explore trips</a></div><img src="assets/hero_customer.jpg" alt=""></section>
+  const al = await api('/notifications?limit=50').catch(() => null);
+  const open = (al?.notifications || []).filter((n) => n.type === 'travel_plan_match' && n.data?.eventId).slice(0, 3);
+  show(`${open.map((n) => `<a class="ticket wide" href="#/trip/${esc(n.data.eventId)}"><b>${esc(n.title)}</b><br><small>${esc(n.message)}</small></a>`).join('')}<section class="hero"><div><h1>Where to next?</h1><p>Trips, events and shared rides, paid from one wallet.</p><a class="btn" href="#/travel">Explore trips</a></div><img src="assets/hero_customer.jpg" alt=""></section>
 <div class="cards">${card('#/travel', 'van', 'Travel and events', 'Hold your seat on group trips.')}${card('#/ride', 'car_blue', 'Tag along', 'Share a ride going your way.')}${card('https://runserv.org/app/', 'motorcycle', 'Deliveries', 'Send packages in the Runserv app.', true)}</div>
 ${w ? `<div class="ticket balance">Wallet balance<b>${money(w.balance, w.currency)}</b><a class="btn" href="#/wallet">Add money</a></div>` : ''}
 <h3>Your bookings</h3>${next.map(([u, t, r, s]) => `<a class="ticket" href="#/${esc(u)}"><b>${esc(t)}</b><br><small>${esc(r)}, ${esc(String(s).toLowerCase())}</small></a>`).join('') || '<p>Nothing booked yet. Pick a trip or find a ride to get started.</p>'}`);
@@ -207,6 +209,53 @@ async function savingsCard(w) {
       await wallet();
     });
   };
+}
+
+// My Trip Planner: the customer's own plans and budgets.
+async function planner() {
+  const { plans } = await api('/travel/plans');
+  const y = new Date().getFullYear();
+  const select = (name, label, options) => `<label>${label}<select name="${name}">${options.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>`;
+  form(`<h1>My Trip Planner</h1><p>Tell us where you hope to go. This is not a booking, and no money is taken.</p>${field('destination', 'Where to?', 'text', 'required maxlength="80"')}${select('year', 'Year', [[y, y], [y + 1, y + 1]])}${select('quarter', 'When', [[0, 'Any time that year'], [1, 'January to March'], [2, 'April to June'], [3, 'July to September'], [4, 'October to December']])}${select('groupType', 'Who is going?', [['SOLO', 'Just me'], ['FAMILY', 'Family'], ['GROUP', 'Group']])}${field('travellers', 'How many people?', 'number', 'required min="1" max="500" value="1"')}${field('budget', 'Your total budget', 'number', 'required min="1"')}${field('notes', 'Anything else? (optional)', 'text', 'maxlength="500"')}<p><small>Our travel partners see destination, dates, group size and budget, but not your name, phone or notes.</small></p><button>Add to my plan</button>`, async (f) => { await api('/travel/plans', f); await planner(); });
+  $('#view').insertAdjacentHTML('beforeend', `${plans.map((p) => `<div class="ticket wide"><b>${esc(p.destination)}</b><br><small>${p.quarter ? `Quarter ${p.quarter}, ` : ''}${p.year}, ${p.travellers} ${p.travellers > 1 ? 'people' : 'person'}</small><p>Budget: <b>${money(p.budget, p.currency)}</b></p><button type="button" data-remove="${esc(p.id)}">Remove</button></div>`).join('')}`);
+  document.querySelectorAll('[data-remove]').forEach((b) => { b.onclick = () => run(async () => { await api(`/travel/plans/${b.dataset.remove}`, undefined, {}, 'DELETE'); await planner(); }); });
+}
+
+// New mail: a chime, and the count grows on the Mail link and the menu button.
+let unreadMail = null; let audio;
+document.addEventListener('pointerdown', () => { try { audio = audio || new AudioContext(); audio.resume(); } catch (_) { /* no sound */ } }, { once: true });
+function chime() {
+  if (!audio) return;
+  [880, 1320].forEach((hz, i) => { const o = audio.createOscillator(); const g = audio.createGain(); const t = audio.currentTime + i * 0.18; o.frequency.value = hz; g.gain.setValueAtTime(0.2, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.4); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.4); });
+}
+function badge(grow) {
+  [$('#nav a[href="#/mail"]'), $('#menu')].forEach((el) => {
+    if (!el) return;
+    el.querySelector('.count')?.remove();
+    if (unreadMail && token) el.insertAdjacentHTML('beforeend', `<span class="count${grow ? ' grow' : ''}" aria-label="${Number(unreadMail)} unread">${unreadMail > 99 ? '99+' : Number(unreadMail)}</span>`);
+  });
+}
+async function checkMail() {
+  if (!token) { unreadMail = null; return; }
+  const r = await api('/mail').catch(() => null);
+  if (!r) return;
+  const isNew = unreadMail !== null && r.unread > unreadMail;
+  unreadMail = r.unread; badge(isNew); if (isNew) chime();
+}
+setInterval(checkMail, 30000);
+setTimeout(checkMail, 1000);
+
+// Runserv Mail.
+async function mail() {
+  const { items, unread, marketing } = await api('/mail');
+  unreadMail = unread; badge();
+  show(`<h1>Mail</h1><p>${unread} unread</p><label class="opt"><input type="checkbox" id="mk" ${marketing ? 'checked' : ''}> Send me trip offers and news by email</label>${items.map((m) => `<details class="ticket wide" data-id="${esc(m.id)}"><summary>${m.readAt ? esc(m.subject) : `<b>${esc(m.subject)} (new)</b>`}<br><small>${new Date(m.createdAt).toLocaleString()}</small></summary><p style="white-space:pre-wrap">${esc(m.body)}</p><form><label>Reply to support<textarea required minlength="5" maxlength="2000"></textarea></label><button>Send reply</button></form></details>`).join('') || '<p>No messages yet.</p>'}`);
+  $('#mk').onchange = (e) => api('/mail/consent', { marketing: e.target.checked }).catch((x) => say(x.message));
+  document.querySelectorAll('details[data-id]').forEach((d) => {
+    d.ontoggle = () => { if (d.open) api(`/mail/${d.dataset.id}/read`, {}).catch(() => {}); };
+    const f = d.querySelector('form');
+    f.onsubmit = (e) => { e.preventDefault(); run(async () => { await api(`/mail/${d.dataset.id}/reply`, { message: f.querySelector('textarea').value }); f.innerHTML = '<p>Sent. Our support team will answer you.</p>'; }); };
+  });
 }
 
 // Split a cost: each friend gets a link that opens Send money, already filled in. They still check it and enter their PIN.
@@ -394,13 +443,13 @@ function help(refType, refId, refLabel) {
   });
 }
 
-const ICONS = { '': 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', travel: 'M3 13l18-9-6 17-3-7z', ride: 'M5 17v2m14-2v2M4 17v-5l2-6h12l2 6v5zM4 12h16', mine: 'M5 5h14v15H5zM8 3v4m8-4v4M5 10h14', wallet: 'M4 7h16v12H4zM4 7l11-3v3m1 6h4', help: 'M12 21a9 9 0 100-18 9 9 0 000 18zm-2.500-11.500a2.500 2.500 0 113.500 2.300c-.700.400-1 .900-1 1.700m0 3h.010', out: 'M10 4H5v16h5m4-12l4 4-4 4m4-4H9' };
+const ICONS = { mail: 'M4 6h16v12H4zM4 7l8 6 8-6', planner: 'M5 5h14v15H5zM8 3v4m8-4v4M5 10h14m-10 5l2 2 4-4', '': 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', travel: 'M3 13l18-9-6 17-3-7z', ride: 'M5 17v2m14-2v2M4 17v-5l2-6h12l2 6v5zM4 12h16', mine: 'M5 5h14v15H5zM8 3v4m8-4v4M5 10h14', wallet: 'M4 7h16v12H4zM4 7l11-3v3m1 6h4', help: 'M12 21a9 9 0 100-18 9 9 0 000 18zm-2.500-11.500a2.500 2.500 0 113.500 2.300c-.700.400-1 .900-1 1.700m0 3h.010', out: 'M10 4H5v16h5m4-12l4 4-4 4m4-4H9' };
 function renderNav(page) {
   const at = ['trip', 'booking', 'travellers', 'cancel', 'transfer'].includes(page) ? 'travel' : ['send', 'withdraw', 'split', 'pin'].includes(page) ? 'wallet' : ['ridetrip', 'ridebooking'].includes(page) ? 'ride' : page;
   const link = (p, label) => `<a href="#/${p}"${at === p ? ' class="on" aria-current="page"' : p === 'out' ? ' class="out"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[p]}"/></svg>${label}</a>`;
   document.body.className = token ? 'in' : 'guest';
   $('#nav').innerHTML = token
-    ? link('', 'Home') + link('travel', 'Travel') + link('ride', 'Rides') + link('mine', 'My bookings') + link('wallet', 'Wallet') + link('help', 'Help') + link('out', 'Sign out')
+    ? link('', 'Home') + link('travel', 'Travel') + link('planner', 'Trip Planner') + link('ride', 'Rides') + link('mine', 'My bookings') + link('wallet', 'Wallet') + link('mail', 'Mail') + link('help', 'Help') + link('out', 'Sign out')
     : `<a href="#/"${page !== 'join' ? ' class="on"' : ''}>Sign in</a><a class="cta" href="#/join">Create account</a>`;
 }
 function openMenu(open) { $('#nav').classList.toggle('open', open); $('#menu').setAttribute('aria-expanded', String(open)); }
@@ -409,6 +458,7 @@ $('#nav').addEventListener('click', (e) => { if (e.target.closest('a')) openMenu
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') openMenu(false); });
 function route() {
   openMenu(false);
+  setTimeout(badge);
   const [, page = '', id, id3, id4] = location.hash.split('/'); say('');
   if (page === 'out') { token = null; const goals = Object.entries(localStorage).filter(([k]) => k.startsWith('rs_goal_')); localStorage.clear(); goals.forEach(([k, v]) => localStorage.setItem(k, v)); location.hash = '#/'; return; }
   renderNav(page);
@@ -416,7 +466,7 @@ function route() {
   if (!token) return page === 'join' ? join() : login();
   show('<div class="loader" role="status" aria-label="Loading"><img src="assets/icon-192.png" alt=""></div>');
   const id2 = encodeURIComponent(id || '');
-  const go = { travel: trips, trip: () => trip(id2), booking: () => booking(id2), mine, wallet, split, send: () => send(id, id3, id4), withdraw, ride, ridetrip: () => rideTrip(id2), ridebooking: () => rideBooking(id2), travellers: () => travellers(id2), cancel: () => cancelBooking(id2), transfer: async () => transfer(id2), pin, help: async () => help(id ? decodeURIComponent(id) : '', id3 ? decodeURIComponent(id3) : '', id4 ? decodeURIComponent(id4) : '') }[page] || home;
+  const go = { travel: trips, trip: () => trip(id2), booking: () => booking(id2), mine, wallet, mail, planner, split, send: () => send(id, id3, id4), withdraw, ride, ridetrip: () => rideTrip(id2), ridebooking: () => rideBooking(id2), travellers: () => travellers(id2), cancel: () => cancelBooking(id2), transfer: async () => transfer(id2), pin, help: async () => help(id ? decodeURIComponent(id) : '', id3 ? decodeURIComponent(id3) : '', id4 ? decodeURIComponent(id4) : '') }[page] || home;
   go().catch((e) => {
     if (e.code === 'TRAVEL_DISABLED') { show('<div class="ticket"><h1>Travel is opening soon</h1><p>Group trips and tours are not open in your country yet. Join the waiting list on our website and we will tell you the day they open.</p><a class="btn" href="https://runserv.org/travel.html">See Travel on our website</a> <a class="btn ghost" href="#/ride">Find a ride</a></div>'); return; }
     show(''); say(e.message);

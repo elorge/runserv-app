@@ -1,5 +1,6 @@
 // mobile/src/screens/Customer/HomeScreen.js
 // ── Bolt-style: Map background + draggable bottom sheet ───────────────────────
+import MailButton from '../../components/MailButton';
 import React, {
   useState, useEffect, useRef, useCallback,
 } from 'react';
@@ -503,6 +504,7 @@ export default function HomeScreen({ navigation }) {
           </View>
         </TouchableOpacity>
         <LanguageToggle theme={theme} darkMode={darkMode} size={44} />
+        <MailButton theme={theme} />
         <TouchableOpacity style={[s.roundBtn, { backgroundColor: theme.backgroundAlt, borderColor: theme.border }]} onPress={() => navigation.navigate('Notifications')}
           accessibilityRole="button" accessibilityLabel={t('home.menuNotifications')}>
           <Ionicons name="notifications-outline" size={20} color={theme.foreground} />
