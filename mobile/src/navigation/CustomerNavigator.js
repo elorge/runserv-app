@@ -23,6 +23,7 @@ import RideTrackingScreen      from '../screens/Customer/RideTrackingScreen';
 import DeliveryTrackingScreen  from '../screens/Customer/DeliveryTrackingScreen';
 import HistoryScreen           from '../screens/Customer/HistoryScreen';
 import WalletScreen            from '../screens/Customer/WalletScreen';
+import SavingsScreen           from '../screens/Customer/SavingsScreen';
 import RateRideScreen          from '../screens/Customer/RateRideScreen';
 import RateDeliveryScreen      from '../screens/Customer/RateDeliveryScreen';
 import TripChatScreen from '../screens/Shared/TripChatScreen';
@@ -150,6 +151,7 @@ const WalletStack = () => (
     <Stack.Screen name="WalletHome"   component={WalletScreen}       />
     <Stack.Screen name="WalletTopUp"  component={WalletTopUpScreen}  />
     <Stack.Screen name="BillPay"      component={BillPayScreen}      />
+    <Stack.Screen name="Savings"      component={SavingsScreen}      />
     <Stack.Screen name="Transfer"     component={TransferScreen}     />
     <Stack.Screen name="Withdraw"     component={WithdrawalScreen}   />
     <Stack.Screen name="TransactionHistory"  component={TransactionHistoryScreen}   />

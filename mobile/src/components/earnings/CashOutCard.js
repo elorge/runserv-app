@@ -27,11 +27,11 @@ export default function CashOutCard({ theme, role, balance, formatMoney, hidden,
             <Ionicons name="wallet-outline" size={22} color={role.accent} />
           </View>
         </View>
-        <View style={st.actions}>
+        <View style={[st.actions, actions.length > 4 && { flexWrap: 'wrap' }]}>
           {actions.map((a) => (
             <TouchableOpacity
               key={a.key} onPress={a.onPress} activeOpacity={0.85}
-              style={[st.btn, a.primary ? { backgroundColor: role.accent } : { backgroundColor: theme.pill, borderColor: theme.border, borderWidth: 1 }]}
+              style={[st.btn, actions.length > 4 && { flexBasis: '30%' }, a.primary ? { backgroundColor: role.accent } : { backgroundColor: theme.pill, borderColor: theme.border, borderWidth: 1 }]}
               accessibilityRole="button" accessibilityLabel={a.label}
             >
               <Ionicons name={a.icon} size={17} color={a.primary ? '#080C18' : theme.foreground} />

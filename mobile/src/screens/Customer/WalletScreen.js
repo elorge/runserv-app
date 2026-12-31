@@ -60,6 +60,10 @@ export default function WalletScreen({ navigation }) {
   const [filter, setFilter] = useState('ALL');
   const [hidden, setHidden] = useState(false);
   const [soon, setSoon] = useState(null);
+  const [showSavings, setShowSavings] = useState(false);   // hidden until savings is open or the person has a pot
+  useFocusEffect(useCallback(() => {
+    walletAPI.savings().then((r) => setShowSavings(!!(r.data?.enabled || r.data?.pots?.length))).catch(() => {});
+  }, []));
   const enter = useRef(new Animated.Value(0)).current;
 
   // Same bounded scroll area the screen always had, so the tab bar and Android nav bar never cover the bottom.
@@ -120,6 +124,7 @@ export default function WalletScreen({ navigation }) {
     { key: 'add', icon: 'add', label: t('wallet.topUp'), primary: true, onPress: () => navigation.navigate('WalletTopUp') },
     { key: 'send', icon: 'paper-plane-outline', label: t('wallet.transfer'), onPress: () => navigation.navigate('Transfer') },
     { key: 'out', icon: 'arrow-up-outline', label: t('wallet.withdraw'), onPress: () => navigation.navigate('Withdraw') },
+    ...(showSavings ? [{ key: 'save', icon: 'lock-closed-outline', label: 'Savings', onPress: () => navigation.navigate('Savings') }] : []),
     { key: 'hist', icon: 'time-outline', label: t('tabs.history'), onPress: () => navigation.navigate('TransactionHistory') },
   ];
 

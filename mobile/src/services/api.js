@@ -401,6 +401,10 @@ export const pinAPI = {
 // WALLET
 // ─────────────────────────────────────────────────────────────────────────────
 export const walletAPI = {
+  savings:                ()       => api.get('/wallet/savings'),
+  createPot:              (data)   => api.post('/wallet/savings', data),
+  addToPot:               (id, data) => api.post(`/wallet/savings/${id}/add`, data),
+  releasePot:             (id, data) => api.post(`/wallet/savings/${id}/release`, data),
   getWallet:              ()       => api.get('/wallet'),
   getTransactions:        (params) => api.get('/wallet/transactions', { params }),
   lookupUser:             (phone)  => api.get('/wallet/lookup-user', { params: { phone } }),

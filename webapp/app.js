@@ -31,7 +31,7 @@ function afterAuth(d) {
 
 // ---------- Google sign-in ----------
 // Paste the WEB client ID from Google Cloud Console (the same one listed in the backend GOOGLE_CLIENT_IDS). Empty = no Google button.
-const GOOGLE_CLIENT_ID = '33118178377-agamvhk4aosd532qknv36v38rv2qrbee.apps.googleusercontent.com';
+const GOOGLE_CLIENT_ID = '';
 let gsiLoading;
 const loadGsi = () => gsiLoading || (gsiLoading = new Promise((res, rej) => {
   const el = document.createElement('script'); el.src = 'https://accounts.google.com/gsi/client'; el.async = true;
