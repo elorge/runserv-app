@@ -17,7 +17,7 @@ import { useTranslation }    from 'react-i18next';
 import { rideAPI }           from '../../services/api';
 import socketService         from '../../services/socket';
 import liveLocation from '../../services/liveLocation';
-import { useActiveTrip } from '../hooks/useActiveTrip';
+import { useActiveTrip } from '../../hooks/useActiveTrip';
 import * as Location         from '../../shims/Location';
 
 const { height } = Dimensions.get('window');

@@ -2,7 +2,7 @@
 // A rider follows the car: time to their own pickup, distance, and a map with the car and the pickup point.
 import React, { useCallback, useEffect, useState } from 'react';
 import { SosButton, ReportButton, ShareTripButton, StarRow } from '../../components/TagSafety';
-import { useActiveTrip } from '../hooks/useActiveTrip';
+import { useActiveTrip } from '../../hooks/useActiveTrip';
 
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

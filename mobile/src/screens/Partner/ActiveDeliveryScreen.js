@@ -21,7 +21,7 @@ import i18n                  from '../../i18n';
 import { deliveryAPI }       from '../../services/api';
 import socketService         from '../../services/socket';
 import liveLocation from '../../services/liveLocation';
-import { useActiveTrip } from '../hooks/useActiveTrip';
+import { useActiveTrip } from '../../hooks/useActiveTrip';
 import * as Location         from 'expo-location';
 
 const { height } = Dimensions.get('window');

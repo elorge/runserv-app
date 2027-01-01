@@ -1,7 +1,7 @@
 // mobile/src/screens/Customer/DeliveryTrackingScreen.js
 import TripChatButton from '../../components/TripChatButton';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { useActiveTrip } from '../hooks/useActiveTrip';
+import { useActiveTrip } from '../../hooks/useActiveTrip';
 
 import HandoverCodeCard from '../../components/HandoverCodeCard';
 import {

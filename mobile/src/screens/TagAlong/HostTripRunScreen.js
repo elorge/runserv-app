@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../context/ThemeContext';
 import { tagAPI } from '../../services/api';
 import useShareTripLocation from '../../hooks/useShareTripLocation';
-import { useActiveTrip } from '../hooks/useActiveTrip';
+import { useActiveTrip } from '../../hooks/useActiveTrip';
 
 import { timeText, dateText } from './tagFormat';
 
