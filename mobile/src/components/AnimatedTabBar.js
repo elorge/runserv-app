@@ -2,6 +2,7 @@
 import React from 'react';
 import { Platform, StyleSheet } from 'react-native';
 import { BottomTabBar } from '@react-navigation/bottom-tabs';
+import { getFocusedRouteNameFromRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   useSharedValue,
@@ -10,6 +11,10 @@ import Animated, {
   useDerivedValue,
 } from 'react-native-reanimated';
 import { useScrollY } from '../context/ScrollContext';
+
+// The floating bar would cover the buttons at the bottom of these inner screens. Each has its own back arrow.
+const FULL_SCREEN = new Set(['TagAlongHome', 'BecomeHost', 'HostRoutes', 'CreateRoute', 'FindRide', 'TagTrip', 'MyTagBookings', 'HostTrips', 'HostTripRun', 'HostEarnings', 'TagTerms', 'WomenVerify', 'TrackDriver',
+  'TravelHome', 'TravelEvent', 'TravelBook', 'TravelPay', 'TravelTerms', 'MyTrips', 'TravelTrip', 'TravelIdeas', 'TravelAlerts', 'TravelPhotos', 'TravelTravellers', 'TripPlanner', 'TravelVacation', 'TravelCompanyCode', 'Savings', 'Mail']);
 
 const AnimatedTabBar = (props) => {
   const scrollY  = useScrollY();
@@ -44,6 +49,9 @@ const AnimatedTabBar = (props) => {
     transform: [{ translateY: translateY.value }],
   }));
 
+  const screen = getFocusedRouteNameFromRoute(props.state.routes[props.state.index]);
+  if (FULL_SCREEN.has(screen)) return null;
+
   return (
     <Animated.View style={[styles.container, animatedStyle]}>
       <BottomTabBar {...props} />
@@ -61,4 +69,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default AnimatedTabBar;
+export default AnimatedTabBar;

@@ -276,7 +276,7 @@ export default function DriverDocumentsScreen({ navigation }) {
   const [enabledTypes,     setEnabledTypes]     = useState(null); // null = not loaded yet -> show all
   useEffect(() => {
     configAPI.vehicleCategories()
-      .then((res) => { const list = res?.data?.data?.enabled; if (Array.isArray(list) && list.length) setEnabledTypes(list); })
+      .then((res) => { const list = res?.data?.enabled ?? res?.data?.data?.enabled; if (Array.isArray(list) && list.length) setEnabledTypes(list); })
       .catch(() => {});
   }, []);
   const visibleTypes = VEHICLE_TYPES.filter((vt) => !enabledTypes || enabledTypes.includes(vt === 'BIKE' ? 'MOTORCYCLE' : vt));

@@ -289,7 +289,7 @@ export default function ProfileScreen({ navigation }) {
   // Older accounts get their permanent Runserv ID the first time /auth/me is asked for it.
   useEffect(() => { if (user && !user.publicId) authAPI.getCurrentUser().then((r) => { const id = r?.data?.user?.publicId; if (id) updateUser?.({ publicId: id }); }).catch(() => {}); }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [pinStatus, setPinStatus] = useState(null);
-  const loadPinStatus = useCallback(() => { pinAPI.status().then((r) => setPinStatus(r?.data?.data ?? null)).catch(() => {}); }, []);
+  const loadPinStatus = useCallback(() => { pinAPI.status().then((r) => setPinStatus(r?.data ?? null)).catch(() => {}); }, []);
   useEffect(() => { loadPinStatus(); }, [loadPinStatus, loginPinOn]);
   const managePin = async (kind) => { await openPinManager(kind); loadPinStatus(); };
   const insets                                                     = useSafeAreaInsets();

@@ -349,7 +349,7 @@ export default function RequestRideScreen({ navigation, route }) {
     if (step !== 1 || !pickupCoords || placingPin !== null) { return undefined; }
     let alive = true;
     const load = () => rideAPI.getDriversAround({ lat: pickupCoords.lat, lng: pickupCoords.lng })
-      .then((r) => { if (alive) setAround(r?.data?.data ?? null); })
+      .then((r) => { if (alive) setAround(r?.data?.data ?? r?.data ?? null); })
       .catch(() => { if (alive) setAround(null); });
     load();
     const timer = setInterval(load, 15000);

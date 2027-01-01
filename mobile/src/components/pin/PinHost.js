@@ -81,6 +81,7 @@ function PinFlow({ kind, mode: startMode, onFinish, onSaved }) {
       if (mode === 'remove') await pinAPI.remove(kind, body); else await pinAPI.set(kind, body);
       if (onSaved && mode !== 'remove') onSaved(newPin);
       await finish(true);
+      if (!onSaved) Alert.alert(t('pin.successTitle', { defaultValue: 'Success' }), mode === 'remove' ? t('pin.removed', { defaultValue: 'Your {{name}} has been removed.', name }) : t('pin.saved', { defaultValue: 'Your {{name}} is set.', name }));
     } catch (e) {
       setErr(msgOf(e, t('pin.failed', { defaultValue: 'Could not save. Please try again.' })));
       // A wrong current PIN sends the user back to re-enter it; anything about the new PIN goes back to the first entry.
@@ -167,7 +168,7 @@ export default function PinHost() {
     }),
     manage: async (kind) => {
       let st = null;
-      try { st = (await pinAPI.status())?.data?.data ?? null; } catch (e) { Alert.alert('', msgOf(e, t('pin.failed', { defaultValue: 'Could not load. Please try again.' }))); return false; }
+      try { st = (await pinAPI.status())?.data ?? null; } catch (e) { Alert.alert('', msgOf(e, t('pin.failed', { defaultValue: 'Could not load. Please try again.' }))); return false; }
       const has = kind === 'login' ? st?.hasLoginPin : st?.hasTransactionPin;
       if (!has) return new Promise((resolve) => { resolver.current = resolve; setView({ type: 'flow', kind, mode: 'set' }); });
       return new Promise((resolve) => {

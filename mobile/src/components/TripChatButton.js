@@ -11,7 +11,7 @@ export default function TripChatButton({ kind, tripId, counterpartName, navigati
   const [state, setState] = useState({ show: false, unread: 0 });
   const check = useCallback(async () => {
     if (!tripId) return;
-    try { const r = await chatAPI.list(kind, tripId); const d = r?.data?.data; setState({ show: !!d, unread: d?.unread || 0 }); }
+    try { const r = await chatAPI.list(kind, tripId); const d = r?.data?.data ?? r?.data; setState({ show: !!d, unread: d?.unread || 0 }); }
     catch { setState({ show: false, unread: 0 }); }
   }, [kind, tripId]);
   useEffect(() => {

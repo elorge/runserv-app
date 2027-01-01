@@ -34,7 +34,7 @@ export default function TripChatScreen({ route, navigation }) {
 
   const load = useCallback(async () => {
     try {
-      const r = await chatAPI.list(kind, tripId); const d = r?.data?.data;
+      const r = await chatAPI.list(kind, tripId); const d = r?.data?.data ?? r?.data;
       setMeta({ canSend: d.canSend, quickKeys: d.quickKeys || [], maxLength: d.maxLength || 500 });
       merge(d.messages || []);
       if (d.unread) chatAPI.read(kind, tripId).catch(() => {});
@@ -56,7 +56,7 @@ export default function TripChatScreen({ route, navigation }) {
     const clientId = makeId();
     const optimistic = { id: clientId, clientId, senderId: user?.id, body: payload.quickKey || payload.body, quickKey: payload.quickKey || null, createdAt: new Date().toISOString(), pending: true };
     merge([optimistic]);
-    try { const r = await chatAPI.send(kind, tripId, { ...payload, clientId }); merge([{ ...r.data.data.message, clientId }]); }
+    try { const r = await chatAPI.send(kind, tripId, { ...payload, clientId }); merge([{ ...(r.data.data ?? r.data).message, clientId }]); }
     catch (e) {
       setMessages((cur) => cur.filter((m) => m.clientId !== clientId));
       Alert.alert(t('tripChat.title'), e?.response?.data?.message || t('tripChat.couldNotSend'));
