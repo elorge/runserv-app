@@ -9,8 +9,8 @@
 //    Leave "" to hide a preview button.
 window.RS_STORES={
   iosCustomer:"", androidCustomer:"", iosDriver:"", androidDriver:"",
-  previewAndroidCustomer:"https://expo.dev/accounts/dgeemedia/projects/runserv/builds/a4cbaaa8-9fa9-4a1f-8db6-3fa0cc250684",
+  previewAndroidCustomer:"https://expo.dev/accounts/dgeemedia/projects/runserv/builds/702fb838-40eb-46a2-a0a4-4d5e00dd192a",
   previewIosCustomer:"",
-  previewAndroidDriver:"https://expo.dev/accounts/dgeemedia/projects/runserv-driver/builds/8816c05c-d969-455e-8b6e-f8abbfea98ad",
+  previewAndroidDriver:"https://expo.dev/accounts/dgeemedia/projects/runserv-driver/builds/99b089c5-1da3-4b2a-9c8a-fc402bf35155",
   previewIosDriver:""
 };
