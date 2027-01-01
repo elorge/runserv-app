@@ -462,7 +462,7 @@ function route() {
   const [, page = '', id, id3, id4] = location.hash.split('/'); say('');
   if (page === 'out') { token = null; const goals = Object.entries(localStorage).filter(([k]) => k.startsWith('rs_goal_')); localStorage.clear(); goals.forEach(([k, v]) => localStorage.setItem(k, v)); location.hash = '#/'; return; }
   renderNav(page);
-  if (!token && page === 'send' && id) sessionStorage.setItem('rs_next', location.hash);
+  if (!token && (page === 'planner' || (page === 'send' && id))) sessionStorage.setItem('rs_next', location.hash);
   if (!token) return page === 'join' ? join() : login();
   show('<div class="loader" role="status" aria-label="Loading"><img src="assets/icon-192.png" alt=""></div>');
   const id2 = encodeURIComponent(id || '');
