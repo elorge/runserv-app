@@ -10,7 +10,7 @@
 // The correct fix is Android's manifest-merger override: tools:node="remove"
 // forces Gradle to strip the permission even if a dependency tries to add it.
 
-const { withAndroidManifest } = require('@expo/config-plugins');
+const { withAndroidManifest } = require('expo/config-plugins');
 
 const PERMISSIONS_TO_REMOVE = [
   'android.permission.READ_MEDIA_IMAGES',
