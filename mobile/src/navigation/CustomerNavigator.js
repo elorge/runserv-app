@@ -81,45 +81,9 @@ const Tab   = createBottomTabNavigator();
 const Stack = createStackNavigator();
 
 // ── Stack navigators ──────────────────────────────────────────────────────────
-const HomeStack = () => (
-  <Stack.Navigator screenOptions={{ headerShown: false }}>
-    <Stack.Screen name="Home"             component={HomeScreen}            />
-    <Stack.Screen name="RequestRide"      component={RequestRideScreen}     />
-    <Stack.Screen name="RequestDelivery"  component={RequestDeliveryScreen} />
-    <Stack.Screen name="NearbyDrivers"    component={NearbyDriversScreen}   />
-    <Stack.Screen name="NearbyPartners"   component={NearbyPartnersScreen}  />
-    <Stack.Screen name="RideTracking"     component={RideTrackingScreen}    />
-    <Stack.Screen name="DeliveryTracking" component={DeliveryTrackingScreen}/>
-    <Stack.Screen name="RateRide"         component={RateRideScreen}        options={{ presentation: 'modal' }} />
-    <Stack.Screen name="RateDelivery"     component={RateDeliveryScreen}    options={{ presentation: 'modal' }} />
-    <Stack.Screen name="Mail" component={MailScreen} />
-    <Stack.Screen name="Notifications"    component={NotificationsScreen}   />
-    <Stack.Screen name="Support"          component={SupportScreen}         />
-    <Stack.Screen name="SubmitTicket"     component={SubmitTicketScreen}    />
-    <Stack.Screen name="TripChat" component={TripChatScreen} />
-    <Stack.Screen name="MyTickets"        component={MyTicketsScreen}       />
-    <Stack.Screen name="TicketDetail"     component={TicketDetailScreen}    />
-    <Stack.Screen name="Legal"            component={LegalScreen}           />
-    <Stack.Screen name="MyOrganisation"   component={MyOrganisationScreen}  />
-    <Stack.Screen name="Offers"           component={OffersScreen}          />
-    <Stack.Screen name="OfferDetail"      component={OfferDetailScreen}     />
-    <Stack.Screen name="PayLaterOffer"    component={PayLaterOfferScreen}   />
-  </Stack.Navigator>
-);
-
-const HistoryStack = () => (
-  <Stack.Navigator screenOptions={{ headerShown: false }}>
-    <Stack.Screen name="HistoryHome"  component={HistoryScreen}      />
-    <Stack.Screen name="RideTracking"     component={RideTrackingScreen}     />
-    <Stack.Screen name="DeliveryTracking" component={DeliveryTrackingScreen} />
-    <Stack.Screen name="RateRide"     component={RateRideScreen}     options={{ presentation: 'modal' }} />
-    <Stack.Screen name="RateDelivery" component={RateDeliveryScreen} options={{ presentation: 'modal' }} />
-    <Stack.Screen name="Support"      component={SupportScreen}      />
-    <Stack.Screen name="SubmitTicket" component={SubmitTicketScreen} />
-    <Stack.Screen name="TripChat" component={TripChatScreen} />
-    <Stack.Screen name="MyTickets"    component={MyTicketsScreen}    />
-    <Stack.Screen name="TicketDetail" component={TicketDetailScreen} />
-    <Stack.Screen name="Legal"        component={LegalScreen}        />
+// Travel and Tag Along open from both Home and History, so both stacks register them.
+const tripScreens = (
+  <>
     <Stack.Screen name="TagAlongHome" component={TagAlongHomeScreen} />
     <Stack.Screen name="TravelHome"   component={TravelHomeScreen}   />
     <Stack.Screen name="TravelEvent"  component={TravelEventScreen}  />
@@ -147,6 +111,52 @@ const HistoryStack = () => (
     <Stack.Screen name="TagTerms"     component={TagTermsScreen}     />
     <Stack.Screen name="WomenVerify"  component={WomenVerifyScreen}  />
     <Stack.Screen name="TrackDriver"  component={TrackDriverScreen}  />
+  </>
+);
+
+const HomeStack = () => (
+  <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Screen name="Home"             component={HomeScreen}            />
+    <Stack.Screen name="RequestRide"      component={RequestRideScreen}     />
+    <Stack.Screen name="RequestDelivery"  component={RequestDeliveryScreen} />
+    <Stack.Screen name="NearbyDrivers"    component={NearbyDriversScreen}   />
+    <Stack.Screen name="NearbyPartners"   component={NearbyPartnersScreen}  />
+    <Stack.Screen name="RideTracking"     component={RideTrackingScreen}    />
+    <Stack.Screen name="DeliveryTracking" component={DeliveryTrackingScreen}/>
+    <Stack.Screen name="RateRide"         component={RateRideScreen}        options={{ presentation: 'modal' }} />
+    <Stack.Screen name="RateDelivery"     component={RateDeliveryScreen}    options={{ presentation: 'modal' }} />
+    <Stack.Screen name="Mail" component={MailScreen} />
+    <Stack.Screen name="Notifications"    component={NotificationsScreen}   />
+    <Stack.Screen name="Support"          component={SupportScreen}         />
+    <Stack.Screen name="SubmitTicket"     component={SubmitTicketScreen}    />
+    <Stack.Screen name="TripChat" component={TripChatScreen} />
+    <Stack.Screen name="MyTickets"        component={MyTicketsScreen}       />
+    <Stack.Screen name="TicketDetail"     component={TicketDetailScreen}    />
+    <Stack.Screen name="Legal"            component={LegalScreen}           />
+    <Stack.Screen name="MyOrganisation"   component={MyOrganisationScreen}  />
+    <Stack.Screen name="Offers"           component={OffersScreen}          />
+    <Stack.Screen name="OfferDetail"      component={OfferDetailScreen}     />
+    <Stack.Screen name="PayLaterOffer"    component={PayLaterOfferScreen}   />
+    {tripScreens}
+  </Stack.Navigator>
+);
+
+const HistoryStack = () => (
+  <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Screen name="HistoryHome"  component={HistoryScreen}      />
+    <Stack.Screen name="RideTracking"     component={RideTrackingScreen}     />
+    <Stack.Screen name="DeliveryTracking" component={DeliveryTrackingScreen} />
+    <Stack.Screen name="RateRide"     component={RateRideScreen}     options={{ presentation: 'modal' }} />
+    <Stack.Screen name="RateDelivery" component={RateDeliveryScreen} options={{ presentation: 'modal' }} />
+    <Stack.Screen name="Support"      component={SupportScreen}      />
+    <Stack.Screen name="SubmitTicket" component={SubmitTicketScreen} />
+    <Stack.Screen name="TripChat" component={TripChatScreen} />
+    <Stack.Screen name="MyTickets"    component={MyTicketsScreen}    />
+    <Stack.Screen name="TicketDetail" component={TicketDetailScreen} />
+    <Stack.Screen name="Legal"        component={LegalScreen}        />
+    {tripScreens}
+    <Stack.Screen name="NearbyDrivers"    component={NearbyDriversScreen}   />
+    <Stack.Screen name="NearbyPartners"   component={NearbyPartnersScreen}  />
   </Stack.Navigator>
 );
 
@@ -185,6 +195,12 @@ const ProfileStack = () => (
     <Stack.Screen name="TicketDetail"   component={TicketDetailScreen}   />
     <Stack.Screen name="DeleteAccount"  component={DeleteAccountScreen} />
     <Stack.Screen name="Legal"          component={LegalScreen}          options={{ headerShown: false }} />
+    <Stack.Screen name="RideTracking"     component={RideTrackingScreen}    />
+    <Stack.Screen name="DeliveryTracking" component={DeliveryTrackingScreen}/>
+    <Stack.Screen name="RateRide"         component={RateRideScreen}        options={{ presentation: 'modal' }} />
+    <Stack.Screen name="RateDelivery"     component={RateDeliveryScreen}    options={{ presentation: 'modal' }} />
+    <Stack.Screen name="NearbyDrivers"    component={NearbyDriversScreen}   />
+    <Stack.Screen name="NearbyPartners"   component={NearbyPartnersScreen}  />
   </Stack.Navigator>
 );
 
